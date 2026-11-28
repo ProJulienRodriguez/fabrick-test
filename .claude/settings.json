@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/garde.mjs\"" }]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": ["Bash(git push:*)", "Bash(git commit:*)", "Bash(git reset:*)", "Read(./.env)", "Read(./.env.*)"]
+  }
+}

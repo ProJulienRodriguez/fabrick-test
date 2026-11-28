@@ -1,0 +1,56 @@
+# Application cible en une commande : docker compose up --build
+# Interface sur http://127.0.0.1:8080 (WEB_PORT pour un autre port) ; nginx relaie /api vers
+# l'API. Sans DATABASE_URL, l'API garde les données en mémoire.
+#
+# MOT DE PASSE DE DÉMONSTRATION, FACTICE : valeur par défaut de DB_PASSWORD ci-dessous. Le
+# changer avant tout usage partagé (fichier .env non versionné, ou variable d'environnement ;
+# sans caractère spécial d'URL : @ : / ? #). Aucun vrai secret dans ce fichier.
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: cible
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-essai-factice}
+    volumes:
+      - db:/var/lib/postgresql/data
+      # Schéma chargé à la création de la base seulement (volume vide) : docker compose down -v
+      # pour le recharger.
+      - ./api/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      # Scripts de reprise et exports CSV (database/exports, non versionné) : LISEZMOI.md.
+      - ./database:/database:ro
+    healthcheck:
+      # Par TCP : prêt seulement une fois le schéma chargé.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d cible"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  api:
+    build: ./api
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      # Comptes de recette : injectés par l'outillage de recette seulement ; vides, aucun compte.
+      RECETTE_COMPTE_LOGIN: ${RECETTE_COMPTE_LOGIN:-}
+      RECETTE_COMPTE_MOT_DE_PASSE: ${RECETTE_COMPTE_MOT_DE_PASSE:-}
+      RECETTE_COMPTE_MDP_LOGIN: ${RECETTE_COMPTE_MDP_LOGIN:-}
+      RECETTE_COMPTE_MDP_MOT_DE_PASSE: ${RECETTE_COMPTE_MDP_MOT_DE_PASSE:-}
+      DATABASE_URL: "postgres://postgres:${DB_PASSWORD:-essai-factice}@db:5432/cible"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  db:

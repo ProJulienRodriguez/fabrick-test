@@ -1,0 +1,13 @@
+{
+  "name": "recette",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.2",
+    "@types/node": "^22.0.0",
+    "typescript": "^6.0.3"
+  }
+}

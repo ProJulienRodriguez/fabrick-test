@@ -1,0 +1,39 @@
+/** Table d'origine OPERATIONS_LIGNES : une ligne, telle que l'API la renvoie (/operations_lignes). */
+export interface OperationsLignes {
+  IDOPERATIONS_LIGNES?: number;
+  IDOPERATIONS_ENTETES?: number;
+  IDPRODUITS?: number;
+  LIBELLE_PRODUIT?: string;
+  IDPRODUITS_DOUANES?: number;
+  LIBELLE_PRODUIT_DOUANE?: string;
+  ID_CATEGORIE_PRODUIT?: number;
+  CODE_CATEGORIE_PRODUIT?: string;
+  IDTYPES_DROITS?: number;
+  LIBELLE_TYPE_DROIT?: string;
+  DROIT_CIRCULATION?: number;
+  DROIT_SECU?: number;
+  IDFAMILLES_PRODUITS_DOUANES?: number;
+  LIBELLE_FAMILLE_PRODUIT_DOUANE?: string;
+  IDUNITES_STOCKAGES_1?: number;
+  LIBELLE_UNITE_1?: string;
+  IDUNITES_STOCKAGES_2?: number;
+  LIBELLE_UNITE_2?: string;
+  IDFAMILLES_PRODUITS?: number;
+  LIBELLE_FAMILLE?: string;
+  DEGRE?: number;
+  CAPACITE_BOUTEILLE?: number;
+  PRODUIT_ENTREE?: boolean;
+  QTE_ENTREE?: number;
+  QTE_PIQUETTE_ENTREE?: number;
+  QTE_SORTIE?: number;
+  QTE_PIQUETTE_SORTIE?: number;
+  QTE_CONSTATEE?: number;
+  QTE_PIQUETTE_CONSTATEE?: number;
+  IDCUVES?: number;
+  LIBELLE_CUVE?: string;
+  QTE_ALCOOL_ENTREE?: number;
+  QTE_ALCOOL_SORTIE?: number;
+  QTE_ALCOOL_CONSTATEE?: number;
+  VOLUME_ALCOOL?: number;
+  VOLUME?: number;
+}

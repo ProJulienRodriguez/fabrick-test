@@ -1,0 +1,44 @@
+/** Table d'origine SOCIETE : une ligne, telle que l'API la renvoie (/societe). */
+export interface Societe {
+  IdSocieteSoc?: number;
+  Nom?: string;
+  Raison_sociale?: string;
+  Adresse1?: string;
+  Adresse2?: string;
+  CodePostal?: string;
+  Ville?: string;
+  Telephone1?: string;
+  Telephone2?: string;
+  Telephone3?: string;
+  Telecopie?: string;
+  AdresseEMail?: string;
+  ADRESSESITE?: string;
+  DateDerniereMAJ?: string;
+  RC_SIRET?: string;
+  CodeAPE?: string;
+  NoAgrement?: string;
+  NoCVI_EVV?: string;
+  NoONIVINS?: string;
+  NoMSA?: string;
+  NoCCPMA?: string;
+  President_Nom?: string;
+  Logo?: string;
+  NoSIREN?: string;
+  NoEmbouteilleur?: string;
+  CampagneEnCours?: number;
+  Commentaires?: string;
+  NoTVAcommunautaire?: string;
+  NoACCISE?: string;
+  SocieteArchive?: boolean;
+  DATEHEURE_MODIFICATION?: string;
+  FACTURE_ENTETE?: string;
+  FACTURE_PIEDS?: string;
+  DACAUTRAISON?: string;
+  DACAUTAD1?: string;
+  DACAUTAD2?: string;
+  DACAUTCP?: string;
+  DACAUTVILLE?: string;
+  DACORGANISATEURTRANSPORT?: number;
+  DACREFBURDEPART?: string;
+  LIEU_SERVICE_IMPOTS?: string;
+}

@@ -1,0 +1,12 @@
+import { token } from '../../../shared/di';
+import type { Societe } from '../model/societe';
+
+/** Port d'accès aux lignes de SOCIETE : implémenté par l'infrastructure, fourni par app/gateways.ts. */
+export interface SocieteGateway {
+  list(): Promise<Societe[]>;
+  create(input: Record<string, unknown>): Promise<Societe>;
+  update(id: string, input: Record<string, unknown>): Promise<Societe>;
+  remove(id: string): Promise<void>;
+}
+
+export const societeGateway = token<SocieteGateway>("societe");

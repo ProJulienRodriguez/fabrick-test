@@ -1,0 +1,12 @@
+{
+  "name": "application-cible",
+  "private": true,
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter api test",
+    "recette": "pnpm --filter recette test",
+    "dod": "sh scripts/dod.sh",
+    "cliquet": "node scripts/cliquet.mjs"
+  }
+}

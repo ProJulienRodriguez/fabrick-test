@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "description": "Harnais anti-dérive de l'application cible : règles lues à l'exécution par le lint (api/eslint.config.mjs, web/eslint.config.mjs), les hooks des agents (.claude/hooks/garde.mjs), le cliquet (scripts/cliquet.mjs) et AGENTS.md (bloc généré). Catalogue par défaut de wdparse ; chaque chantier en garde une copie modifiable depuis Studio. Une règle se désactive avec une raison, elle ne se supprime pas ; la dette ne fait que décroître. Chaque règle (sauf une consigne) porte un exemple de violation, qui prouve qu'elle mord (Studio : « Vérifier que la règle mord »).",
+  "regles": [
+    {
+      "id": "domaine-sans-framework",
+      "type": "import-interdit",
+      "zones": [
+        "api.domaine"
+      ],
+      "motif": "@nestjs/*",
+      "message": "Le domaine ne dépend pas du framework : une erreur métier étend BusinessError (core/errors), pas HttpException.",
+      "raison": "Domaine testable et substituable (architecture hexagonale).",
+      "exemple": "import { Injectable } from '@nestjs/common';\nexport const exemple = Injectable;\n",
+      "active": true
+    },
+    {
+      "id": "domaine-sans-base",
+      "type": "import-interdit",
+      "zones": [
+        "api.domaine",
+        "api.application",
+        "api.presentation"
+      ],
+      "motif": "pg",
+      "message": "Le pilote de base reste dans l'infrastructure : passer par le port du dépôt (application/ports).",
+      "raison": "Persistance confinée à l'infrastructure.",
+      "exemple": "import { Pool } from 'pg';\nexport const exemple = Pool;\n",
+      "active": true
+    },
+    {
+      "id": "modules-isoles",
+      "type": "import-interdit",
+      "zones": [
+        "api.domaine",
+        "api.application",
+        "api.infrastructure",
+        "api.presentation"
+      ],
+      "motif": [
+        "../../*/domain/**",
+        "../../*/application/**",
+        "../../*/infrastructure/**",
+        "../../*/presentation/**",
+        "../../../*/domain/**",
+        "../../../*/application/**",
+        "../../../*/infrastructure/**",
+        "../../../*/presentation/**"
+      ],
+      "message": "Un module n'importe pas les couches d'un autre module : passer par sa surface public/ (port local + gateway).",
+      "raison": "Frontières de modules. Double de la règle dependency-cruiser « pas-import-inter-module », dont l'analyse rapide peut manquer un import (vérifié par sonde).",
+      "exemple": "import { AutreService } from '../../autre-module/application/autre.service';\nexport const exemple = AutreService;\n",
+      "active": true
+    },
+    {
+      "id": "interface-sans-adaptateur",
+      "type": "import-interdit",
+      "zones": [
+        "web.pages",
+        "web.widgets",
+        "web.features"
+      ],
+      "motif": "**/infrastructure/**",
+      "message": "Une page ou une fonctionnalité utilise le port d'une entité (useGateway), jamais son adaptateur : seul app/ branche les adaptateurs.",
+      "raison": "Hexagonal côté interface : l'adaptateur HTTP se remplace sans toucher aux écrans.",
+      "exemple": "import { exempleHttp } from '../../../entities/exemple/infrastructure/exemple.http';\nexport const exemple = exempleHttp;\n",
+      "active": true
+    },
+    {
+      "id": "domaine-sans-date",
+      "type": "syntaxe-interdite",
+      "zones": [
+        "api.domaine",
+        "api.application",
+        "web.entites"
+      ],
+      "motif": "NewExpression[callee.name='Date'][arguments.length=0]",
+      "message": "Le temps s'injecte (ClockPort, ou `now` en paramètre) : new Date() rend la règle impossible à tester.",
+      "raison": "Règles métier déterministes et testables.",
+      "exemple": "export const maintenant = () => new Date();\n",
+      "active": true
+    },
+    {
+      "id": "domaine-sans-hasard",
+      "type": "syntaxe-interdite",
+      "zones": [
+        "api.domaine",
+        "api.application"
+      ],
+      "motif": "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+      "message": "Un tirage non injecté est non testable : passer par un port.",
+      "raison": "Règles métier déterministes et testables.",
+      "exemple": "export const tirage = () => Math.random();\n",
+      "active": true
+    },
+    {
+      "id": "domaine-sans-setter",
+      "type": "syntaxe-interdite",
+      "zones": [
+        "api.domaine"
+      ],
+      "motif": "MethodDefinition[kind='set']",
+      "message": "Pas de setter public dans le domaine : muter par une méthode d'intention.",
+      "raison": "Invariants protégés par le domaine.",
+      "exemple": "export class Exemple {\n  private valeur = 0;\n  set total(valeur: number) {\n    this.valeur = valeur;\n  }\n  get total(): number {\n    return this.valeur;\n  }\n}\n",
+      "active": true
+    },
+    {
+      "id": "configuration-confinee",
+      "type": "syntaxe-interdite",
+      "zones": [
+        "api.domaine",
+        "api.application",
+        "api.infrastructure",
+        "api.presentation"
+      ],
+      "motif": "MemberExpression[object.name='process'][property.name='env']",
+      "message": "process.env ne se lit que dans src/core/config/env.ts : injecter la configuration.",
+      "raison": "Configuration typée, en un seul endroit.",
+      "exemple": "export const adresse = process.env.DATABASE_URL;\n",
+      "active": true
+    },
+    {
+      "id": "controleur-sans-exception-http-metier",
+      "type": "syntaxe-interdite",
+      "zones": [
+        "api.domaine",
+        "api.application"
+      ],
+      "motif": "NewExpression[callee.name=/^(BadRequest|NotFound|Conflict|Forbidden)Exception$/]",
+      "message": "Une règle métier lève une BusinessError (core/errors) : le filtre HTTP la traduit en statut.",
+      "raison": "Le métier ne connaît pas HTTP (ADR-0008 de l'Academy).",
+      "exemple": "export const erreur = () => new NotFoundException('introuvable');\n",
+      "active": true
+    },
+    {
+      "id": "mot-de-passe-en-dur",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "acelys/no-hardcoded-credentials",
+      "raison": "Sonar S2068.",
+      "exemple": "export const password = 'valeur-en-dur';\n",
+      "active": true
+    },
+    {
+      "id": "imbrication",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "acelys/max-function-nesting",
+      "raison": "Sonar S2004.",
+      "exemple": "export const a = () => () => () => () => () => 1;\n",
+      "active": true
+    },
+    {
+      "id": "tri-avec-comparateur",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "acelys/sort-requires-comparator",
+      "raison": "Sonar S2871.",
+      "exemple": "export const trier = (liste: number[]) => [...liste].sort();\n",
+      "active": true
+    },
+    {
+      "id": "regex-ancres",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "acelys/regex-anchor-precedence",
+      "raison": "Sonar S5850.",
+      "exemple": "export const motif = /^a|b$/;\n",
+      "active": true
+    },
+    {
+      "id": "tableau-non-mute",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "acelys/no-mutating-array-order",
+      "raison": "Sonar S4043.",
+      "exemple": "export const inverser = (liste: number[]) => liste.reverse();\n",
+      "active": true
+    },
+    {
+      "id": "televersement-plafonne",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout"
+      ],
+      "regle": "acelys/upload-size-limit",
+      "raison": "Sonar S5693.",
+      "exemple": "import { FileInterceptor } from '@nestjs/platform-express';\nexport const intercepteur = FileInterceptor('fichier');\n",
+      "active": true
+    },
+    {
+      "id": "jsx-espaces",
+      "type": "regle-lint",
+      "zones": [
+        "web.tout"
+      ],
+      "regle": "acelys/jsx-ambiguous-spacing",
+      "raison": "Sonar S6772.",
+      "exemple": "export const Exemple = () => (\n  <p>\n    texte\n    <b>gras</b>\n  </p>\n);\n",
+      "active": true
+    },
+    {
+      "id": "complexite-cognitive",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "sonarjs/cognitive-complexity",
+      "options": [
+        15
+      ],
+      "raison": "Sonar S3776 : au-delà de 15, une fonction se découpe.",
+      "exemple": "export function calcul(a: number, b: number, c: number): number {\n  let r = 0;\n  for (let i = 0; i < a; i++) {\n    if (i > b) {\n      for (let j = 0; j < c; j++) {\n        if (j > i) {\n          if (j % 2 === 0 && i % 3 === 0) {\n            r += j;\n          } else if (j % 5 === 0) {\n            r -= i;\n          } else {\n            r++;\n          }\n        }\n      }\n    }\n  }\n  return r;\n}\n",
+      "active": true
+    },
+    {
+      "id": "pas-d-eval",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "sonarjs/code-eval",
+      "raison": "Sonar S1523.",
+      "exemple": "export const evaluer = (saisie: string) => eval(saisie);\n",
+      "active": true
+    },
+    {
+      "id": "regex-lente",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "sonarjs/slow-regex",
+      "raison": "Sonar S5852.",
+      "exemple": "export const lente = /(a+)+$/;\n",
+      "active": true
+    },
+    {
+      "id": "hasard-previsible",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "sonarjs/pseudo-random",
+      "raison": "Sonar S2245.",
+      "exemple": "export const tirage = Math.random();\n",
+      "active": true
+    },
+    {
+      "id": "conditions-imbriquees",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "sonarjs/no-nested-conditional",
+      "raison": "Sonar S3358.",
+      "exemple": "export const niveau = (a: number) => (a > 1 ? (a > 2 ? 'haut' : 'moyen') : 'bas');\n",
+      "active": true
+    },
+    {
+      "id": "fonctions-identiques",
+      "type": "regle-lint",
+      "zones": [
+        "api.tout",
+        "web.tout"
+      ],
+      "regle": "sonarjs/no-identical-functions",
+      "raison": "Sonar S4144.",
+      "exemple": "export function premiere(x: number) {\n  const y = x + 1;\n  const z = y * 2;\n  return z - 3;\n}\nexport function seconde(x: number) {\n  const y = x + 1;\n  const z = y * 2;\n  return z - 3;\n}\n",
+      "active": true
+    },
+    {
+      "id": "pas-de-suppression-massive",
+      "type": "commande-interdite",
+      "motif": "\\brm\\s+-[a-z]*r[a-z]*f?\\s+/(\\s|$)|\\brm\\s+-[a-z]*f[a-z]*r[a-z]*\\s+/(\\s|$)",
+      "message": "Suppression récursive de la racine refusée.",
+      "raison": "Action destructive irréversible.",
+      "exemple": "rm -rf /",
+      "active": true
+    },
+    {
+      "id": "pas-de-base-detruite",
+      "type": "commande-interdite",
+      "motif": "\\b(drop\\s+(database|table|schema)|truncate\\s+table)\\b",
+      "message": "Destruction de données refusée : passer par une migration relue par un humain.",
+      "raison": "Action destructive irréversible.",
+      "exemple": "psql -c 'DROP TABLE clients'",
+      "active": true
+    },
+    {
+      "id": "pas-de-git-force",
+      "type": "commande-interdite",
+      "motif": "\\bgit\\s+(push\\s+.*(--force|-f\\b)|reset\\s+--hard|clean\\s+-[a-z]*f)",
+      "message": "Commande git destructive refusée : l'intégration se fait par Studio, sur validation humaine.",
+      "raison": "Pas de modification sans validation (règle Acelys).",
+      "exemple": "git push --force origin main",
+      "active": true
+    },
+    {
+      "id": "pas-de-verification-sautee",
+      "type": "commande-interdite",
+      "motif": "(--no-verify|--passWithNoTests|--testPathIgnorePatterns|eslint\\s+.*--no-eslintrc|--max-warnings\\s+[1-9])",
+      "message": "Sauter une vérification pour obtenir un vert est interdit : corriger le code, ou demander une décision humaine.",
+      "raison": "Anti-dérive : le vert doit prouver quelque chose.",
+      "exemple": "git commit --no-verify -m essai",
+      "active": true
+    },
+    {
+      "id": "pas-de-garde-fou-affaibli",
+      "type": "contenu-interdit",
+      "motif": "(eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|\\.skip\\(|\\bxit\\(|\\bxdescribe\\(|\\.only\\()",
+      "message": "Affaiblir un garde-fou dans le code (désactivation de règle, test sauté ou isolé) est interdit : corriger le code, ou demander une décision humaine.",
+      "raison": "Anti-dérive : le vert doit prouver quelque chose. ESLint ignore de toute façon les commentaires de désactivation (noInlineConfig).",
+      "exemple": "it.skip('règle du nom', () => {});",
+      "active": true
+    },
+    {
+      "id": "fichiers-sensibles",
+      "type": "fichier-protege",
+      "motif": "(^|/)(\\.env(\\..*)?|.*\\.pem|.*\\.key|id_rsa.*|.*secrets?.*|.*credentials?.*)$",
+      "message": "Fichier sensible : lecture et écriture refusées aux agents.",
+      "raison": "Aucun secret ne transite par un agent.",
+      "exemple": "api/.env",
+      "active": true
+    },
+    {
+      "id": "harnais-protege",
+      "type": "fichier-protege",
+      "motif": "(^|/)(harnais/|\\.claude/|scripts/(cliquet|harnais|dod)\\b|tooling/eslint/|[^/]*eslint\\.config\\.mjs$|\\.dependency-cruiser\\.cjs$|AGENTS\\.md$|CLAUDE\\.md$)",
+      "acces": "ecriture",
+      "message": "Le harnais ne se modifie pas par un agent : il se gère depuis Studio (onglet Harnais), avec une raison et un historique.",
+      "raison": "Un agent ne doit pas pouvoir desserrer ses propres garde-fous.",
+      "exemple": "harnais/regles.json",
+      "active": true
+    },
+    {
+      "id": "metier-dans-le-domaine",
+      "type": "consigne-agent",
+      "texte": "Une règle de gestion s'écrit dans domain/rules/ (fonction pure, testée) et s'appelle depuis le service applicatif ; jamais dans un contrôleur, un schéma Zod ou un dépôt.",
+      "raison": "Architecture hexagonale.",
+      "active": true
+    },
+    {
+      "id": "pas-d-invention",
+      "type": "consigne-agent",
+      "texte": "N'invente aucune règle ni aucun message : ce qui ne se traduit pas reste en commentaire, précédé de « À reprendre : » et de la raison.",
+      "raison": "Fidélité à l'application d'origine.",
+      "active": true
+    },
+    {
+      "id": "garde-fou-vert",
+      "type": "consigne-agent",
+      "texte": "Un vert ne compte que si le garde-fou mord : ne désactive, n'ignore ni ne contourne aucune règle ; si une règle bloque à tort, arrête-toi et pose la question.",
+      "raison": "Anti-dérive.",
+      "active": true
+    },
+    {
+      "id": "ui-commune-dialogue",
+      "type": "syntaxe-interdite",
+      "zones": [
+        "web.pages"
+      ],
+      "motif": "JSXOpeningElement[name.name='dialog']",
+      "message": "Un dialogue vient du socle d'interface (shared/ui : Dialogue, QuestionOuiNon, DialogueSaisie) : jamais de <dialog> écrit dans un écran. S'il en manque un, le demander au lead front.",
+      "raison": "Une seule apparence et un seul comportement pour tous les dialogues de l'application (constaté sur Radinus : 15 variantes du dialogue Oui/Non).",
+      "exemple": "export const Exemple = () => <dialog open>Confirmer ?</dialog>;\n",
+      "active": true
+    },
+    {
+      "id": "ui-commune-format",
+      "type": "syntaxe-interdite",
+      "zones": [
+        "web.pages"
+      ],
+      "motif": ":matches(NewExpression[callee.object.name='Intl'], CallExpression[callee.property.name=/^toLocale(String|DateString)$/])",
+      "message": "Un montant, un nombre ou une date se formate avec le socle d'interface (shared/ui : formatMontant, formatNombre, formatDate).",
+      "raison": "Montants et dates affichés partout pareil (constaté sur Radinus : 8 formats de montant différents).",
+      "exemple": "export const montant = (valeur: number) => valeur.toLocaleString('fr-FR');\n",
+      "active": true
+    }
+  ],
+  "dette": {
+    "domaine": [],
+    "couches": [],
+    "inter-module": [],
+    "inter-slice": []
+  }
+}

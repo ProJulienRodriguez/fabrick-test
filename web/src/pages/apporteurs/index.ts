@@ -1,0 +1,24 @@
+/* Surface publique du lot : ses écrans, montés par app/routes.ts. */
+export { default as SelectionRapide } from './ui/SelectionRapide';
+export { default as FicheApporteur } from './ui/FicheApporteur';
+export { default as ListeDesRibIbanFiche } from './ui/ListeDesRibIbanFiche';
+export { default as ListeDesContactsFiche } from './ui/ListeDesContactsFiche';
+export { default as ListeDesFonctionsDesContactsFiche } from './ui/ListeDesFonctionsDesContactsFiche';
+export { default as ListeDesDistilleriesApporteusesFiche } from './ui/ListeDesDistilleriesApporteusesFiche';
+export { default as ListeDesSecteursFiche } from './ui/ListeDesSecteursFiche';
+export { default as ListeDesSitesApporteursFiche } from './ui/ListeDesSitesApporteursFiche';
+export { default as ListeDesTypesDApporteursFiche } from './ui/ListeDesTypesDApporteursFiche';
+export { default as ListeDesCommunesDeDeclarationFiche } from './ui/ListeDesCommunesDeDeclarationFiche';
+export { default as ListeDesServicesDeViticultureFiche } from './ui/ListeDesServicesDeViticultureFiche';
+export { default as ListeDesZonesViticolesFiche } from './ui/ListeDesZonesViticolesFiche';
+export { default as ListeDesApporteurs } from './ui/ListeDesApporteurs';
+export { default as ListeDesRibIban } from './ui/ListeDesRibIban';
+export { default as ListeDesContacts } from './ui/ListeDesContacts';
+export { default as ListeDesFonctionsDesContacts } from './ui/ListeDesFonctionsDesContacts';
+export { default as ListeDesDistilleriesApporteuses } from './ui/ListeDesDistilleriesApporteuses';
+export { default as ListeDesSecteurs } from './ui/ListeDesSecteurs';
+export { default as ListeDesSitesApporteurs } from './ui/ListeDesSitesApporteurs';
+export { default as ListeDesTypesDApporteurs } from './ui/ListeDesTypesDApporteurs';
+export { default as ListeDesCommunesDeDeclaration } from './ui/ListeDesCommunesDeDeclaration';
+export { default as ListeDesServicesDeViticulture } from './ui/ListeDesServicesDeViticulture';
+export { default as ListeDesZonesViticoles } from './ui/ListeDesZonesViticoles';

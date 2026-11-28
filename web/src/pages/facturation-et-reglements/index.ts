@@ -1,0 +1,19 @@
+/* Surface publique du lot : ses écrans, montés par app/routes.ts. */
+export { default as GenerationDesPrefactures } from './ui/GenerationDesPrefactures';
+export { default as ListeDesBanquesFiche } from './ui/ListeDesBanquesFiche';
+export { default as ListeDesCollectesFiche } from './ui/ListeDesCollectesFiche';
+export { default as ListeDesExtractionsComptablesFiche } from './ui/ListeDesExtractionsComptablesFiche';
+export { default as ListeDesModesDeReglementFiche } from './ui/ListeDesModesDeReglementFiche';
+export { default as ListeDesPrefacturesFiche } from './ui/ListeDesPrefacturesFiche';
+export { default as ListeDesRacinesComptablesFiche } from './ui/ListeDesRacinesComptablesFiche';
+export { default as ListeDesTauxDeTvaFiche } from './ui/ListeDesTauxDeTvaFiche';
+export { default as ListeDesVirementsFiche } from './ui/ListeDesVirementsFiche';
+export { default as Collecte } from './ui/Collecte';
+export { default as ListeDesBanques } from './ui/ListeDesBanques';
+export { default as ListeDesCollectes } from './ui/ListeDesCollectes';
+export { default as ListeDesExtractionsComptables } from './ui/ListeDesExtractionsComptables';
+export { default as ListeDesModesDeReglement } from './ui/ListeDesModesDeReglement';
+export { default as ListeDesPrefactures } from './ui/ListeDesPrefactures';
+export { default as ListeDesRacinesComptables } from './ui/ListeDesRacinesComptables';
+export { default as ListeDesTauxDeTva } from './ui/ListeDesTauxDeTva';
+export { default as ListeDesVirements } from './ui/ListeDesVirements';
