@@ -1,529 +1,855 @@
+// Écran construit sur sa maquette (docs/maquettes/fen_generation_prefactures.html) : mêmes blocs et classes, branché.
 import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
+import { apportTypeGateway, type ApportType } from '../../../entities/apport-type';
+import { facturesEntetesGateway, type DemandeGenerationPrefactures, type PrefactureCalculee } from '../../../entities/factures-entetes';
+import { produitsPaiementGateway, type ProduitsPaiement } from '../../../entities/produits-paiement';
+import { sitesDistilleriesGateway, type SitesDistilleries } from '../../../entities/sites-distilleries';
 import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
-import { produitsPaiementGateway } from '../../../entities/produits-paiement';
+import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
+import {
+  Avatar,
+  Avis,
+  Badge,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  Case,
+  CelluleTitre,
+  Champ,
+  Choix,
+  Espace,
+  Etapes,
+  FilAriane,
+  GrilleFormulaire,
+  GroupeBoutons,
+  Icone,
+  Libelle,
+  Ligne,
+  Liste,
+  MenuDeroulant,
+  Montant,
+  Pile,
+  Point,
+  Repli,
+  Saisie,
+  Tableau,
+  Vide,
+  ZoneTableau,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, navigate } from '../../../shared/router';
+import { fermer } from '../../../shared/router';
+import { ChampListe, ChampSaisie, Dialogue, Message, MessagesEcran, formatDate, formatMontant, formatNombre, type MessageDocumente } from '../../../shared/ui';
+import { feuxBloquants, feuxGeneration, visualisationPossible, type SaisieGeneration, type TypeGeneration } from '../model/generation';
+import { ENREGISTRE, messageErreur } from '../model/liste';
 
 /**
- * Écran d'origine Fen_Generation_Prefactures (« Génération des préfactures »), lot L8 — Facturation et règlements.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Génération des préfactures (page `#/generation-des-prefactures`, lot L8), fenêtre d'origine Génération des préfactures
+ * sur le modèle Modele_Traitement_Mere (docs/origine/fen_generation_prefactures.md).
+ *
+ * - Saisie de la sélection : valeurs initiales des déclarations globales (l. 30-61) ; listes des produits de paiement,
+ *   types d'apport et sites.
+ * - Feux de controles_champs (l. 197-264, model/generation.ts) ; « Visualiser » grisé tant que la saisie est incomplète
+ *   (l. 222, l. 238) ; « Valider la génération » grisé tant qu'un feu rouge bloque (l. 264).
+ * - « Visualiser » : préfactures calculées par le serveur (`calculerPrefactures`, décision de l'équipe, option (a)),
+ *   avec leur état, leur ventilation TVA et leurs lignes ; les contrôles de la sélection (« Apport sur un type
+ *   d'apporteur individuel… », l. 128 ; « Apports sur un type d'apporteur Groupement/Cave… », l. 155) sont rendus par
+ *   le serveur et affichés tels quels.
+ * - « Valider la génération » : `genererPrefactures`, question d'origine « Confirmez-vous la génération des
+ *   préfactures ? » (l. 12) posée sur 409, puis renvoi confirmé ; « Enregistré. » et retour à la sélection.
+ * - « Déverrouiller les erreurs bloquantes » : seul le feu débrayable « Présence de préfactures en erreur » cesse de
+ *   bloquer (Debloquer_TousFeuxRouge).
+ *
+ * Hors du lot : « Aperçu », « Aperçu de toutes les préfactures » (Lance_Edition_PreFactures), édition (DEC-16) ;
+ * « État » (État) n'a aucun traitement à l'origine. Les « Sélection sur … » mènent aux listes : la sélection qu'elles
+ * rendaient en modal n'a pas de dialogue au socle, les demandes partent sans sélection (toutes les lignes).
+ * Déduction : paramètre ComptabilitéParSIte lu dans les valeurs de paramètres (première valeur, sinon valeur par défaut).
  */
+
+const QUESTION_GENERATION = 'Confirmez-vous la génération des préfactures ?';
+
+const MESSAGES_GENERATION: MessageDocumente[] = [
+  { nature: 'Question', texte: QUESTION_GENERATION, contexte: 'Valider la génération · avant de créer les préfactures' },
+  { nature: 'Contrôle', texte: 'Produit de paiement non sélectionné', contexte: 'Génération sur les collectes sans produit de paiement' },
+  {
+    nature: 'Contrôle',
+    texte: "Produit de paiement avec paramétrage 'Montant=Qté x PU' incorrect, La collecte utilise uniquement l'alcool pur",
+    contexte: 'Génération sur les collectes avec un produit de paiement calculé sur la quantité',
+  },
+  { nature: 'Contrôle', texte: 'Date de génération non sélectionnée', contexte: 'Date de génération absente ou incorrecte' },
+  { nature: 'Contrôle', texte: 'Date de règlement non sélectionnée', contexte: 'Génération sur les collectes sans date de règlement' },
+  { nature: 'Contrôle', texte: "Type d'apport non sélectionné", contexte: "Génération sur les apports sans type d'apport" },
+  { nature: 'Contrôle', texte: "Site d'apport non sélectionné", contexte: 'Génération sur les apports sans site, comptabilité tenue par site' },
+  { nature: 'Contrôle', texte: 'Visualisation des préfactures non lancée', contexte: '« Visualiser » pas encore demandé' },
+  { nature: 'Contrôle', texte: 'Aucune préfacture à générer', contexte: 'Visualisation lancée, aucune préfacture obtenue' },
+  { nature: 'Contrôle', texte: 'Présence de préfactures en erreur', contexte: 'Au moins une préfacture en erreur parmi des préfactures correctes' },
+  { nature: 'Erreur', texte: 'Toutes les préfactures sont en erreur', contexte: 'Aucune préfacture correcte' },
+  { nature: 'Erreur', texte: "Apport sur un type d'apporteur individuel. Sélection non valide.", contexte: 'Visualiser · un apport choisi appartient à un apporteur individuel' },
+  {
+    nature: 'Erreur',
+    texte: "Apports sur un type d'apporteur Groupement/Cave et Adhérent groupement/cave. Sélection non valide.",
+    contexte: 'Visualiser · la sélection mélange des apports de groupements ou caves et de leurs adhérents',
+  },
+];
+
+const MESSAGES_PARAMETRES: MessageDocumente[] = [
+  { nature: 'Erreur', texte: 'La famille doit être compris entre 0 et 50 caractéres', contexte: 'Ouverture et toutes les actions' },
+  { nature: 'Erreur', texte: 'La clé doit être compris entre 0 et 50 caractéres', contexte: 'Ouverture et toutes les actions' },
+  { nature: 'Erreur', texte: "Le paramètre [famille] [clé] n'est pas défini comme un paramètre valide", contexte: 'Ouverture et toutes les actions' },
+];
+
+const ETATS = [
+  { ton: 'succes', libelle: 'Correcte' },
+  { ton: 'alerte', libelle: 'En alerte' },
+  { ton: 'danger', libelle: 'En erreur' },
+] as const;
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function aujourdHui(): string {
+  const maintenant = new Date();
+  const deux = (n: number) => String(n).padStart(2, '0');
+  return `${maintenant.getFullYear()}-${deux(maintenant.getMonth() + 1)}-${deux(maintenant.getDate())}`;
+}
+
+function nombre(valeur: string): number | undefined {
+  const n = Number(valeur);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
+function initiales(nom: string): string {
+  return nom
+    .split(/\s+/)
+    .filter((mot) => mot !== '')
+    .slice(0, 2)
+    .map((mot) => mot[0].toUpperCase())
+    .join('');
+}
+
+/** Groupe de boutons radio d'un sélecteur d'origine. */
+function Selecteur({ legende, nom, valeur, options, onChoix }: Readonly<{ legende: string; nom: string; valeur: number; options: string[]; onChoix: (v: number) => void }>) {
+  return (
+    <fieldset className="field">
+      <legend className="label">{legende}</legend>
+      {options.map((libelle, indice) => (
+        <label className="check" key={libelle}>
+          <Choix name={nom} checked={valeur === indice + 1} onChange={() => onChoix(indice + 1)} /> {libelle}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+interface PropsTableau {
+  prefactures: PrefactureCalculee[];
+  choisie: number;
+  sites: SitesDistilleries[];
+  onChoisir: (rang: number) => void;
+}
+
+/** Préfactures calculées (Table_tTabPrefactures) : état, apporteur, montants, accès aux lignes. */
+function TableauPrefacturesCalculees({ prefactures, choisie, sites, onChoisir }: Readonly<PropsTableau>) {
+  return (
+    <ZoneTableau>
+      <Tableau>
+        <caption>Préfactures calculées à partir de la sélection (la ventilation par taux de TVA est dépliable sous le tableau)</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span>Préfacture</span>
+              <br />
+              <small>Date règlement</small>
+            </th>
+            <th scope="col">
+              <span>État</span>
+              <br />
+              <small>Code d'état</small>
+            </th>
+            <th scope="col">
+              <span>Code</span> · <span>Raison sociale</span>
+              <br />
+              <small>Site d'apport</small>
+            </th>
+            <th scope="col" className="table__num">
+              <span>Montant T.T.C</span>
+              <br />
+              <small>
+                <span>H.T.</span> · <span>TVA</span>
+              </small>
+            </th>
+            <th scope="col" className="table__actions">
+              <span>Aperçu</span> et lignes
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {prefactures.map((p, rang) => {
+            const e = p.entete;
+            const etat = ETATS[p.etat];
+            return (
+              <tr key={rang} className={rang === choisie ? 'is-selected' : undefined} aria-selected={rang === choisie} tabIndex={0} onClick={() => onChoisir(rang)}>
+                <td>
+                  <strong id={`gp-l${rang}`}>{texte(e.IDPREFACTURES_ENTETES ?? rang + 1)}</strong>
+                  <br />
+                  <small className="muted">{formatDate(e.DATE_REGLEMENT)}</small>
+                </td>
+                <td>
+                  <Badge ton={etat.ton}>
+                    <Point />
+                    {etat.libelle}
+                  </Badge>
+                  <br />
+                  <small className="muted">{p.etat}</small>
+                </td>
+                <td>
+                  <CelluleTitre>
+                    <Avatar>{initiales(texte(e.RAISON_SOCIALE))}</Avatar>
+                    <span>
+                      <strong>
+                        <span>{texte(e.CODE_APPORTEUR)}</span> · <span>{texte(e.RAISON_SOCIALE)}</span>
+                      </strong>
+                      <small>{texte(sites.find((s) => s.IDSITES_DISTILLERIES === e.IDSITES_DISTILLERIES)?.LIBELLE)}</small>
+                    </span>
+                  </CelluleTitre>
+                </td>
+                <td className="table__num">
+                  <strong>{formatMontant(e.MONTANT_TTC)}</strong>
+                  <br />
+                  <small className="muted">
+                    <span>{formatNombre(e.MONTANT_HT, 2)}</span> · <span>{formatNombre(e.MONTANT_TVA, 2)}</span>
+                  </small>
+                </td>
+                <td className="table__actions">
+                  <GroupeBoutons>
+                    {/* Aperçu (Image_Apercu) : édition hors du lot (DEC-16). */}
+                    <Bouton variante="fantome" taille="petit" aria-describedby={`gp-l${rang}`} disabled>
+                      <Icone nom="print" />
+                      Aperçu
+                    </Bouton>
+                    <a
+                      className="btn btn--ghost btn--icon btn--small"
+                      href="#/generation-des-prefactures"
+                      aria-label={`Voir les lignes de la préfacture ${texte(e.IDPREFACTURES_ENTETES ?? rang + 1)}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        onChoisir(rang);
+                        document.getElementById('lignes')?.scrollIntoView();
+                      }}
+                    >
+                      <Icone nom="list" />
+                    </a>
+                  </GroupeBoutons>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Tableau>
+    </ZoneTableau>
+  );
+}
+
+/** Ventilation par taux de TVA : quatre taux par préfacture (TAUXTVA1 à MONTANTTC4). */
+function VentilationCalculee({ prefactures }: Readonly<{ prefactures: PrefactureCalculee[] }>) {
+  return (
+    <Repli titre="Ventilation des préfactures par taux de TVA">
+      <ZoneTableau>
+        <Tableau>
+          <caption>Montants de chaque préfacture par taux de TVA (quatre taux possibles), en euros</caption>
+          <thead>
+            <tr>
+              <th scope="col">Préfacture</th>
+              {[1, 2, 3, 4].map((rang) => (
+                <th scope="col" className="table__num" key={rang}>
+                  <span>Taux TVA {rang}</span> · <span>Montant H.T. {rang}</span>
+                  <br />
+                  <small>
+                    <span>Montant TVA {rang}</span> · <span>Montant T.T.C. {rang}</span>
+                  </small>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {prefactures.map((p, rang) => (
+              <tr key={rang}>
+                <th scope="row">{`${texte(p.entete.IDPREFACTURES_ENTETES ?? rang + 1)} · ${texte(p.entete.RAISON_SOCIALE)}`}</th>
+                {[0, 1, 2, 3].map((indice) => {
+                  const d = p.detailsTva[indice];
+                  return (
+                    <td className={d ? 'table__num' : 'table__num muted'} key={indice}>
+                      <span>{`${formatNombre(d?.TVA_TAUX ?? 0, 2)} %`}</span> · <span>{formatNombre(d?.MONTANT_HT ?? 0, 2)}</span>
+                      <br />
+                      <small className={d ? 'muted' : undefined}>
+                        <span>{formatNombre(d?.MONTANT_TVA ?? 0, 2)}</span> · <span>{formatNombre(d?.MONTANT_TTC ?? 0, 2)}</span>
+                      </small>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </Tableau>
+      </ZoneTableau>
+    </Repli>
+  );
+}
+
+/** Lignes de la préfacture choisie (MaPrefacture_EnCours.tTab_Prefactures_Lignes). */
+function LignesCalculees({ prefacture, sites }: Readonly<{ prefacture: PrefactureCalculee | undefined; sites: SitesDistilleries[] }>) {
+  const lignes = prefacture?.lignes ?? [];
+  const numero = texte(prefacture?.entete.IDPREFACTURES_ENTETES);
+  return (
+    <Carte id="lignes" aria-labelledby="t-lignes">
+      <CarteEnTete>
+        <CarteTitre id="t-lignes">{`Lignes de la préfacture ${numero}`.trim()}</CarteTitre>
+        <Badge>{`${formatNombre(lignes.length)} ${lignes.length > 1 ? 'lignes' : 'ligne'}`}</Badge>
+      </CarteEnTete>
+      <p className="muted">
+        {prefacture
+          ? `${texte(prefacture.entete.RAISON_SOCIALE)} · ${texte(sites.find((s) => s.IDSITES_DISTILLERIES === prefacture.entete.IDSITES_DISTILLERIES)?.LIBELLE)} · préfacture sélectionnée dans le tableau ci-dessus.`
+          : 'Préfacture sélectionnée dans le tableau ci-dessus.'}
+      </p>
+      <ZoneTableau>
+        <Tableau>
+          <caption>{`Lignes de la préfacture ${numero} en cours`}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="table__num">
+                N°
+              </th>
+              <th scope="col">Produit</th>
+              <th scope="col" className="table__num">
+                Qté
+              </th>
+              <th scope="col" className="table__num">
+                Degré
+              </th>
+              <th scope="col" className="table__num">
+                Alcool pur
+              </th>
+              <th scope="col" className="table__num">
+                TVA
+              </th>
+              <th scope="col" className="table__num">
+                P.U. H.T.
+              </th>
+              <th scope="col" className="table__num">
+                Montant H.T.
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((ligne, rang) => (
+              <tr key={rang}>
+                <td className="table__num">{texte(ligne.NUM_LIGNE)}</td>
+                <td>
+                  <CelluleTitre>
+                    <Icone nom="euro" />
+                    <span>
+                      <strong>{texte(ligne.LIBELLE_PRODUITS_PAIEMENT)}</strong>
+                    </span>
+                  </CelluleTitre>
+                </td>
+                <td className="table__num">{formatNombre(ligne.QTE, 2)}</td>
+                <td className="table__num">{formatNombre(ligne.DEGRE, 2)}</td>
+                <td className="table__num">{formatNombre(ligne.ALCP, 2)}</td>
+                <td className="table__num">{`${formatNombre(ligne.TVA_TAUX ?? 0, 2)} %`}</td>
+                <td className="table__num">{formatMontant(ligne.PU)}</td>
+                <td className="table__num">
+                  <strong>{formatMontant(ligne.PN)}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Tableau>
+      </ZoneTableau>
+    </Carte>
+  );
+}
+
 export default function GenerationDesPrefactures() {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const produitsPort = useGateway(produitsPaiementGateway);
+  const typesPort = useGateway(apportTypeGateway);
+  const sitesPort = useGateway(sitesDistilleriesGateway);
+  const definitionsPort = useGateway(sysParamsDefinitionsGateway);
+  const valeursPort = useGateway(sysParamsValeursGateway);
+  const facturesPort = useGateway(facturesEntetesGateway);
+  const [produits, setProduits] = useState<ProduitsPaiement[]>([]);
+  const [types, setTypes] = useState<ApportType[]>([]);
+  const [sites, setSites] = useState<SitesDistilleries[]>([]);
+  const [comptaParSite, setComptaParSite] = useState(false);
   const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  const produitsPaiement = useGateway(produitsPaiementGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const [enregistre, setEnregistre] = useState('');
+  // Valeurs initiales (déclarations globales l. 30-61).
+  const [type, setType] = useState<TypeGeneration>(2);
+  const [dateGeneration, setDateGeneration] = useState(aujourdHui);
+  const [dateReglement, setDateReglement] = useState(aujourdHui);
+  const [typeCollecte, setTypeCollecte] = useState(1);
+  const [apporteurs, setApporteurs] = useState(1);
+  const [codeProduit, setCodeProduit] = useState('');
+  const [idProduit, setIdProduit] = useState<number | undefined>(undefined);
+  const [titreCollecte, setTitreCollecte] = useState('de Collecte');
+  const [idTypeApport, setIdTypeApport] = useState<number | undefined>(undefined);
+  const [idSite, setIdSite] = useState<number | undefined>(undefined);
+  const [typeFacture, setTypeFacture] = useState('1');
+  const [titreApport, setTitreApport] = useState("d'Apport");
+  const [apports, setApports] = useState(1);
+  const [repartitions, setRepartitions] = useState(1);
+  const [facturation, setFacturation] = useState(2);
+  const [modeLigne, setModeLigne] = useState(1);
+  const [destination, setDestination] = useState(1);
+  const [ligneProduit, setLigneProduit] = useState(false);
+  const [deduction, setDeduction] = useState(false);
+  /** tTabPrefactures : préfactures de la dernière visualisation (null : visualisation non lancée, bVisuOK faux). */
+  const [calculees, setCalculees] = useState<PrefactureCalculee[] | null>(null);
+  const [choisie, setChoisie] = useState(0);
+  const [deverrouille, setDeverrouille] = useState(false);
+  const [question, setQuestion] = useState<{ texte: string; confirmees: string[] } | null>(null);
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()], ["/produits_paiement", () => produitsPaiement.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
+    const signaler = (cause: unknown) => setMessage(messageErreur(cause));
+    produitsPort.list().then(setProduits).catch(signaler);
+    typesPort.list().then(setTypes).catch(signaler);
+    sitesPort.list().then(setSites).catch(signaler);
+    Promise.all([definitionsPort.list(), valeursPort.list()])
+      .then(([definitions, valeurs]) => {
+        const definition = definitions.find((d) => d.Famille === 'Dossier[Options]' && d.Clef === 'ComptabilitéParSIte');
+        const valeur = valeurs.find((v) => v.IDSYS_PARAMS_DEFINITIONS === definition?.IDSYS_PARAMS_DEFINITIONS)?.Valeur ?? definition?.Valeur_Par_Defaut;
+        setComptaParSite(valeur === '1');
+      })
+      .catch(signaler);
   }, []);
 
-  async function selectionSurApporteurs() {
-    // À reprendre : appel sql.Convertir_FiltreIn_EN_Enumeration
-    // À reprendre : appel Menu_APPORTEURS_Modal
-    // À reprendre : appel sql.Convertir_Enumeration_EN_FiltreIn
-    navigate("liste-des-apporteurs");
+  const produit = produits.find((p) => p.IDPRODUITS_PAIEMENT === idProduit);
+  const saisie: SaisieGeneration = {
+    type,
+    idProduit,
+    paramMontantProduit: produit?.PARAM_MONTANT,
+    dateGeneration,
+    dateReglement,
+    idTypeApport,
+    idSite,
+    comptaParSite,
+    visuOk: calculees !== null,
+    etats: (calculees ?? []).map((p) => p.etat),
+  };
+  const feux = feuxGeneration(saisie);
+  const bloquants = feuxBloquants(feux, deverrouille);
+  const rouges = feux.filter((feu) => feu.niveau === 2);
+  const oranges = feux.filter((feu) => feu.niveau === 1);
+  const prefactures = calculees ?? [];
+  const totalTtc = prefactures.reduce((somme, p) => somme + (p.entete.MONTANT_TTC ?? 0), 0);
+
+  /** La saisie change : la visualisation précédente ne vaut plus (bVisuOK). */
+  function changer<T>(modifier: (valeur: T) => void) {
+    return (valeur: T) => {
+      modifier(valeur);
+      setCalculees(null);
+      setDeverrouille(false);
+    };
   }
 
+  function demande(questionsConfirmees: string[] = []): DemandeGenerationPrefactures {
+    const commun = { typeGeneration: type, DATE_GENERATION: dateGeneration, IDAPPORTEURS: [], IDAPPORTS: [], IDPRODUITS_PAIEMENT_SELECTION: [], questionsConfirmees };
+    if (type === 1) {
+      return { ...commun, DATE_REGLEMENT: dateReglement, TITRE: titreCollecte, typeCollecte, IDPRODUITS_PAIEMENT: idProduit };
+    }
+    return {
+      ...commun,
+      TITRE: titreApport,
+      IDAPPORT_TYPE: idTypeApport,
+      IDSITES_DISTILLERIES: idSite,
+      typeFacture: Number(typeFacture),
+      repartitions,
+      facturation,
+      modeLigne,
+      destination,
+      impressionLigneProduit: ligneProduit,
+      deductionCollecte: deduction,
+    };
+  }
+
+  /** Saisie_MC : le code saisi choisit le produit de paiement (super-champ code et liste). */
+  function saisirCodeProduit(code: string) {
+    setCodeProduit(code);
+    changer(setIdProduit)(produits.find((p) => texte(p.CODE).toLowerCase() === code.trim().toLowerCase())?.IDPRODUITS_PAIEMENT);
+  }
+
+  function choisirProduit(id: number | undefined) {
+    changer(setIdProduit)(id);
+    setCodeProduit(texte(produits.find((p) => p.IDPRODUITS_PAIEMENT === id)?.CODE));
+  }
+
+  /** Type de facturation (l. 2449-2459) : le titre suit le type de facturation. */
+  function choisirTypeFacture(valeur: string) {
+    changer(setTypeFacture)(valeur);
+    setTitreApport(valeur === '1' ? "d'Apport" : 'Récapitulative');
+  }
+
+  /** Annuler la sélection : les sélections reçues et la visualisation sont oubliées, les feux recalculés. */
+  function annulerSelection() {
+    setApporteurs(1);
+    setApports(1);
+    setCalculees(null);
+    setDeverrouille(false);
+    setMessage('');
+    setEnregistre('');
+  }
+
+  /** Visualiser : préfactures calculées par le serveur, sans écriture. */
   async function visualiser() {
-    // Règle d'origine : [Fen_Generation_Prefactures/Charge_Prefactures_Sur_Apports_Groupement/R1] si HNbEnr(sdAPPORTS_Generation_Prefacture) > 0 ET HLitRecherchePremier(sdAPPORTS_Generation_Prefacture, IDTYPE_APPORTEUR, Gestion_Apporteurs.nIDTYPE_APPORTEUR_Individuel) → le message « Apport sur un type d'apporteur individuel. Sélection non valide. » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/Charge_Prefactures_Sur_Apports_Groupement/R2] si HNbEnr(sdAPPORTS_Generation_Prefacture) > 0 ET bApportSurGroupement ET bApportSurMembreGroupement → le message « Apports sur un type d'apporteur Groupement/Cave et Adhérent groupement/cave. Sélection non valide. » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R1] si nType_generation = 1 ET nIDPRODUITS_PAIEMENT < 1 → le message « Produit de paiement non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R2] si nType_generation = 1 ET PAS (nIDPRODUITS_PAIEMENT < 1) ET HLitRecherchePremier(PRODUITS_PAIEMENT, IDPRODUITS_PAIEMENT, nIDPRODUITS_PAIEMENT) ET PRODUITS_PAIEMENT.PARAM_MONTANT = 2 → le message « Produit de paiement avec paramétrage 'Montant=Qté x PU' incorrect, La collecte utilise uniquement l'alcool pur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R3] si nType_generation = 1 ET datevalide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R4] si nType_generation = 1 ET DateValide(Sai_Date_Reglement) = Faux → le message « Date de règlement non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R5] si nType_generation = 2 ET DateValide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R6] si nType_generation = 2 ET Cmb_Type_Apport..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R7] si nType_generation = 2 ET Cmb_SITe_Apport..ValeurMémorisée < 1 ET Composant_Parametres.Parametre_Lit("Dossier[Options]", "ComptabilitéParSIte") = "1" → le message « Site d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R8] si bVisuOK ET Table_tTabPrefactures..Occurrence = 0 → le message « Aucune préfacture à générer » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R9] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1 → le message « Toutes les préfactures sont en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R10] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET PAS (TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1) → le message « Présence de préfactures en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R11] si PAS (bVisuOK) → le message « Visualisation des préfactures non lancée » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel FeuxTricolores.Purger_Elements
-    // À reprendre : appel RAD_AFFICHE
-    setMessage("« Visualiser » : à réaliser.");
+    setMessage('');
+    setEnregistre('');
+    try {
+      setCalculees(await facturesPort.calculerPrefactures(demande()));
+      setChoisie(0);
+      setDeverrouille(false);
+    } catch (cause) {
+      setCalculees(null);
+      setMessage(messageErreur(cause));
+    }
   }
 
-  async function annulerLaSelection() {
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R1] si nType_generation = 1 ET nIDPRODUITS_PAIEMENT < 1 → le message « Produit de paiement non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R2] si nType_generation = 1 ET PAS (nIDPRODUITS_PAIEMENT < 1) ET HLitRecherchePremier(PRODUITS_PAIEMENT, IDPRODUITS_PAIEMENT, nIDPRODUITS_PAIEMENT) ET PRODUITS_PAIEMENT.PARAM_MONTANT = 2 → le message « Produit de paiement avec paramétrage 'Montant=Qté x PU' incorrect, La collecte utilise uniquement l'alcool pur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R3] si nType_generation = 1 ET datevalide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R4] si nType_generation = 1 ET DateValide(Sai_Date_Reglement) = Faux → le message « Date de règlement non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R5] si nType_generation = 2 ET DateValide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R6] si nType_generation = 2 ET Cmb_Type_Apport..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R7] si nType_generation = 2 ET Cmb_SITe_Apport..ValeurMémorisée < 1 ET Composant_Parametres.Parametre_Lit("Dossier[Options]", "ComptabilitéParSIte") = "1" → le message « Site d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R8] si bVisuOK ET Table_tTabPrefactures..Occurrence = 0 → le message « Aucune préfacture à générer » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R9] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1 → le message « Toutes les préfactures sont en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R10] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET PAS (TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1) → le message « Présence de préfactures en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R11] si PAS (bVisuOK) → le message « Visualisation des préfactures non lancée » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel controles_champs
-    setMessage("« Annuler la sélection » : à réaliser.");
+  /** Valider la génération : création des préfactures, question d'origine (l. 12) posée sur 409. */
+  async function valider(questionsConfirmees: string[] = []) {
+    setMessage('');
+    setEnregistre('');
+    try {
+      const issue = await facturesPort.genererPrefactures(demande(questionsConfirmees));
+      if (issue.statut === 'confirmation_requise') {
+        setQuestion({ texte: issue.question, confirmees: [...questionsConfirmees, issue.question] });
+        return;
+      }
+      setCalculees(null);
+      setDeverrouille(false);
+      setEnregistre(ENREGISTRE);
+    } catch (cause) {
+      setMessage(messageErreur(cause));
+    }
   }
 
-  async function selectionSurProduitsDePaiement() {
-    // À reprendre : appel sql.Convertir_FiltreIn_EN_Enumeration
-    // À reprendre : appel Menu_PRODUITS_PAIEMENT_Modal
-    // À reprendre : appel sql.Convertir_Enumeration_EN_FiltreIn
-    navigate("liste-des-produits-de-paiement");
-  }
-
-  async function selectionSurApports() {
-    // À reprendre : appel sql.Convertir_FiltreIn_EN_Enumeration
-    // À reprendre : appel Menu.Menu_APPORTS_Modal
-    // À reprendre : appel sql.Convertir_Enumeration_EN_FiltreIn
-    navigate("liste-des-apports");
-  }
-
-  async function imageApercu() {
-    // Règle d'origine : [Etats/Controle_MDP_Utilisateur_RGPD/R1] si Variables.bRGP_ACTIF _ET_ Composant_RGPD.Renvoi_Protection_Active(sValEdition) ET PAS Composant_RGPD.Demande_Saisie_MDP_Utilisateur(SOCIETE.Raison_sociale, sMDP_ADMIN_Crypte) → le message « Mot de passe RGPD incorrect » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : appel Lance_Edition_PreFactures
-    setMessage("« Image_Apercu » : à réaliser.");
-  }
-
-  async function bouton() {
-    setMessage("« Bouton » : à réaliser.");
-  }
-
-  async function apercuDeToutesLesPrefactures() {
-    // Règle d'origine : [Etats/Controle_MDP_Utilisateur_RGPD/R1] si Variables.bRGP_ACTIF _ET_ Composant_RGPD.Renvoi_Protection_Active(sValEdition) ET PAS Composant_RGPD.Demande_Saisie_MDP_Utilisateur(SOCIETE.Raison_sociale, sMDP_ADMIN_Crypte) → le message « Mot de passe RGPD incorrect » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : appel Lance_Edition_PreFactures
-    setMessage("« Aperçu de toutes les préfactures » : à réaliser.");
-  }
-
-  async function valider() {
-    // Règle d'origine : [Fen_Generation_Prefactures/RAD_VALIDE/R1] si Dialogue("Confirmez-vous la génération des préfactures ?") = 2 → le message « Confirmez-vous la génération des préfactures ? » est affiché
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel RAD_VALIDE
-    fermer();
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function btnDetail() {
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R1] si nType_generation = 1 ET nIDPRODUITS_PAIEMENT < 1 → le message « Produit de paiement non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R2] si nType_generation = 1 ET PAS (nIDPRODUITS_PAIEMENT < 1) ET HLitRecherchePremier(PRODUITS_PAIEMENT, IDPRODUITS_PAIEMENT, nIDPRODUITS_PAIEMENT) ET PRODUITS_PAIEMENT.PARAM_MONTANT = 2 → le message « Produit de paiement avec paramétrage 'Montant=Qté x PU' incorrect, La collecte utilise uniquement l'alcool pur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R3] si nType_generation = 1 ET datevalide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R4] si nType_generation = 1 ET DateValide(Sai_Date_Reglement) = Faux → le message « Date de règlement non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R5] si nType_generation = 2 ET DateValide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R6] si nType_generation = 2 ET Cmb_Type_Apport..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R7] si nType_generation = 2 ET Cmb_SITe_Apport..ValeurMémorisée < 1 ET Composant_Parametres.Parametre_Lit("Dossier[Options]", "ComptabilitéParSIte") = "1" → le message « Site d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R8] si bVisuOK ET Table_tTabPrefactures..Occurrence = 0 → le message « Aucune préfacture à générer » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R9] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1 → le message « Toutes les préfactures sont en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R10] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET PAS (TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1) → le message « Présence de préfactures en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R11] si PAS (bVisuOK) → le message « Visualisation des préfactures non lancée » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel controles_champs
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
-  }
-
-  async function actualiser() {
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R1] si nType_generation = 1 ET nIDPRODUITS_PAIEMENT < 1 → le message « Produit de paiement non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R2] si nType_generation = 1 ET PAS (nIDPRODUITS_PAIEMENT < 1) ET HLitRecherchePremier(PRODUITS_PAIEMENT, IDPRODUITS_PAIEMENT, nIDPRODUITS_PAIEMENT) ET PRODUITS_PAIEMENT.PARAM_MONTANT = 2 → le message « Produit de paiement avec paramétrage 'Montant=Qté x PU' incorrect, La collecte utilise uniquement l'alcool pur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R3] si nType_generation = 1 ET datevalide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R4] si nType_generation = 1 ET DateValide(Sai_Date_Reglement) = Faux → le message « Date de règlement non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R5] si nType_generation = 2 ET DateValide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R6] si nType_generation = 2 ET Cmb_Type_Apport..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R7] si nType_generation = 2 ET Cmb_SITe_Apport..ValeurMémorisée < 1 ET Composant_Parametres.Parametre_Lit("Dossier[Options]", "ComptabilitéParSIte") = "1" → le message « Site d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R8] si bVisuOK ET Table_tTabPrefactures..Occurrence = 0 → le message « Aucune préfacture à générer » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R9] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1 → le message « Toutes les préfactures sont en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R10] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET PAS (TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1) → le message « Présence de préfactures en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R11] si PAS (bVisuOK) → le message « Visualisation des préfactures non lancée » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
-  }
-
-  async function deverrouillerLesErreursBloquantes() {
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R1] si nType_generation = 1 ET nIDPRODUITS_PAIEMENT < 1 → le message « Produit de paiement non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R2] si nType_generation = 1 ET PAS (nIDPRODUITS_PAIEMENT < 1) ET HLitRecherchePremier(PRODUITS_PAIEMENT, IDPRODUITS_PAIEMENT, nIDPRODUITS_PAIEMENT) ET PRODUITS_PAIEMENT.PARAM_MONTANT = 2 → le message « Produit de paiement avec paramétrage 'Montant=Qté x PU' incorrect, La collecte utilise uniquement l'alcool pur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R3] si nType_generation = 1 ET datevalide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R4] si nType_generation = 1 ET DateValide(Sai_Date_Reglement) = Faux → le message « Date de règlement non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R5] si nType_generation = 2 ET DateValide(Sai_Date_Generation) = Faux → le message « Date de génération non sélectionnée » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R6] si nType_generation = 2 ET Cmb_Type_Apport..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R7] si nType_generation = 2 ET Cmb_SITe_Apport..ValeurMémorisée < 1 ET Composant_Parametres.Parametre_Lit("Dossier[Options]", "ComptabilitéParSIte") = "1" → le message « Site d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R8] si bVisuOK ET Table_tTabPrefactures..Occurrence = 0 → le message « Aucune préfacture à générer » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R9] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1 → le message « Toutes les préfactures sont en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R10] si bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET PAS (TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1) → le message « Présence de préfactures en erreur » est affiché
-    // Règle d'origine : [Fen_Generation_Prefactures/controles_champs/R11] si PAS (bVisuOK) → le message « Visualisation des préfactures non lancée » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel controles_champs
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
-  }
+  const lienSelection = (cible: string, libelle: string, decrit: string) => (
+    <a className="btn btn--ghost btn--small" href={`#/${cible}`} aria-describedby={decrit}>
+      <Icone nom="filter" />
+      {libelle}
+    </a>
+  );
 
   return (
-    <section className="screen" data-ecran={"Fen_Generation_Prefactures"}>
-      <h1>{"Génération des préfactures"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel"} value={values["Sel"] ?? ''} onChange={(event) => change("Sel", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Type de collectes"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Type_Collecte"} value={values["Sel_Type_Collecte"] ?? ''} onChange={(event) => change("Sel_Type_Collecte", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Combo_MC"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Combo_MC"} value={values["Combo_MC"] ?? ''} onChange={(event) => change("Combo_MC", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Produit de paiement"}</span>
-          <input data-testid={"Saisie_MC"} value={values["Saisie_MC"] ?? ''} onChange={(event) => change("Saisie_MC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date de génération :"}</span>
-          <input data-testid={"Sai_Date_Generation"} value={values["Sai_Date_Generation"] ?? ''} onChange={(event) => change("Sai_Date_Generation", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Titre des préfactures"}</span>
-          <input data-testid={"TITRE_COLLECTE"} value={values["TITRE_COLLECTE"] ?? ''} onChange={(event) => change("TITRE_COLLECTE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel"} value={values["Sel"] ?? ''} onChange={(event) => change("Sel", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_apports_repartitions"} value={values["Sel_apports_repartitions"] ?? ''} onChange={(event) => change("Sel_apports_repartitions", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_apports_Facturation"} value={values["Sel_apports_Facturation"] ?? ''} onChange={(event) => change("Sel_apports_Facturation", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Mode_Produit_Ligne"} value={values["Sel_Mode_Produit_Ligne"] ?? ''} onChange={(event) => change("Sel_Mode_Produit_Ligne", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Destination"} value={values["Sel_Destination"] ?? ''} onChange={(event) => change("Sel_Destination", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Date de règlement :"}</span>
-          <input data-testid={"Sai_Date_Reglement"} value={values["Sai_Date_Reglement"] ?? ''} onChange={(event) => change("Sai_Date_Reglement", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type d'apport :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Cmb_Type_Apport"} value={values["Cmb_Type_Apport"] ?? ''} onChange={(event) => change("Cmb_Type_Apport", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel"} value={values["Sel"] ?? ''} onChange={(event) => change("Sel", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"int_Impression_Ligne_produit_Selectionne"} checked={values["int_Impression_Ligne_produit_Selectionne"] === 'true'} onChange={(event) => change("int_Impression_Ligne_produit_Selectionne", String(event.target.checked))} />
-          {"Imprimer une ligne par produit de la sélection Produit paiement"}
-        </label>
-        <label className="field">
-          <span>{"Type de facturation:"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Cmb_Type_Facture"} value={values["Cmb_Type_Facture"] ?? ''} onChange={(event) => change("Cmb_Type_Facture", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"Int_Deduction_Collecte"} checked={values["Int_Deduction_Collecte"] === 'true'} onChange={(event) => change("Int_Deduction_Collecte", String(event.target.checked))} />
-          {"Déduire la collecte"}
-        </label>
-        <label className="field">
-          <span>{"Titre des préfactures"}</span>
-          <input data-testid={"TITRE_APPORT"} value={values["TITRE_APPORT"] ?? ''} onChange={(event) => change("TITRE_APPORT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Site d'apport :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Cmb_Site_Apport"} value={values["Cmb_Site_Apport"] ?? ''} onChange={(event) => change("Cmb_Site_Apport", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"IDPREFACTURES_ENTETES"}</span>
-          <input data-testid={"IDPREFACTURES_ENTETES"} value={values["IDPREFACTURES_ENTETES"] ?? ''} onChange={(event) => change("IDPREFACTURES_ENTETES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Raison sociale"}</span>
-          <input data-testid={"RAISON_SOCIALE"} value={values["RAISON_SOCIALE"] ?? ''} onChange={(event) => change("RAISON_SOCIALE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T."}</span>
-          <input data-testid={"MONTANT_HT"} value={values["MONTANT_HT"] ?? ''} onChange={(event) => change("MONTANT_HT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant TVA"}</span>
-          <input data-testid={"MONTANT_TVA"} value={values["MONTANT_TVA"] ?? ''} onChange={(event) => change("MONTANT_TVA", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C"}</span>
-          <input data-testid={"MONTANT_TTC"} value={values["MONTANT_TTC"] ?? ''} onChange={(event) => change("MONTANT_TTC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"ValEtat"}</span>
-          <input data-testid={"COL_ValEtat"} value={values["COL_ValEtat"] ?? ''} onChange={(event) => change("COL_ValEtat", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux TVA 1"}</span>
-          <input data-testid={"TAUXTVA1"} value={values["TAUXTVA1"] ?? ''} onChange={(event) => change("TAUXTVA1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux TVA 2"}</span>
-          <input data-testid={"TAUXTVA2"} value={values["TAUXTVA2"] ?? ''} onChange={(event) => change("TAUXTVA2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux TVA 3"}</span>
-          <input data-testid={"TAUXTVA3"} value={values["TAUXTVA3"] ?? ''} onChange={(event) => change("TAUXTVA3", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux TVA 4"}</span>
-          <input data-testid={"TAUXTVA4"} value={values["TAUXTVA4"] ?? ''} onChange={(event) => change("TAUXTVA4", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T. 1"}</span>
-          <input data-testid={"MONTANTHT1"} value={values["MONTANTHT1"] ?? ''} onChange={(event) => change("MONTANTHT1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T. 2"}</span>
-          <input data-testid={"MONTANTHT2"} value={values["MONTANTHT2"] ?? ''} onChange={(event) => change("MONTANTHT2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T. 3"}</span>
-          <input data-testid={"MONTANTHT3"} value={values["MONTANTHT3"] ?? ''} onChange={(event) => change("MONTANTHT3", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T. 4"}</span>
-          <input data-testid={"MONTANTHT4"} value={values["MONTANTHT4"] ?? ''} onChange={(event) => change("MONTANTHT4", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant TVA 1"}</span>
-          <input data-testid={"MONTANTTVA1"} value={values["MONTANTTVA1"] ?? ''} onChange={(event) => change("MONTANTTVA1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C. 1"}</span>
-          <input data-testid={"MONTANTTC1"} value={values["MONTANTTC1"] ?? ''} onChange={(event) => change("MONTANTTC1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant TVA 2"}</span>
-          <input data-testid={"MONTANTTVA2"} value={values["MONTANTTVA2"] ?? ''} onChange={(event) => change("MONTANTTVA2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C. 2"}</span>
-          <input data-testid={"MONTANTTC2"} value={values["MONTANTTC2"] ?? ''} onChange={(event) => change("MONTANTTC2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant TVA 3"}</span>
-          <input data-testid={"MONTANTTVA3"} value={values["MONTANTTVA3"] ?? ''} onChange={(event) => change("MONTANTTVA3", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C. 3"}</span>
-          <input data-testid={"MONTANTTC3"} value={values["MONTANTTC3"] ?? ''} onChange={(event) => change("MONTANTTC3", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant TVA 4"}</span>
-          <input data-testid={"MONTANTTVA4"} value={values["MONTANTTVA4"] ?? ''} onChange={(event) => change("MONTANTTVA4", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C. 4"}</span>
-          <input data-testid={"MONTANTTC4"} value={values["MONTANTTC4"] ?? ''} onChange={(event) => change("MONTANTTC4", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code"}</span>
-          <input data-testid={"CODE_APPORTEUR"} value={values["CODE_APPORTEUR"] ?? ''} onChange={(event) => change("CODE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date règlement"}</span>
-          <input data-testid={"DATE_REGLEMENT"} value={values["DATE_REGLEMENT"] ?? ''} onChange={(event) => change("DATE_REGLEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Site d'apport"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDSITES_DISTILLERIES"} value={values["IDSITES_DISTILLERIES"] ?? ''} onChange={(event) => change("IDSITES_DISTILLERIES", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"N°"}</span>
-          <input data-testid={"NUM_LIGNE"} value={values["NUM_LIGNE"] ?? ''} onChange={(event) => change("NUM_LIGNE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Produit"}</span>
-          <input data-testid={"LIBELLE_PRODUITS_PAIEMENT"} value={values["LIBELLE_PRODUITS_PAIEMENT"] ?? ''} onChange={(event) => change("LIBELLE_PRODUITS_PAIEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Qté"}</span>
-          <input data-testid={"QTE"} value={values["QTE"] ?? ''} onChange={(event) => change("QTE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Degré"}</span>
-          <input data-testid={"DEGRE"} value={values["DEGRE"] ?? ''} onChange={(event) => change("DEGRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Alcool pur"}</span>
-          <input data-testid={"ALCP"} value={values["ALCP"] ?? ''} onChange={(event) => change("ALCP", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TVA"}</span>
-          <input data-testid={"TVA_TAUX"} value={values["TVA_TAUX"] ?? ''} onChange={(event) => change("TVA_TAUX", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"P.U. H.T."}</span>
-          <input data-testid={"PU"} value={values["PU"] ?? ''} onChange={(event) => change("PU", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T."}</span>
-          <input data-testid={"PN"} value={values["PN"] ?? ''} onChange={(event) => change("PN", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"BTN_Selection"} onClick={() => void selectionSurApporteurs()}>
-          {"Sélection sur apporteurs"}
-        </button>
-        <button type="button" data-testid={"Btn_Voir"} onClick={() => void visualiser()}>
-          {"Visualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_Annuler_Selection"} onClick={() => void annulerLaSelection()}>
-          {"Annuler la sélection"}
-        </button>
-        <button type="button" data-testid={"BTN_Selection"} onClick={() => void selectionSurProduitsDePaiement()}>
-          {"Sélection sur Produits de paiement"}
-        </button>
-        <button type="button" data-testid={"BTN_Selection"} onClick={() => void selectionSurApports()}>
-          {"Sélection sur apports"}
-        </button>
-        <button type="button" data-testid={"Image_Apercu"} onClick={() => void imageApercu()}>
-          {"Image_Apercu"}
-        </button>
-        <button type="button" data-testid={"BTN_Etat"} onClick={() => void bouton()}>
-          {"Bouton"}
-        </button>
-        <button type="button" data-testid={"Btn_Apercu"} onClick={() => void apercuDeToutesLesPrefactures()}>
-          {"Aperçu de toutes les préfactures"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void valider()}>
-          {"Valider"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail()}>
-          {"Btn_Detail"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
+    <div data-page="generation-des-prefactures">
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <a href="#/liste-des-prefactures">Liste des préfactures</a>
+        <span aria-current="page">Génération des préfactures</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Génération des préfactures</h1>
+          <p className="page-subtitle">Préparer les préfactures des apporteurs à partir des collectes ou des apports, les visualiser et les contrôler, puis valider leur génération.</p>
+        </div>
       </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+      <Message texte={message} ton="erreur" />
+      <Message texte={message === '' ? enregistre : ''} ton="succes" />
+      <Pile>
+        <Etapes aria-label="Étapes de la génération">
+          <li className={calculees === null ? 'is-active' : 'is-done'} aria-current={calculees === null ? 'step' : undefined}>
+            Sélection
+          </li>
+          <li className={calculees === null ? undefined : 'is-active'} aria-current={calculees === null ? undefined : 'step'}>
+            Visualisation des préfactures
+          </li>
+          <li>Génération</li>
+        </Etapes>
+        <Carte id="selection" aria-labelledby="t-selection">
+          <CarteEnTete>
+            <CarteTitre id="t-selection">Sélection des préfactures à générer</CarteTitre>
+          </CarteEnTete>
+          <p className="hint">Les champs marqués * sont obligatoires.</p>
+          <GrilleFormulaire>
+            <Selecteur legende="Préfactures à générer" nom="gp-type" valeur={type} options={['Sur les collectes', 'Sur les apports']} onChoix={changer((v: number) => setType(v === 1 ? 1 : 2))} />
+            <ChampSaisie
+              id="gp-date-gen"
+              libelle="Date de génération"
+              obligatoire
+              type="date"
+              value={dateGeneration}
+              onChange={(event) => changer(setDateGeneration)(event.target.value)}
+              aide="Date portée par les préfactures générées."
+            />
+          </GrilleFormulaire>
+          <Repli open={type === 1} titre={<h3 className="card__title" id="t-collectes">Préfactures sur les collectes</h3>}>
+            <Ligne>
+              <Espace />
+              {lienSelection('liste-des-apporteurs', 'Sélection sur apporteurs', 't-collectes')}
+            </Ligne>
+            <GrilleFormulaire>
+              <Selecteur legende="Type de collectes" nom="gp-collecte" valeur={typeCollecte} options={['Marcs', 'Lies', 'Marcs et lies']} onChoix={changer(setTypeCollecte)} />
+              <Selecteur legende="Apporteurs" nom="gp-apporteurs" valeur={apporteurs} options={['Tous les apporteurs', 'Apporteurs de la sélection']} onChoix={changer(setApporteurs)} />
+              <Champ pleineLargeur>
+                <Libelle obligatoire htmlFor="gp-pp-code">
+                  Produit de paiement
+                </Libelle>
+                <Ligne>
+                  <Saisie id="gp-pp-code" aria-required="true" aria-describedby="gp-pp-aide" value={codeProduit} onChange={(event) => saisirCodeProduit(event.target.value)} />
+                  <Liste aria-label="Produit de paiement : choix dans la liste" value={texte(idProduit)} onChange={(event) => choisirProduit(nombre(event.target.value))}>
+                    <option value=""></option>
+                    {produits.map((p) => (
+                      <option key={p.IDPRODUITS_PAIEMENT} value={p.IDPRODUITS_PAIEMENT}>{`${texte(p.CODE)} · ${texte(p.LIBELLE)}`}</option>
+                    ))}
+                  </Liste>
+                </Ligne>
+                <p className="hint" id="gp-pp-aide">
+                  Code du produit de paiement, ou choix dans la liste. La collecte utilise uniquement l'alcool pur.
+                </p>
+              </Champ>
+              <ChampSaisie id="gp-date-reg" libelle="Date de règlement" obligatoire type="date" value={dateReglement} onChange={(event) => changer(setDateReglement)(event.target.value)} />
+              <ChampSaisie id="gp-titre-collecte" libelle="Titre des préfactures" value={titreCollecte} onChange={(event) => setTitreCollecte(event.target.value)} />
+            </GrilleFormulaire>
+          </Repli>
+          <Repli open={type === 2} titre={<h3 className="card__title" id="t-apports">Préfactures sur les apports</h3>}>
+            <Ligne>
+              <Espace />
+              {lienSelection('liste-des-apports', 'Sélection sur apports', 't-apports')}
+              {lienSelection('liste-des-produits-de-paiement', 'Sélection sur Produits de paiement', 't-apports')}
+            </Ligne>
+            <GrilleFormulaire>
+              <ChampListe
+                id="gp-type-apport"
+                libelle="Type d'apport"
+                obligatoire
+                value={texte(idTypeApport)}
+                onChange={(event) => changer(setIdTypeApport)(nombre(event.target.value))}
+                optionVide=""
+                options={types.map((t) => ({ valeur: String(t.IDAPPORT_TYPE), libelle: texte(t.LIBELLE) }))}
+              />
+              <ChampListe
+                id="gp-site"
+                libelle="Site d'apport"
+                obligatoire={comptaParSite}
+                value={texte(idSite)}
+                onChange={(event) => changer(setIdSite)(nombre(event.target.value))}
+                optionVide=""
+                options={sites.map((s) => ({ valeur: String(s.IDSITES_DISTILLERIES), libelle: texte(s.LIBELLE) }))}
+                aide="Obligatoire quand la comptabilité est tenue par site."
+              />
+              <ChampListe
+                id="gp-type-facture"
+                libelle="Type de facturation"
+                value={typeFacture}
+                onChange={(event) => choisirTypeFacture(event.target.value)}
+                options={[
+                  { valeur: '1', libelle: 'Facture apporteur' },
+                  { valeur: '2', libelle: 'Facture récapitulative' },
+                ]}
+              />
+              <ChampSaisie id="gp-titre-apport" libelle="Titre des préfactures" value={titreApport} onChange={(event) => setTitreApport(event.target.value)} />
+              <Selecteur legende="Apports" nom="gp-apports" valeur={apports} options={['Tous les apports', 'Apports de la sélection']} onChoix={changer(setApports)} />
+              <Selecteur legende="Répartitions des apports" nom="gp-repartitions" valeur={repartitions} options={['Avec les répartitions', 'Sans les répartitions']} onChoix={changer(setRepartitions)} />
+              <Selecteur
+                legende="Facturation des apports"
+                nom="gp-facturation"
+                valeur={facturation}
+                options={['Apports non encore facturés', 'Apports déjà facturés compris']}
+                onChoix={changer(setFacturation)}
+              />
+              <Selecteur
+                legende="Lignes des préfactures"
+                nom="gp-mode-ligne"
+                valeur={modeLigne}
+                options={[typeFacture === '1' ? 'Une ligne de préfacture par produit de paiement' : 'Une ligne de préfacture par apporteur/produit de paiement', 'Une ligne par apport']}
+                onChoix={changer(setModeLigne)}
+              />
+              {typeFacture === '1' && (
+                <Selecteur legende="Destination des préfactures" nom="gp-destination" valeur={destination} options={['Apporteur', 'Groupement ou cave']} onChoix={changer(setDestination)} />
+              )}
+              {typeFacture === '1' && (
+                <Champ>
+                  <Libelle className="check" htmlFor="gp-ligne-produit">
+                    <Case id="gp-ligne-produit" className={ligneProduit ? 'switch' : 'switch switch--off'} checked={ligneProduit} onChange={(event) => changer(setLigneProduit)(event.target.checked)} />{' '}
+                    Imprimer une ligne par produit de la sélection Produit paiement
+                  </Libelle>
+                </Champ>
+              )}
+              {typeFacture === '1' && (
+                <Champ>
+                  <Libelle className="check" htmlFor="gp-deduction">
+                    <Case id="gp-deduction" className={deduction ? 'switch' : 'switch switch--off'} checked={deduction} onChange={(event) => changer(setDeduction)(event.target.checked)} /> Déduire
+                    la collecte
+                  </Libelle>
+                </Champ>
+              )}
+            </GrilleFormulaire>
+          </Repli>
+          <Ligne>
+            <Espace />
+            <Bouton variante="fantome" onClick={annulerSelection}>
+              <Icone nom="x" />
+              Annuler la sélection
+            </Bouton>
+            {/* Btn_Voir..Grisé (l. 222, l. 238) ; la raison est dans les feux de l'état des contrôles (aria-describedby). */}
+            <Bouton
+              disabled={!visualisationPossible(saisie)}
+              aria-describedby={feux.length > 0 ? 'gp-feux' : undefined}
+              onClick={() => void visualiser()}
+            >
+              <Icone nom="search" />
+              Visualiser
+            </Bouton>
+          </Ligne>
+        </Carte>
+        <Carte id="etat-controles" aria-labelledby="t-controles">
+          <CarteEnTete>
+            <CarteTitre id="t-controles">État des contrôles</CarteTitre>
+            <CarteSousTitre>Feux des règles métier de la génération</CarteSousTitre>
+          </CarteEnTete>
+          <Ligne>
+            {rouges.length > 0 ? (
+              <Badge ton="danger">
+                <Point />
+                Erreur bloquante
+              </Badge>
+            ) : (
+              <Badge>Pas d'erreur bloquante</Badge>
+            )}
+            {oranges.length > 0 ? (
+              <Badge ton="alerte">
+                <Point />
+                Alerte à vérifier
+              </Badge>
+            ) : (
+              <Badge>Pas d'alerte</Badge>
+            )}
+            {feux.length === 0 ? (
+              <Badge ton="succes">
+                <Point />
+                Conforme
+              </Badge>
+            ) : (
+              <Badge>Pas encore conforme</Badge>
+            )}
+            <Espace />
+            <a className="btn btn--ghost btn--small" href="#/detail-des-messages" aria-describedby="t-controles">
+              <Icone nom="info" />
+              Détail des messages
+            </a>
+            <Bouton variante="fantome" taille="petit" aria-describedby="t-controles" onClick={() => setDeverrouille(false)}>
+              <Icone nom="refresh" />
+              Actualiser
+            </Bouton>
+            <MenuDeroulant libelle="Plus d'actions" open>
+              <a
+                className="btn"
+                href="#/generation-des-prefactures"
+                aria-describedby="t-controles"
+                onClick={(event) => {
+                  event.preventDefault();
+                  setDeverrouille(true);
+                }}
+              >
+                <Icone nom="lock" />
+                Déverrouiller les erreurs bloquantes
+              </a>
+            </MenuDeroulant>
+          </Ligne>
+          {feux.length > 0 && (
+            <Avis ton={rouges.length > 0 ? 'danger' : 'alerte'}>
+              <Icone nom="alert" />
+              <div id="gp-feux">
+                <strong>À vérifier</strong>
+                {feux.map((feu) => feu.message).join(' · ')}
+              </div>
+            </Avis>
+          )}
+          <MessagesEcran titre="Messages des contrôles de la génération" messages={MESSAGES_GENERATION} />
+          <MessagesEcran titre="Messages des paramètres" messages={MESSAGES_PARAMETRES} />
+        </Carte>
+        <Carte id="prefactures" aria-labelledby="t-prefactures">
+          <CarteEnTete>
+            <CarteTitre id="t-prefactures">Préfactures à générer</CarteTitre>
+            <Badge>{`${formatNombre(prefactures.length)} ${prefactures.length > 1 ? 'préfactures' : 'préfacture'}`}</Badge>
+          </CarteEnTete>
+          <Ligne>
+            <span className="muted">Légende de l'état :</span>
+            <Badge ton="danger">
+              <Point />
+              Préfacture en erreur
+            </Badge>
+            <Badge ton="alerte">
+              <Point />
+              Préfacture en alerte
+            </Badge>
+            <Espace />
+            {/* Aperçu de toutes les préfactures (Lance_Edition_PreFactures) : édition hors du lot (DEC-16). */}
+            <Bouton taille="petit" disabled>
+              <Icone nom="print" />
+              Aperçu de toutes les préfactures
+            </Bouton>
+            <MenuDeroulant libelle="Plus d'actions" open>
+              {/* « État » (BTN_Etat) : aucun traitement à l'origine. */}
+              <Bouton>
+                <Icone nom="file" />
+                État
+              </Bouton>
+            </MenuDeroulant>
+          </Ligne>
+          <TableauPrefacturesCalculees prefactures={prefactures} choisie={choisie} sites={sites} onChoisir={setChoisie} />
+          {calculees === null && <Vide>Aucune préfacture : la visualisation n'a pas été lancée.</Vide>}
+          {calculees !== null && calculees.length === 0 && <Vide>Aucune préfacture à générer.</Vide>}
+          <VentilationCalculee prefactures={prefactures} />
+        </Carte>
+        <LignesCalculees prefacture={prefactures[choisie]} sites={sites} />
+      </Pile>
+      <CartePied>
+        <span className="muted">Préfactures</span>
+        <Montant>
+          <strong>{formatNombre(prefactures.length)}</strong>
+        </Montant>
+        <span className="muted">Montant T.T.C.</span>
+        <Montant>
+          <strong>{formatMontant(totalTtc)}</strong>
+        </Montant>
+        <Espace />
+        <Bouton variante="principal" disabled={bloquants.length > 0} onClick={() => void valider()}>
+          <Icone nom="check" />
+          Valider la génération
+        </Bouton>
+        <Bouton onClick={() => fermer()}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      {question && (
+        <Dialogue
+          titre={QUESTION_GENERATION}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestion(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setQuestion(null)}>
+                Non
+              </Bouton>
+              <Bouton
+                variante="principal"
+                onClick={() => {
+                  const confirmees = question.confirmees;
+                  setQuestion(null);
+                  void valider(confirmees);
+                }}
+              >
+                Oui
+              </Bouton>
+            </>
+          }
+        >
+          <Message texte={question.texte} ton="avertissement" />
+        </Dialogue>
+      )}
+    </div>
   );
 }

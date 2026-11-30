@@ -1,163 +1,164 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fiche_EXPORTS_COMPTABLES (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Fiche extractions comptables » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L8 — Facturation et règlements] Fiche_EXPORTS_COMPTABLES (« Fiche extractions comptables »)", () => {
+test.describe("Facturation et règlements › Fiche extractions comptables", { tag: ["@page-liste-des-extractions-comptables-fiche"] }, () => {
   test("Visualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("link", { name: "Visualiser", exact: true }).click();
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Visualiser — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("link", { name: "Visualiser", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Sélection sur factures — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Selection").click();
-    await expect(page.locator("[data-ecran=\"Table_PREFACTURES_ENTETES\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Sélection sur factures", exact: true }).click();
+    await expect(page.locator("[data-page=\"liste-des-prefactures\"]").first()).toBeVisible();
   });
 
   test("Premier — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Premier").click();
+    await ecran.getByRole("button", { name: "Premier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Precedent — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Precedent").click();
+    await ecran.getByRole("button", { name: "Précédent", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Imprimer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Imprimer_Fiche").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Imprimer", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Suivant — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Suivant").click();
+    await ecran.getByRole("button", { name: "Suivant", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Dernier — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Dernier").click();
+    await ecran.getByRole("button", { name: "Dernier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Nouveau (Ins.) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Creation_Suivante").click();
+    await ecran.getByRole("button", { name: "Nouveau (Ins.)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan2").click();
-    await expect(ecran.first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).nth(0).click();
+    await expect(ecran.first()).toBeHidden();
   });
 
   test("OK (F5) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OK").click();
+    await ecran.getByRole("button", { name: "OK (F5)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
-    await page.locator("[data-ecran=\"Table_EXPORTS_COMPTABLES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_EXPORTS_COMPTABLES\"]");
+    await page.locator("[data-page=\"liste-des-extractions-comptables\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-extractions-comptables-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Modifier").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 });

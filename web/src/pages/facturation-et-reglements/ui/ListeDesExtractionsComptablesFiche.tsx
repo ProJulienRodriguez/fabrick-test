@@ -1,321 +1,520 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
-import { sysCompteurJDBGateway } from '../../../entities/sys-compteurjdb';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { exportsComptablesGateway, type ExportsComptables } from '../../../entities/exports-comptables';
+import { facturesEntetesGateway, type LigneComptable } from '../../../entities/factures-entetes';
+import {
+  Avis,
+  Badge,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  Case,
+  Champ,
+  Choix,
+  Espace,
+  Etiquette,
+  Grille,
+  GrilleFormulaire,
+  GroupeBoutons,
+  Icone,
+  Libelle,
+  Ligne,
+  MenuDeroulant,
+  Repli,
+  Saisie,
+  SectionFormulaire,
+  Tableau,
+  Vide,
+  ZoneTableau,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, navigate } from '../../../shared/router';
-import { Dialogue } from '../../../shared/ui';
+import { fermer, useValeursDialogue } from '../../../shared/router';
+import { ChampSaisie, Dialogue, MentionObligatoire, Message, QuestionOuiNon, formatDate, formatDateHeure, formatMontant, formatNombre } from '../../../shared/ui';
+import { MESSAGE_CHAMPS_OBLIGATOIRES, MESSAGE_GENERATION_A_COCHER, aucuneGenerationCochee, champsObligatoiresManquantsExport } from '../model/fiche';
+import { ENREGISTRE, identifiant, messageErreur, type ModeFiche } from '../model/liste';
 
 /**
- * Écran d'origine Fiche_EXPORTS_COMPTABLES (« Fiche extractions comptables »), lot L8 — Facturation et règlements.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Fiche extraction comptable (dialogue, lot L8), fenêtre d'origine Fiche extractions comptables sur le modèle
+ * Modele_Fiche_Mere (docs/origine/fiche_exports_comptables.md), ouverte par la liste avec `mode` et `id`.
+ *
+ * - Lecture de l'extraction ; contrôles de Controle_Fiche_Local (l. 731-733).
+ * - « Visualiser » (Affiche_Generation_Comptable) : écritures calculées par le serveur (`genererEcritures`,
+ *   `enregistrer: false`, décision de l'équipe, option (a)) et affichées sous la fiche.
+ * - Création (Validation_Local, RADApres_Enregistrement) : `genererEcritures` avec `enregistrer: true` ; contrôles du
+ *   serveur (l. 734 « Aucune ligne comptable ne correspond à la sélection. », l. 735 débit ≠ crédit) affichés tels
+ *   quels, questions d'origine (« Confirmez-vous la génération comptable pour une somme de %1 € », filtres) posées puis
+ *   la demande renvoyée. Modification d'une extraction existante par `PUT /exports_comptables/{id}`.
+ *
+ * Sans équivalent ou sans source : « Sélection sur factures » (liste modale d'origine, lien vers la liste des
+ * préfactures) ; répertoire d'export et « SEL » (dossier du poste) ; parcours Premier…Dernier.
  */
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function modeOuverture(valeur: unknown): ModeFiche {
+  return valeur === 'Création' || valeur === 'Visu' ? valeur : 'Modif';
+}
+
+/** Sel_Type (EXPORTS_COMPTABLES.TYPE) : type de préfacture filtré (P_TYPE, l. 911-912) ; 0 : tous (déduit de `Sel_Type<>0`). */
+const TYPES = [
+  { valeur: 0, libelle: 'Tous les types' },
+  { valeur: 1, libelle: 'Collecte' },
+  { valeur: 2, libelle: 'Apport' },
+  { valeur: 3, libelle: 'Manuel' },
+];
+
+type ChampInterrupteur = 'GENERATION_FACTURATION' | 'GENERATION_REGLEMENT' | 'FACTURE_DISTILLERIE' | 'FACTURE_GROUPEMENT';
+
+const DRAPEAUX: Array<{ nom: ChampInterrupteur; id: string; libelle: string }> = [
+  { nom: 'GENERATION_FACTURATION', id: 'fec-genfact', libelle: 'Génération facturation' },
+  { nom: 'GENERATION_REGLEMENT', id: 'fec-genregl', libelle: 'Génération règlement' },
+  { nom: 'FACTURE_DISTILLERIE', id: 'fec-distil', libelle: 'Facture au nom de la distillerie' },
+  { nom: 'FACTURE_GROUPEMENT', id: 'fec-group', libelle: 'Facture au nom du groupement' },
+];
+
 export default function ListeDesExtractionsComptablesFiche() {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const ouverture = useValeursDialogue();
+  const idOuverture = identifiant(ouverture.id);
+  const exportsPort = useGateway(exportsComptablesGateway);
+  const [mode, setMode] = useState<ModeFiche>(() => modeOuverture(ouverture.mode));
+  const [fiche, setFiche] = useState<ExportsComptables>({ TYPE: 0 });
+  const [dansSelection, setDansSelection] = useState(true);
+  const [editionXml, setEditionXml] = useState(true);
+  const [extractionXml, setExtractionXml] = useState(true);
+  const [repertoire, setRepertoire] = useState('');
   const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  const sysCompteurJDB = useGateway(sysCompteurJDBGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const [enregistre, setEnregistre] = useState('');
+  const [lignes, setLignes] = useState<LigneComptable[]>([]);
+  const [question, setQuestion] = useState<{ texte: string; confirmees: string[] } | null>(null);
+  const facturesPort = useGateway(facturesEntetesGateway);
+  const lectureSeule = mode === 'Visu';
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()], ["/sys_compteurjdb", () => sysCompteurJDB.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
+    if (modeOuverture(ouverture.mode) === 'Création' || idOuverture === undefined) return;
+    exportsPort
+      .list()
+      .then((lignes) => setFiche(lignes.find((ligne) => ligne.IDEXPORTS_COMPTABLES === idOuverture) ?? {}))
+      .catch((cause: unknown) => setMessage(messageErreur(cause)));
   }, []);
 
-  async function btnSel() {
-    setMessage("« BTN_SEL » : à réaliser.");
+  const changer = <K extends keyof ExportsComptables>(nom: K, valeur: ExportsComptables[K]) => setFiche((courante) => ({ ...courante, [nom]: valeur }));
+
+  const demande = (enregistrer: boolean, questionsConfirmees: string[]) => ({
+    extraction: { ...fiche, editionXml, extractionXml },
+    dansSelection,
+    IDPREFACTURES_ENTETES: [],
+    enregistrer,
+    questionsConfirmees,
+  });
+
+  /** Création : extraction et écritures générées par le serveur, questions d'origine posées puis renvoi. */
+  async function creer(questionsConfirmees: string[]): Promise<boolean> {
+    try {
+      const issue = await facturesPort.genererEcritures(demande(true, questionsConfirmees));
+      if (issue.statut === 'confirmation_requise') {
+        setQuestion({ texte: issue.question, confirmees: [...questionsConfirmees, issue.question] });
+        return false;
+      }
+      setLignes(issue.resultat.lignes);
+      if (issue.resultat.extraction) setFiche(issue.resultat.extraction as ExportsComptables);
+      setMode('Modif');
+      setEnregistre(ENREGISTRE);
+      return true;
+    } catch (cause) {
+      setMessage(messageErreur(cause));
+      return false;
+    }
   }
 
-  async function visualiser() {
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Affiche_Generation_Comptable
-    setMessage("« Visualiser » : à réaliser.");
+  /** Visualiser : écritures calculées par le serveur, sans écriture en base. */
+  async function visualiserEcritures() {
+    setMessage('');
+    setEnregistre('');
+    try {
+      const issue = await facturesPort.genererEcritures(demande(false, []));
+      if (issue.statut === 'fait') setLignes(issue.resultat.lignes);
+      else setMessage(issue.question);
+      document.getElementById('ec-lignes')?.scrollIntoView();
+    } catch (cause) {
+      setMessage(messageErreur(cause));
+    }
   }
 
-  async function selectionSurFactures() {
-    // À reprendre : appel sql.Convertir_FiltreIn_EN_Enumeration
-    // À reprendre : appel Menu_PREFACTURES_ENTETES_MODAL
-    // À reprendre : appel sql.Convertir_Enumeration_EN_FiltreIn
-    // À reprendre : appel Modif_Selection
-    navigate("liste-des-prefactures");
-  }
-
-  async function premier() {
-    // À reprendre : appel Premier
-    setMessage("« Premier » : à réaliser.");
-  }
-
-  async function precedent() {
-    // À reprendre : appel Precedent
-    setMessage("« Precedent » : à réaliser.");
-  }
-
-  async function imprimer() {
-    // À reprendre : dialogue info
-    // À reprendre : appel RADImprime
-    setMessage("« Imprimer » : à réaliser.");
-  }
-
-  async function suivant() {
-    // À reprendre : appel Suivant
-    setMessage("« Suivant » : à réaliser.");
-  }
-
-  async function dernier() {
-    // À reprendre : appel Dernier
-    setMessage("« Dernier » : à réaliser.");
-  }
-
-  async function nouveauIns() {
-    // À reprendre : appel Validation_Creation_Cascade
-    setMessage("« Nouveau (Ins.) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel Annulation
-    setMessage("« Fermer » : à réaliser.");
+  /** Validation : Controle_Fiche_Local (l. 731-733), puis création par le serveur ou modification. */
+  async function enregistrer(questionsConfirmees: string[] = []): Promise<boolean> {
+    setMessage('');
+    setEnregistre('');
+    if (champsObligatoiresManquantsExport(fiche).length > 0) {
+      setMessage(MESSAGE_CHAMPS_OBLIGATOIRES);
+      return false;
+    }
+    if (aucuneGenerationCochee(fiche)) {
+      setMessage(MESSAGE_GENERATION_A_COCHER);
+      return false;
+    }
+    if (mode === 'Création' || fiche.IDEXPORTS_COMPTABLES === undefined) return creer(questionsConfirmees);
+    try {
+      const corps: Record<string, unknown> = { ...fiche };
+      delete corps.IDEXPORTS_COMPTABLES;
+      delete corps.DATEHEURE_MODIFICATION;
+      setFiche(await exportsPort.update(String(fiche.IDEXPORTS_COMPTABLES), corps));
+      setEnregistre(ENREGISTRE);
+      return true;
+    } catch (cause) {
+      setMessage(messageErreur(cause));
+      return false;
+    }
   }
 
   async function okF5() {
-    // À reprendre : appel Validation
-    setMessage("« OK (F5) » : à réaliser.");
+    if (lectureSeule) {
+      fermer();
+      return;
+    }
+    if (await enregistrer()) fermer(fiche);
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R1] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R2] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R3] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R4] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue info
-    // À reprendre : appel Modifier
-    setMessage("« Modifier (Ctrl+M) » : à réaliser.");
+  async function nouveauIns() {
+    if (!lectureSeule && !(await enregistrer())) return;
+    setMode('Création');
+    setFiche({ TYPE: 0 });
   }
+
+  /** Visualiser (Visualiser) : calcule et montre les écritures de l'extraction, sous la fiche. */
+  function visualiser(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    void visualiserEcritures();
+  }
+
+  /** « voir les écritures » : mène aux écritures déjà affichées. */
+  function voirEcritures(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    document.getElementById('ec-lignes')?.scrollIntoView();
+  }
+
+  function parcourir() {
+    // Premier, Précédent, Suivant, Dernier : la fiche reste sur l'extraction affichée (classe de fiche absente de l'espace).
+  }
+
+  const periode = fiche.DATE_DU || fiche.DATE_AU ? `${formatDate(fiche.DATE_DU)} au ${formatDate(fiche.DATE_AU)}` : '';
+  const destinataires = [fiche.FACTURE_DISTILLERIE ? 'Distillerie' : '', fiche.FACTURE_GROUPEMENT ? 'Groupement' : ''].filter((part) => part !== '').join(', ');
 
   return (
-    <Dialogue titre={"Fiche extractions comptables"} onFermer={fermer} actions={null}>
-    <section className="screen" data-ecran={"Fiche_EXPORTS_COMPTABLES"}>
-      <h1>{"Fiche extractions comptables"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"*Date de l'export :"}</span>
-          <input data-testid={"DATE_EXPORT"} value={values["DATE_EXPORT"] ?? ''} onChange={(event) => change("DATE_EXPORT", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"GENERATION_FACTURATION"} checked={values["GENERATION_FACTURATION"] === 'true'} onChange={(event) => change("GENERATION_FACTURATION", String(event.target.checked))} />
-          {"GENERATION_FACTURATION"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"GENERATION_REGLEMENT"} checked={values["GENERATION_REGLEMENT"] === 'true'} onChange={(event) => change("GENERATION_REGLEMENT", String(event.target.checked))} />
-          {"GENERATION_REGLEMENT"}
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Type"} value={values["Sel_Type"] ?? ''} onChange={(event) => change("Sel_Type", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"nIDPREFACTURES_ENTETES"}</span>
-          <input data-testid={"nIDPREFACTURES_ENTETES"} value={values["nIDPREFACTURES_ENTETES"] ?? ''} onChange={(event) => change("nIDPREFACTURES_ENTETES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"nIDFACTURES_ENTETES"}</span>
-          <input data-testid={"nIDFACTURES_ENTETES"} value={values["nIDFACTURES_ENTETES"] ?? ''} onChange={(event) => change("nIDFACTURES_ENTETES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Journal"}</span>
-          <input data-testid={"sCodeJournal"} value={values["sCodeJournal"] ?? ''} onChange={(event) => change("sCodeJournal", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° Facture"}</span>
-          <input data-testid={"sNumFact"} value={values["sNumFact"] ?? ''} onChange={(event) => change("sNumFact", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type facture"}</span>
-          <input data-testid={"sTypeFacture"} value={values["sTypeFacture"] ?? ''} onChange={(event) => change("sTypeFacture", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° contrat"}</span>
-          <input data-testid={"sNUMC"} value={values["sNUMC"] ?? ''} onChange={(event) => change("sNUMC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Cpt général"}</span>
-          <input data-testid={"sNUM_CPT_General"} value={values["sNUM_CPT_General"] ?? ''} onChange={(event) => change("sNUM_CPT_General", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Cpt tiers"}</span>
-          <input data-testid={"sNUM_CPT_Apporteur"} value={values["sNUM_CPT_Apporteur"] ?? ''} onChange={(event) => change("sNUM_CPT_Apporteur", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Débit"}</span>
-          <input data-testid={"mDebit"} value={values["mDebit"] ?? ''} onChange={(event) => change("mDebit", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Crédit"}</span>
-          <input data-testid={"mCredit"} value={values["mCredit"] ?? ''} onChange={(event) => change("mCredit", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date"}</span>
-          <input data-testid={"sDate"} value={values["sDate"] ?? ''} onChange={(event) => change("sDate", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° pièce"}</span>
-          <input data-testid={"sNumPiece"} value={values["sNumPiece"] ?? ''} onChange={(event) => change("sNumPiece", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Mode règlement"}</span>
-          <input data-testid={"sModeReglement"} value={values["sModeReglement"] ?? ''} onChange={(event) => change("sModeReglement", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"P analytique"}</span>
-          <input data-testid={"sSection_Analytique"} value={values["sSection_Analytique"] ?? ''} onChange={(event) => change("sSection_Analytique", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type montant"}</span>
-          <input data-testid={"sTypeMontant"} value={values["sTypeMontant"] ?? ''} onChange={(event) => change("sTypeMontant", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"nIdLigne"}</span>
-          <input data-testid={"nIdLigne"} value={values["nIdLigne"] ?? ''} onChange={(event) => change("nIdLigne", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date pièce"}</span>
-          <input data-testid={"sDatePiece"} value={values["sDatePiece"] ?? ''} onChange={(event) => change("sDatePiece", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date facture du :"}</span>
-          <input data-testid={"Sai_Du"} value={values["Sai_Du"] ?? ''} onChange={(event) => change("Sai_Du", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Au :"}</span>
-          <input data-testid={"Sai_Au"} value={values["Sai_Au"] ?? ''} onChange={(event) => change("Sai_Au", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Génération du fichier XML"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Edition"} value={values["Sel_Edition"] ?? ''} onChange={(event) => change("Sel_Edition", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"* Répertoire d'export :"}</span>
-          <input data-testid={"SAI_REP"} value={values["SAI_REP"] ?? ''} onChange={(event) => change("SAI_REP", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Génération du fichier XML"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Extraction"} value={values["Sel_Extraction"] ?? ''} onChange={(event) => change("Sel_Extraction", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"FACTURE_DISTILLERIE"} checked={values["FACTURE_DISTILLERIE"] === 'true'} onChange={(event) => change("FACTURE_DISTILLERIE", String(event.target.checked))} />
-          {"Interrupteur"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"FACTURE_GROUPEMENT"} checked={values["FACTURE_GROUPEMENT"] === 'true'} onChange={(event) => change("FACTURE_GROUPEMENT", String(event.target.checked))} />
-          {"Interrupteur"}
-        </label>
-        <label className="field">
-          <span>{"Libellé comptable :"}</span>
-          <input data-testid={"LIBELLE_COMPTABLE"} value={values["LIBELLE_COMPTABLE"] ?? ''} onChange={(event) => change("LIBELLE_COMPTABLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"* Libellé :"}</span>
-          <input data-testid={"LIBELLE"} value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel"} value={values["Sel"] ?? ''} onChange={(event) => change("Sel", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"FicheMere_DateMaj"}</span>
-          <input data-testid={"FicheMere_DateMaj"} value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
+    <Dialogue titre="Fiche extraction comptable" onFermer={() => fermer()} actions={null}>
+      <section className="stack" data-page="liste-des-extractions-comptables-fiche" aria-labelledby="fec-titre">
+        <Carte accent>
+          <CarteEnTete>
+            <CarteTitre id="fec-titre">{fiche.IDEXPORTS_COMPTABLES ? `Extraction n° ${fiche.IDEXPORTS_COMPTABLES} · ${texte(fiche.CAMPAGNE)}` : 'Nouvelle extraction comptable'}</CarteTitre>
+          </CarteEnTete>
+          <CarteSousTitre>
+            {[texte(fiche.LIBELLE), fiche.DATE_EXPORT ? `export du ${formatDate(fiche.DATE_EXPORT)}` : '', periode ? `factures du ${periode}` : ''].filter((part) => part !== '').join(' · ')}
+          </CarteSousTitre>
+        </Carte>
+        <Grille colonnes="principale">
+          <Carte aria-labelledby="fec-t-saisie">
+            <CarteEnTete>
+              <h3 className="card__title" id="fec-t-saisie">
+                Fiche extraction comptable
+              </h3>
+              <Espace />
+              <GroupeBoutons role="group" aria-label="Parcourir les fiches">
+                <Bouton variante="fantome" taille="petit" onClick={parcourir}>
+                  Premier
+                </Bouton>
+                <Bouton variante="fantome" taille="petit" onClick={parcourir}>
+                  Précédent
+                </Bouton>
+                <Bouton variante="fantome" taille="petit" onClick={parcourir}>
+                  Suivant
+                </Bouton>
+                <Bouton variante="fantome" taille="petit" onClick={parcourir}>
+                  Dernier
+                </Bouton>
+              </GroupeBoutons>
+            </CarteEnTete>
+            <MentionObligatoire />
+            <GrilleFormulaire>
+              <SectionFormulaire>Extraction</SectionFormulaire>
+              <ChampSaisie id="fec-libelle" libelle="Libellé" obligatoire readOnly={lectureSeule} value={texte(fiche.LIBELLE)} onChange={(event) => changer('LIBELLE', event.target.value)} />
+              <ChampSaisie id="fec-libcpt" libelle="Libellé comptable" readOnly={lectureSeule} value={texte(fiche.LIBELLE_COMPTABLE)} onChange={(event) => changer('LIBELLE_COMPTABLE', event.target.value)} />
+              <ChampSaisie id="fec-date" libelle="Date de l'export" obligatoire type="date" readOnly={lectureSeule} value={texte(fiche.DATE_EXPORT).slice(0, 10)} onChange={(event) => changer('DATE_EXPORT', event.target.value)} />
+              <fieldset className="field">
+                <legend className="label">Type</legend>
+                {TYPES.map((option) => (
+                  <label className="check" key={option.valeur}>
+                    <Choix name="fec-type" disabled={lectureSeule} checked={(fiche.TYPE ?? 0) === option.valeur} onChange={() => changer('TYPE', option.valeur)} /> {option.libelle}
+                  </label>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
+              </fieldset>
+              <SectionFormulaire>Contenu de l'extraction</SectionFormulaire>
+              {DRAPEAUX.slice(0, 2).map((drapeau) => (
+                <Champ key={drapeau.id}>
+                  <Libelle className="check" htmlFor={drapeau.id}>
+                    <Case
+                      id={drapeau.id}
+                      className={fiche[drapeau.nom] ? 'switch' : 'switch switch--off'}
+                      checked={fiche[drapeau.nom] === true}
+                      disabled={lectureSeule}
+                      onChange={(event) => changer(drapeau.nom, event.target.checked)}
+                    />{' '}
+                    {drapeau.libelle}
+                  </Libelle>
+                </Champ>
               ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"BTN_SEL"} onClick={() => void btnSel()}>
-          {"BTN_SEL"}
-        </button>
-        <button type="button" data-testid={"Btn_Voir"} onClick={() => void visualiser()}>
-          {"Visualiser"}
-        </button>
-        <button type="button" data-testid={"BTN_Selection"} onClick={() => void selectionSurFactures()}>
-          {"Sélection sur factures"}
-        </button>
-        <button type="button" data-testid={"Premier"} onClick={() => void premier()}>
-          {"Premier"}
-        </button>
-        <button type="button" data-testid={"Precedent"} onClick={() => void precedent()}>
-          {"Precedent"}
-        </button>
-        <button type="button" data-testid={"Btn_Imprimer_Fiche"} onClick={() => void imprimer()}>
-          {"Imprimer"}
-        </button>
-        <button type="button" data-testid={"Suivant"} onClick={() => void suivant()}>
-          {"Suivant"}
-        </button>
-        <button type="button" data-testid={"Dernier"} onClick={() => void dernier()}>
-          {"Dernier"}
-        </button>
-        <button type="button" data-testid={"Creation_Suivante"} onClick={() => void nouveauIns()}>
-          {"Nouveau (Ins.)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan2"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"OK"} onClick={() => void okF5()}>
-          {"OK (F5)"}
-        </button>
-        <button type="button" data-testid={"Btn_Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+              <ChampSaisie id="fec-du" libelle="Date facture du" type="date" readOnly={lectureSeule} value={texte(fiche.DATE_DU).slice(0, 10)} onChange={(event) => changer('DATE_DU', event.target.value)} />
+              <ChampSaisie id="fec-au" libelle="Au" type="date" readOnly={lectureSeule} value={texte(fiche.DATE_AU).slice(0, 10)} onChange={(event) => changer('DATE_AU', event.target.value)} />
+              {DRAPEAUX.slice(2).map((drapeau) => (
+                <Champ key={drapeau.id}>
+                  <Libelle className="check" htmlFor={drapeau.id}>
+                    <Case
+                      id={drapeau.id}
+                      className={fiche[drapeau.nom] ? 'switch' : 'switch switch--off'}
+                      checked={fiche[drapeau.nom] === true}
+                      disabled={lectureSeule}
+                      onChange={(event) => changer(drapeau.nom, event.target.checked)}
+                    />{' '}
+                    {drapeau.libelle}
+                  </Libelle>
+                </Champ>
+              ))}
+              <SectionFormulaire>Factures retenues</SectionFormulaire>
+              <fieldset className="field">
+                <legend className="label">Factures choisies</legend>
+                <label className="check">
+                  <Choix name="fec-sel" disabled={lectureSeule} checked={dansSelection} onChange={() => setDansSelection(true)} /> Dans la sélection
+                </label>
+                <label className="check">
+                  <Choix name="fec-sel" disabled={lectureSeule} checked={!dansSelection} onChange={() => setDansSelection(false)} /> Hors de la sélection
+                </label>
+              </fieldset>
+              <Champ>
+                <p className="label" id="fec-selfact">
+                  Sélection
+                </p>
+                <Ligne>
+                  <a className="btn btn--ghost btn--small" href="#/liste-des-prefactures" aria-describedby="fec-selfact">
+                    <Icone nom="filter" />
+                    Sélection sur factures
+                  </a>
+                </Ligne>
+              </Champ>
+              <SectionFormulaire>Fichier d'export</SectionFormulaire>
+              <fieldset className="field">
+                <legend className="label">Génération du fichier XML : édition</legend>
+                <label className="check">
+                  <Choix name="fec-edition" disabled={lectureSeule} checked={editionXml} onChange={() => setEditionXml(true)} /> Oui
+                </label>
+                <label className="check">
+                  <Choix name="fec-edition" disabled={lectureSeule} checked={!editionXml} onChange={() => setEditionXml(false)} /> Non
+                </label>
+              </fieldset>
+              <fieldset className="field">
+                <legend className="label">Génération du fichier XML : extraction</legend>
+                <label className="check">
+                  <Choix name="fec-extraction" disabled={lectureSeule} checked={extractionXml} onChange={() => setExtractionXml(true)} /> Oui
+                </label>
+                <label className="check">
+                  <Choix name="fec-extraction" disabled={lectureSeule} checked={!extractionXml} onChange={() => setExtractionXml(false)} /> Non
+                </label>
+              </fieldset>
+              <Champ pleineLargeur>
+                <Libelle obligatoire htmlFor="fec-rep">
+                  Répertoire d'export
+                </Libelle>
+                <Ligne>
+                  <Saisie id="fec-rep" aria-required="true" aria-describedby="fec-rep-aide" readOnly={lectureSeule} value={repertoire} onChange={(event) => setRepertoire(event.target.value)} />
+                  {/* « SEL » (BTN_SEL) : aucun traitement à l'origine. */}
+                  <Bouton variante="fantome" taille="petit" aria-describedby="fec-rep-aide">
+                    SEL
+                  </Bouton>
+                </Ligne>
+                <p className="hint" id="fec-rep-aide">
+                  Dossier où le fichier d'export est déposé.
+                </p>
+              </Champ>
+            </GrilleFormulaire>
+            <CartePied>
+              <Bouton variante="principal" aria-keyshortcuts="F5" onClick={() => void okF5()}>
+                <Icone nom="check" />
+                OK (F5)
+              </Bouton>
+              <a className="btn" href="#/liste-des-extractions-comptables" onClick={visualiser}>
+                <Icone nom="search" />
+                Visualiser
+              </a>
+              <Bouton aria-keyshortcuts="Control+M" onClick={() => mode === 'Visu' && setMode('Modif')}>
+                <Icone nom="edit" />
+                Modifier (Ctrl+M)
+              </Bouton>
+              <Bouton aria-keyshortcuts="Insert" onClick={() => void nouveauIns()}>
+                <Icone nom="plus" />
+                Nouveau (Ins.)
+              </Bouton>
+              <Espace />
+              <MenuDeroulant libelle="Plus d'actions" open>
+                <Bouton onClick={() => window.print()}>
+                  <Icone nom="print" />
+                  Imprimer
+                </Bouton>
+              </MenuDeroulant>
+              <Bouton onClick={() => fermer()}>
+                <Icone nom="x" />
+                Fermer
+              </Bouton>
+            </CartePied>
+            <Message texte={message} ton="erreur" />
+            <Message texte={message === '' ? enregistre : ''} ton="succes" />
+          </Carte>
+          <aside className="stack" aria-label="Informations sur l'extraction">
+            <Grille colonnes={2}>
+              <div>
+                <Etiquette>Campagne</Etiquette>
+                <p>{texte(fiche.CAMPAGNE)}</p>
+              </div>
+              <div>
+                <Etiquette>Période facturée</Etiquette>
+                <p>{periode}</p>
+              </div>
+              <div>
+                <Etiquette>Destinataire des factures</Etiquette>
+                <p>{destinataires}</p>
+              </div>
+              <div>
+                <Etiquette>Écritures générées</Etiquette>
+                <p>
+                  <a href="#/liste-des-extractions-comptables" onClick={voirEcritures}>
+                    voir les écritures
+                  </a>
+                </p>
+              </div>
+            </Grille>
+            <Repli titre="Données techniques">
+              <ChampSaisie id="fec-datemaj" libelle="Date de mise à jour" readOnly value={formatDateHeure(fiche.DATEHEURE_MODIFICATION)} aide="Renseignée automatiquement à l'enregistrement." />
+            </Repli>
+          </aside>
+        </Grille>
+        <Carte id="ec-lignes" aria-labelledby="fec-t-lignes">
+          <CarteEnTete>
+            <h3 className="card__title" id="fec-t-lignes">
+              Écritures de l'extraction
+            </h3>
+            <Badge>{`${formatNombre(lignes.length)} ${lignes.length > 1 ? 'lignes' : 'ligne'}`}</Badge>
+          </CarteEnTete>
+          <Avis role="note">
+            <Icone nom="info" />
+            <div>
+              <strong>Information</strong>Les écritures s'affichent après « Visualiser » ; une nouvelle « Sélection sur factures » les efface jusqu'à la prochaine visualisation.
+            </div>
+          </Avis>
+          <ZoneTableau>
+            <Tableau>
+              <caption>{fiche.IDEXPORTS_COMPTABLES ? `Lignes comptables générées pour l'extraction n° ${fiche.IDEXPORTS_COMPTABLES}` : 'Lignes comptables générées'}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span>N° pièce</span>
+                    <br />
+                    <small>
+                      <span>Date pièce</span> · <span>Date</span>
+                    </small>
+                  </th>
+                  <th scope="col">
+                    <span>Journal</span>
+                    <br />
+                    <small>Type montant</small>
+                  </th>
+                  <th scope="col">
+                    <span>N° facture</span>
+                    <br />
+                    <small>
+                      <span>Type facture</span> · <span>N° contrat</span>
+                    </small>
+                  </th>
+                  <th scope="col">
+                    <span>Compte général</span>
+                    <br />
+                    <small>Compte tiers</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    Débit
+                  </th>
+                  <th scope="col" className="table__num">
+                    Crédit
+                  </th>
+                  <th scope="col">
+                    <span>Mode de règlement</span>
+                    <br />
+                    <small>Section analytique</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    Identifiants
+                    <br />
+                    <small>
+                      <span>Ligne</span> · <span>Préfacture</span> · <span>Facture</span>
+                    </small>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {lignes.map((l, rang) => (
+                  <tr key={rang}>
+                    <td>
+                      <strong>{texte(l.sNumPiece)}</strong>
+                      <br />
+                      <small className="muted">
+                        <span>{formatDate(l.sDatePiece)}</span> · <span>{formatDate(l.sDate)}</span>
+                      </small>
+                    </td>
+                    <td>
+                      <span>{texte(l.sCodeJournal)}</span>
+                      <br />
+                      <small className="muted">{texte(l.sTypeMontant)}</small>
+                    </td>
+                    <td>
+                      <span>{texte(l.sNumFact)}</span>
+                      <br />
+                      <small className="muted">
+                        <span>{texte(l.sTypeFacture)}</span> · <span>{texte(l.sNUMC)}</span>
+                      </small>
+                    </td>
+                    <td>
+                      <span>{texte(l.sNUM_CPT_General)}</span>
+                      <br />
+                      <small className="muted">{texte(l.sNUM_CPT_Apporteur)}</small>
+                    </td>
+                    <td className="table__num">{formatMontant(l.mDebit ?? 0)}</td>
+                    <td className="table__num">{formatMontant(l.mCredit ?? 0)}</td>
+                    <td>
+                      <span>{texte(l.sModeReglement)}</span>
+                      <br />
+                      <small className="muted">{texte(l.sSection_Analytique)}</small>
+                    </td>
+                    <td className="table__num muted">
+                      <span>{texte(l.nIdLigne)}</span> · <span>{texte(l.nIDPREFACTURES_ENTETES)}</span> · <span>{texte(l.nIDFACTURES_ENTETES)}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tableau>
+          </ZoneTableau>
+          {lignes.length === 0 && <Vide>Aucune écriture à afficher.</Vide>}
+        </Carte>
+      </section>
+      {question && (
+        <QuestionOuiNon
+          question={question.texte}
+          onOui={() => {
+            const confirmees = question.confirmees;
+            setQuestion(null);
+            void enregistrer(confirmees);
+          }}
+          onNon={() => setQuestion(null)}
+        />
+      )}
     </Dialogue>
   );
 }

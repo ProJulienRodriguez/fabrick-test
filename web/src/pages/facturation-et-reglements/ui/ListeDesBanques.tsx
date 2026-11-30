@@ -1,260 +1,298 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+// Écran construit sur sa maquette (docs/maquettes/table_banques.html) : mêmes blocs et classes, branché.
+import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { banquesGateway, type Banques } from '../../../entities/banques';
+import {
+  Badge,
+  BarreOutils,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteTitre,
+  CelluleTitre,
+  Espace,
+  FilAriane,
+  Icone,
+  MenuDeroulant,
+  Montant,
+  Tableau,
+  Vide,
+  ZoneTableau,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, ouvrir } from '../../../shared/router';
+import { Message, MessagesEcran, Pagination, formatDate, formatNombre } from '../../../shared/ui';
+import { LIGNES_PAR_PAGE, MESSAGES_LISTE, useListe } from '../model/liste';
+import QuestionsListe from './QuestionsListe';
 
 /**
- * Écran d'origine Table_BANQUES (« Liste des banques »), lot L8 — Facturation et règlements.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Liste des banques (page `#/liste-des-banques`, lot L8), fenêtre d'origine Liste des banques sur le modèle
+ * Modele_Table_Mere (docs/origine/table_banques.md). Données : `GET /banques` ; la « Somme » (Colonne1) est le nombre
+ * de comptes affichés. La fiche banque s'ouvre en dialogue au-dessus de la liste.
+ *
+ * À reprendre :
+ * - Contrôles des paramètres d'affichage à l'ouverture et à l'ouverture de la fiche ([COM-R3], [COM-R4], [COM-R5],
+ *   [COM-R7]) : procédures du socle (paramètres d'affichage), aucune opération au contrat du lot.
+ * - Raccourcis Inser, Ctrl+M, Suppr, Ctrl+P, Ctrl+G : annoncés (`aria-keyshortcuts`), non branchés.
+ * - Imprimer (FAAExécute(faaImprimeEtatSurTable)) : impression de la page par le navigateur.
+ *
+ * Table à défilement d'origine : affichée par pages de LIGNES_PAR_PAGE lignes (pagination des listes longues de
+ * l'application), au-delà de ce nombre seulement ; Ctrl+A choisit toutes les lignes, toutes pages comprises.
  */
-export default function ListeDesBanques() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+const PAGE = 'liste-des-banques';
+const FICHE = 'liste-des-banques-fiche';
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function nombreComptes(nombre: number): string {
+  return `${formatNombre(nombre)} ${nombre > 1 ? 'comptes' : 'compte'}`;
+}
+
+interface PropsLigne {
+  banque: Banques;
+  choisie: boolean;
+  onChoisir: (id: number, ajout: boolean) => void;
+  onToutChoisir: () => void;
+  onConsulter: (id: number) => void;
+}
+
+/** Une banque : clic pour la choisir seule, Ctrl+clic pour l'ajouter, Ctrl+A pour tout choisir, double-clic pour la consulter. */
+function LigneBanque({ banque: b, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
+  const id = b.IDBANQUES ?? 0;
+
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      onToutChoisir();
+      return;
     }
-  }, []);
-
-  async function nouveauInser() {
-    // Règle d'origine : [Table_BANQUES/Ouvre_Fiche/R1] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R3] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R4] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-banques-fiche");
-  }
-
-  async function modifierCtrlM() {
-    // Règle d'origine : [Table_BANQUES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_BANQUES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-banques-fiche");
-  }
-
-  async function supprimerSuppr() {
-    // Règle d'origine : [Table_BANQUES/Supprimer/R1] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_BANQUES/Supprimer/R2] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
-  }
-
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
-  }
-
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function consulter() {
-    // Règle d'origine : [Table_BANQUES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_BANQUES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-banques-fiche");
-  }
-
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
-  }
-
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      onChoisir(id, event.ctrlKey || event.metaKey);
+    }
   }
 
   return (
-    <section className="screen" data-ecran={"Table_BANQUES"}>
-      <h1>{"Liste des banques"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Id Auto"}</span>
-          <input data-testid={"IDBANQUES"} value={values["IDBANQUES"] ?? ''} onChange={(event) => change("IDBANQUES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"BIC: code banque"}</span>
-          <input data-testid={"T4BICCodeBANQ"} value={values["T4BICCodeBANQ"] ?? ''} onChange={(event) => change("T4BICCodeBANQ", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"BIC: Code Pays"}</span>
-          <input data-testid={"T4BICCodeIsoPays"} value={values["T4BICCodeIsoPays"] ?? ''} onChange={(event) => change("T4BICCodeIsoPays", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"BIC : Localisation"}</span>
-          <input data-testid={"T4BICLocalisation"} value={values["T4BICLocalisation"] ?? ''} onChange={(event) => change("T4BICLocalisation", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"BIC: Branch Code"}</span>
-          <input data-testid={"T4BICBranchCode"} value={values["T4BICBranchCode"] ?? ''} onChange={(event) => change("T4BICBranchCode", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IBAN : Code Pays"}</span>
-          <input data-testid={"T4IBANCodePays"} value={values["T4IBANCodePays"] ?? ''} onChange={(event) => change("T4IBANCodePays", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IBAN: Clé"}</span>
-          <input data-testid={"T4IBANCle"} value={values["T4IBANCle"] ?? ''} onChange={(event) => change("T4IBANCle", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IBAN: BBAN"}</span>
-          <input data-testid={"T4IBANBBAN"} value={values["T4IBANBBAN"] ?? ''} onChange={(event) => change("T4IBANBBAN", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Titulaire du compte"}</span>
-          <input data-testid={"T4RIBTITU"} value={values["T4RIBTITU"] ?? ''} onChange={(event) => change("T4RIBTITU", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Nom banque"}</span>
-          <input data-testid={"T4RIBNOMBANQ"} value={values["T4RIBNOMBANQ"] ?? ''} onChange={(event) => change("T4RIBNOMBANQ", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Adresse banque"}</span>
-          <input data-testid={"T4RIBADRBANQ"} value={values["T4RIBADRBANQ"] ?? ''} onChange={(event) => change("T4RIBADRBANQ", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"RUM"}</span>
-          <input data-testid={"T4RUM"} value={values["T4RUM"] ?? ''} onChange={(event) => change("T4RUM", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date RUM"}</span>
-          <input data-testid={"T4RUMDATE"} value={values["T4RUMDATE"] ?? ''} onChange={(event) => change("T4RUMDATE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"T4FRST"} checked={values["T4FRST"] === 'true'} onChange={(event) => change("T4FRST", String(event.target.checked))} />
-          {"Premier prélèvement"}
-        </label>
-        <label className="field">
-          <span>{"N° ordre"}</span>
-          <input data-testid={"T4RIBNO"} value={values["T4RIBNO"] ?? ''} onChange={(event) => change("T4RIBNO", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Numéro de compte comptable"}</span>
-          <input data-testid={"NUM_CPT"} value={values["NUM_CPT"] ?? ''} onChange={(event) => change("NUM_CPT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code journal comptable"}</span>
-          <input data-testid={"CODE_JOURNAL_CPT"} value={values["CODE_JOURNAL_CPT"] ?? ''} onChange={(event) => change("CODE_JOURNAL_CPT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Préfixe comptable"}</span>
-          <input data-testid={"PREFIXE_CPT"} value={values["PREFIXE_CPT"] ?? ''} onChange={(event) => change("PREFIXE_CPT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Compteur de pièce comptable"}</span>
-          <input data-testid={"COMPTEUR_CPT"} value={values["COMPTEUR_CPT"] ?? ''} onChange={(event) => change("COMPTEUR_CPT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <tr
+      className={choisie ? 'is-selected' : undefined}
+      aria-selected={choisie}
+      tabIndex={0}
+      onClick={(event) => onChoisir(id, event.ctrlKey || event.metaKey)}
+      onDoubleClick={() => onConsulter(id)}
+      onKeyDown={auClavier}
+    >
+      <td>
+        <CelluleTitre>
+          <Icone nom="bank" />
+          <span>
+            <strong>{texte(b.T4RIBNOMBANQ)}</strong>
+            <small>{texte(b.T4RIBADRBANQ)}</small>
+          </span>
+        </CelluleTitre>
+      </td>
+      <td>
+        <span>{texte(b.T4RIBTITU)}</span>
+        <br />
+        <small className="muted">{texte(b.T4RIBNO)}</small>
+      </td>
+      <td>
+        <span>{texte(b.T4IBANCodePays)}</span> · <span>{texte(b.T4IBANCle)}</span>
+        <br />
+        <small className="muted">{texte(b.T4IBANBBAN)}</small>
+      </td>
+      <td>
+        <span>{texte(b.T4BICCodeBANQ)}</span> · <span>{texte(b.T4BICCodeIsoPays)}</span>
+        <br />
+        <small className="muted">
+          <span>{texte(b.T4BICLocalisation)}</span> · <span>{texte(b.T4BICBranchCode)}</span>
+        </small>
+      </td>
+      <td>
+        <span>{texte(b.T4RUM)}</span>
+        <br />
+        <small className="muted">
+          <span>{formatDate(b.T4RUMDATE)}</span> · <span>{b.T4FRST ? 'premier prélèvement' : 'pas de premier prélèvement'}</span>
+        </small>
+      </td>
+      <td>
+        <span>{texte(b.NUM_CPT)}</span>
+        <br />
+        <small className="muted">
+          <span>{texte(b.CODE_JOURNAL_CPT)}</span> · <span>{texte(b.PREFIXE_CPT)}</span> · <span>{texte(b.COMPTEUR_CPT)}</span>
+        </small>
+      </td>
+      <td className="table__num muted">{id}</td>
+    </tr>
+  );
+}
+
+export default function ListeDesBanques() {
+  const banques = useGateway(banquesGateway);
+  const liste = useListe<Banques>({
+    fiche: FICHE,
+    charger: async () => [...(await banques.list())].sort((a, b) => texte(a.T4RIBNOMBANQ).localeCompare(texte(b.T4RIBNOMBANQ), 'fr')),
+    idDe: (b) => b.IDBANQUES,
+    supprimerLigne: (id) => banques.remove(String(id)),
+    nombre: formatNombre,
+  });
+  const [page, setPage] = useState(0);
+  const affichees = liste.visibles;
+  // Ctrl+A choisit toutes les lignes affichées, toutes pages comprises (table d'origine).
+  const ids = affichees.map((b) => b.IDBANQUES ?? 0);
+  const nombrePages = Math.max(1, Math.ceil(affichees.length / LIGNES_PAR_PAGE));
+  const pageCourante = Math.min(page, nombrePages - 1);
+  const lignesPage = affichees.slice(pageCourante * LIGNES_PAR_PAGE, (pageCourante + 1) * LIGNES_PAR_PAGE);
+  const debut = affichees.length === 0 ? 0 : pageCourante * LIGNES_PAR_PAGE + 1;
+  const fin = pageCourante * LIGNES_PAR_PAGE + lignesPage.length;
+
+  const lien = (action: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    action();
+  };
+
+  return (
+    // La page n'est annoncée (data-page) qu'une fois la table remplie, comme la fenêtre d'origine (RAD_AFFICHE à l'ouverture).
+    <div data-page={liste.chargee ? PAGE : undefined} aria-busy={!liste.chargee}>
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Liste des banques</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des banques</h1>
+          <p className="page-subtitle">Comptes bancaires de la société : coordonnées RIB, IBAN et BIC, mandat de prélèvement et paramètres comptables.</p>
+        </div>
+      </div>
+      {liste.avis && <Message texte={liste.avis.texte} ton={liste.avis.ton} />}
+      <Carte aria-labelledby="t-liste">
+        <CarteEnTete>
+          <CarteTitre id="t-liste">Banques</CarteTitre>
+          <Badge>{nombreComptes(affichees.length)}</Badge>
+        </CarteEnTete>
+        <BarreOutils>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Insert" onClick={lien(liste.nouveau)}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Control+M" onClick={lien(liste.modifier)}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href={`#/${PAGE}`} onClick={lien(liste.consulter)}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={liste.toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          <MenuDeroulant libelle="Plus d'actions" open>
+            <Bouton aria-keyshortcuts="Control+P" onClick={() => window.print()}>
+              <Icone nom="print" />
+              Imprimer (Ctrl+P)
+            </Bouton>
+            <Bouton aria-keyshortcuts="Control+G" onClick={liste.garder}>
+              <Icone nom="filter" />
+              Garder (Ctrl+G)
+            </Bouton>
+          </MenuDeroulant>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={liste.supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>Comptes bancaires de la société</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col" aria-sort="ascending">
+                  <span>Nom banque</span>
+                  <br />
+                  <small>Adresse banque</small>
+                </th>
+                <th scope="col">
+                  <span>Titulaire du compte</span>
+                  <br />
+                  <small>N° ordre</small>
+                </th>
+                <th scope="col">
+                  <span>IBAN : code pays</span> · <span>clé</span>
+                  <br />
+                  <small>BBAN</small>
+                </th>
+                <th scope="col">
+                  <span>BIC : code banque</span> · <span>code pays</span>
+                  <br />
+                  <small>
+                    <span>Localisation</span> · <span>Branch code</span>
+                  </small>
+                </th>
+                <th scope="col">
+                  <span>RUM</span>
+                  <br />
+                  <small>
+                    <span>Date RUM</span> · <span>Premier prélèvement</span>
+                  </small>
+                </th>
+                <th scope="col">
+                  <span>Compte comptable</span>
+                  <br />
+                  <small>
+                    <span>Journal</span> · <span>Préfixe</span> · <span>Compteur de pièce</span>
+                  </small>
+                </th>
+                <th scope="col" className="table__num">
+                  Id auto
+                </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
+              {lignesPage.map((banque) => (
+                <LigneBanque
+                  key={banque.IDBANQUES}
+                  banque={banque}
+                  choisie={liste.choisies.has(banque.IDBANQUES ?? 0)}
+                  onChoisir={liste.choisir}
+                  onToutChoisir={() => liste.toutChoisir(ids)}
+                  onConsulter={liste.consulterLigne}
+                />
               ))}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Nouveau"} onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" data-testid={"Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" data-testid={"Supprimer"} onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" data-testid={"Imprimer"} onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" data-testid={"BtnGarder"} onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Consulte"} onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" data-testid={"BtnToutVoir"} onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+        {affichees.length === 0 && <Vide>Aucune banque à afficher.</Vide>}
+        {affichees.length > LIGNES_PAR_PAGE && (
+          <Pagination debut={debut} fin={fin} total={affichees.length} onPrecedent={() => setPage(pageCourante - 1)} onSuivant={() => setPage(pageCourante + 1)} />
+        )}
+      </Carte>
+      <MessagesEcran titre="Messages de la liste et de la fiche" messages={MESSAGES_LISTE} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>
+          <strong>{nombreComptes(affichees.length)}</strong>
+        </Montant>
+        <Espace />
+        {/* Sélectionner (BtnOK) n'est visible qu'en ouverture modale (bOuvertureModale) : jamais pour une page (DEC-30). */}
+        <Bouton variante="principal" hidden onClick={liste.selectionner}>
+          <Icone nom="check" />
+          Sélectionner
+        </Bouton>
+        <Bouton onClick={liste.fermerListe}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      <QuestionsListe
+        longue={liste.longue}
+        onFermerLongue={liste.fermerLongue}
+        aSupprimer={liste.aSupprimer}
+        onSupprimer={() => void liste.confirmerSuppression()}
+        onNePasSupprimer={liste.annulerSuppression}
+      />
+    </div>
   );
 }

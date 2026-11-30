@@ -8,7 +8,7 @@ import { fermer } from '../../../shared/router';
 import { Dialogue } from '../../../shared/ui';
 
 /**
- * Écran d'origine Fiche_MODE_REGLEMENT (« Fiche mode de règlement »), lot L8 — Facturation et règlements.
+ * Écran d'origine Fiche mode de règlement (« Fiche mode de règlement »), lot L8 — Facturation et règlements.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -74,12 +74,12 @@ export default function ListeDesModesDeReglementFiche() {
   }
 
   async function modifierCtrlM() {
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R1] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R2] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R3] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R4] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R9] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R10] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R19] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R20] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R21] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R22] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
     // À reprendre : dialogue info
     // À reprendre : appel Modifier
     setMessage("« Modifier (Ctrl+M) » : à réaliser.");
@@ -87,24 +87,24 @@ export default function ListeDesModesDeReglementFiche() {
 
   return (
     <Dialogue titre={"Fiche mode de règlement"} onFermer={fermer} actions={null}>
-    <section className="screen" data-ecran={"Fiche_MODE_REGLEMENT"}>
+    <section className="screen" data-page={"liste-des-modes-de-reglement-fiche"}>
       <h1>{"Fiche mode de règlement"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"* Code :"}</span>
-          <input data-testid={"CODE"} value={values["CODE"] ?? ''} onChange={(event) => change("CODE", event.target.value)} />
+          <input value={values["CODE"] ?? ''} onChange={(event) => change("CODE", event.target.value)} />
         </label>
         <label className="field">
           <span>{"* Libellé :"}</span>
-          <input data-testid={"LIBELLE"} value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
+          <input value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Mode de règlement GC :"}</span>
-          <input data-testid={"CODE_GC"} value={values["CODE_GC"] ?? ''} onChange={(event) => change("CODE_GC", event.target.value)} />
+          <input value={values["CODE_GC"] ?? ''} onChange={(event) => change("CODE_GC", event.target.value)} />
         </label>
         <label className="field">
           <span>{"FicheMere_DateMaj"}</span>
-          <input data-testid={"FicheMere_DateMaj"} value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
+          <input value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
         </label>
       </form>
       {Object.entries(lists)
@@ -131,31 +131,31 @@ export default function ListeDesModesDeReglementFiche() {
           </table>
         ))}
       <div className="actions">
-        <button type="button" data-testid={"Premier"} onClick={() => void premier()}>
+        <button type="button" onClick={() => void premier()}>
           {"Premier"}
         </button>
-        <button type="button" data-testid={"Precedent"} onClick={() => void precedent()}>
+        <button type="button" onClick={() => void precedent()}>
           {"Precedent"}
         </button>
-        <button type="button" data-testid={"Btn_Imprimer_Fiche"} onClick={() => void imprimer()}>
+        <button type="button" onClick={() => void imprimer()}>
           {"Imprimer"}
         </button>
-        <button type="button" data-testid={"Suivant"} onClick={() => void suivant()}>
+        <button type="button" onClick={() => void suivant()}>
           {"Suivant"}
         </button>
-        <button type="button" data-testid={"Dernier"} onClick={() => void dernier()}>
+        <button type="button" onClick={() => void dernier()}>
           {"Dernier"}
         </button>
-        <button type="button" data-testid={"Creation_Suivante"} onClick={() => void nouveauIns()}>
+        <button type="button" onClick={() => void nouveauIns()}>
           {"Nouveau (Ins.)"}
         </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan2"} onClick={() => void fermerAction()}>
+        <button type="button" onClick={() => void fermerAction()}>
           {"Fermer"}
         </button>
-        <button type="button" data-testid={"OK"} onClick={() => void okF5()}>
+        <button type="button" onClick={() => void okF5()}>
           {"OK (F5)"}
         </button>
-        <button type="button" data-testid={"Btn_Modifier"} onClick={() => void modifierCtrlM()}>
+        <button type="button" onClick={() => void modifierCtrlM()}>
           {"Modifier (Ctrl+M)"}
         </button>
       </div>

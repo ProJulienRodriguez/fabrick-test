@@ -1,227 +1,283 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
+// Écran construit sur sa maquette (docs/maquettes/table_exports_comptables.html) : mêmes blocs et classes, branché.
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { exportsComptablesGateway, type ExportsComptables } from '../../../entities/exports-comptables';
 import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import {
+  Badge,
+  BarreOutils,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteTitre,
+  CelluleTitre,
+  Espace,
+  FilAriane,
+  Icone,
+  MenuDeroulant,
+  Montant,
+  Point,
+  Tableau,
+  Vide,
+  ZoneTableau,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, ouvrir } from '../../../shared/router';
+import { Message, MessagesEcran, formatDate, formatNombre } from '../../../shared/ui';
+import { MESSAGES_LISTE, messageErreur, useListe } from '../model/liste';
+import FiltreCampagne from './FiltreCampagne';
+import QuestionsListe from './QuestionsListe';
 
 /**
- * Écran d'origine Table_EXPORTS_COMPTABLES (« Liste des extractions comptables »), lot L8 — Facturation et règlements.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Liste des extractions comptables (page `#/liste-des-extractions-comptables`, lot L8), fenêtre d'origine
+ * Liste des extractions comptables sur le modèle Modele_Table_Mere (docs/origine/table_exports_comptables.md). Données :
+ * `GET /exports_comptables` ; Sel_Campagne (l. 169-173) : campagne en cours (SOCIETE.CampagneEnCours) ou toutes. La
+ * fiche s'ouvre en dialogue au-dessus de la liste.
+ *
+ * À reprendre :
+ * - Contrôles des paramètres d'affichage ([COM-R3], [COM-R4], [COM-R5], [COM-R7]) : procédures du socle, sans opération.
+ * - Raccourcis clavier : annoncés (`aria-keyshortcuts`), non branchés.
  */
-export default function ListeDesExtractionsComptables() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+const PAGE = 'liste-des-extractions-comptables';
+const FICHE = 'liste-des-extractions-comptables-fiche';
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function nombreExtractions(nombre: number, suffixe = ''): string {
+  return `${formatNombre(nombre)} ${nombre > 1 ? 'extractions' : 'extraction'}${suffixe}`;
+}
+
+/** Interrupteur d'origine écrit en badge : le texte dit l'état, pas la couleur seule. */
+function Drapeau({ actif, oui, non }: Readonly<{ actif: boolean | undefined; oui: string; non: string }>) {
+  return actif ? (
+    <Badge ton="info">
+      <Point />
+      {oui}
+    </Badge>
+  ) : (
+    <Badge>{non}</Badge>
+  );
+}
+
+interface PropsLigne {
+  extraction: ExportsComptables;
+  choisie: boolean;
+  onChoisir: (id: number, ajout: boolean) => void;
+  onToutChoisir: () => void;
+  onConsulter: (id: number) => void;
+}
+
+function LigneExtraction({ extraction: e, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
+  const id = e.IDEXPORTS_COMPTABLES ?? 0;
+
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      onToutChoisir();
+      return;
     }
-  }, []);
-
-  async function nouveauInser() {
-    // Règle d'origine : [Table_EXPORTS_COMPTABLES/Ouvre_Fiche/R1] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R3] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R4] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-extractions-comptables-fiche");
-  }
-
-  async function modifierCtrlM() {
-    // Règle d'origine : [Table_EXPORTS_COMPTABLES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_EXPORTS_COMPTABLES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-extractions-comptables-fiche");
-  }
-
-  async function supprimerSuppr() {
-    // Règle d'origine : [Table_EXPORTS_COMPTABLES/Supprimer/R1] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_EXPORTS_COMPTABLES/Supprimer/R2] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
-  }
-
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
-  }
-
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function consulter() {
-    // Règle d'origine : [Table_EXPORTS_COMPTABLES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_EXPORTS_COMPTABLES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-extractions-comptables-fiche");
-  }
-
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
-  }
-
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      onChoisir(id, event.ctrlKey || event.metaKey);
+    }
   }
 
   return (
-    <section className="screen" data-ecran={"Table_EXPORTS_COMPTABLES"}>
-      <h1>{"Liste des extractions comptables"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Campagne"} value={values["Sel_Campagne"] ?? ''} onChange={(event) => change("Sel_Campagne", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Numéro"}</span>
-          <input data-testid={"IDEXPORTS_COMPTABLES"} value={values["IDEXPORTS_COMPTABLES"] ?? ''} onChange={(event) => change("IDEXPORTS_COMPTABLES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date de l'export"}</span>
-          <input data-testid={"DATE_EXPORT"} value={values["DATE_EXPORT"] ?? ''} onChange={(event) => change("DATE_EXPORT", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"GENERATION_FACTURATION"} checked={values["GENERATION_FACTURATION"] === 'true'} onChange={(event) => change("GENERATION_FACTURATION", String(event.target.checked))} />
-          {"Génération facturation"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"GENERATION_REGLEMENT"} checked={values["GENERATION_REGLEMENT"] === 'true'} onChange={(event) => change("GENERATION_REGLEMENT", String(event.target.checked))} />
-          {"Génération règlement"}
-        </label>
-        <label className="field">
-          <span>{"Campagne"}</span>
-          <input data-testid={"CAMPAGNE"} value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"FACTURE_DISTILLERIE"} checked={values["FACTURE_DISTILLERIE"] === 'true'} onChange={(event) => change("FACTURE_DISTILLERIE", String(event.target.checked))} />
-          {"Facture au nom de la distillerie"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"FACTURE_GROUPEMENT"} checked={values["FACTURE_GROUPEMENT"] === 'true'} onChange={(event) => change("FACTURE_GROUPEMENT", String(event.target.checked))} />
-          {"Facture au nom du groupement"}
-        </label>
-        <label className="field">
-          <span>{"Libellé comptable"}</span>
-          <input data-testid={"LIBELLE_COMPTABLE"} value={values["LIBELLE_COMPTABLE"] ?? ''} onChange={(event) => change("LIBELLE_COMPTABLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Libellé"}</span>
-          <input data-testid={"LIBELLE"} value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <tr
+      className={choisie ? 'is-selected' : undefined}
+      aria-selected={choisie}
+      tabIndex={0}
+      onClick={(event) => onChoisir(id, event.ctrlKey || event.metaKey)}
+      onDoubleClick={() => onConsulter(id)}
+      onKeyDown={auClavier}
+    >
+      <td>
+        <CelluleTitre>
+          <Icone nom="download" />
+          <span>
+            <strong>
+              <span>{id}</span> · <span>{texte(e.LIBELLE)}</span>
+            </strong>
+            <small>{formatDate(e.DATE_EXPORT)}</small>
+          </span>
+        </CelluleTitre>
+      </td>
+      <td>{texte(e.CAMPAGNE)}</td>
+      <td>{texte(e.LIBELLE_COMPTABLE)}</td>
+      <td>
+        <Drapeau actif={e.GENERATION_FACTURATION} oui="Facturation" non="Pas de facturation" />
+        <Drapeau actif={e.GENERATION_REGLEMENT} oui="Règlement" non="Pas de règlement" />
+      </td>
+      <td>
+        <Drapeau actif={e.FACTURE_DISTILLERIE} oui="Distillerie" non="Pas la distillerie" />
+        <Drapeau actif={e.FACTURE_GROUPEMENT} oui="Groupement" non="Pas le groupement" />
+      </td>
+    </tr>
+  );
+}
+
+export default function ListeDesExtractionsComptables() {
+  const exportsPort = useGateway(exportsComptablesGateway);
+  const societePort = useGateway(societeGateway);
+  const [campagneEnCours, setCampagneEnCours] = useState<number | undefined>(undefined);
+  const [selCampagne, setSelCampagne] = useState<1 | 2>(1);
+  const [recherche, setRecherche] = useState('');
+  const liste = useListe<ExportsComptables>({
+    fiche: FICHE,
+    charger: async () => [...(await exportsPort.list())].sort((a, b) => (b.IDEXPORTS_COMPTABLES ?? 0) - (a.IDEXPORTS_COMPTABLES ?? 0)),
+    idDe: (e) => e.IDEXPORTS_COMPTABLES,
+    supprimerLigne: (id) => exportsPort.remove(String(id)),
+    nombre: formatNombre,
+  });
+
+  useEffect(() => {
+    societePort
+      .list()
+      .then((lignes) => setCampagneEnCours(lignes[0]?.CampagneEnCours))
+      .catch((cause: unknown) => liste.afficher(messageErreur(cause), 'erreur'));
+  }, []);
+
+  const cherche = recherche.trim().toLowerCase();
+  const affichees = liste.visibles.filter((e) => (selCampagne !== 1 || e.CAMPAGNE === campagneEnCours) && texte(e.LIBELLE).toLowerCase().includes(cherche));
+  const ids = affichees.map((e) => e.IDEXPORTS_COMPTABLES ?? 0);
+
+  const lien = (action: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    action();
+  };
+
+  return (
+    <div data-page={PAGE}>
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Liste des extractions comptables</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des extractions comptables</h1>
+          <p className="page-subtitle">
+            Extractions des factures et des règlements vers la comptabilité, par campagne : période facturée, destinataire des factures, fichier XML et écritures générées.
+          </p>
+        </div>
+      </div>
+      {liste.avis && <Message texte={liste.avis.texte} ton={liste.avis.ton} />}
+      <Carte aria-labelledby="t-liste">
+        <CarteEnTete>
+          <CarteTitre id="t-liste">Extractions comptables</CarteTitre>
+          <Badge>{nombreExtractions(affichees.length, affichees.length > 1 ? ' affichées' : ' affichée')}</Badge>
+        </CarteEnTete>
+        <FiltreCampagne
+          nom="ec"
+          libelle="Rechercher et filtrer les extractions"
+          libelleRecherche="Rechercher une extraction par libellé"
+          indication="Libellé de l'extraction"
+          campagne={selCampagne}
+          onCampagne={setSelCampagne}
+          onRechercher={setRecherche}
+        />
+        <BarreOutils>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Insert" onClick={lien(liste.nouveau)}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Control+M" onClick={lien(liste.modifier)}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href={`#/${PAGE}`} onClick={lien(liste.consulter)}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={liste.toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          <MenuDeroulant libelle="Plus d'actions" open>
+            <Bouton aria-keyshortcuts="Control+P" onClick={() => window.print()}>
+              <Icone nom="print" />
+              Imprimer (Ctrl+P)
+            </Bouton>
+            <Bouton aria-keyshortcuts="Control+G" onClick={liste.garder}>
+              <Icone nom="filter" />
+              Garder (Ctrl+G)
+            </Bouton>
+          </MenuDeroulant>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={liste.supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>{selCampagne === 1 ? `Extractions comptables de la campagne ${texte(campagneEnCours)}` : 'Extractions comptables de toutes les campagnes'}</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col" aria-sort="descending">
+                  <span>Numéro</span> · <span>Libellé</span>
+                  <br />
+                  <small>Date de l'export</small>
+                </th>
+                <th scope="col">Campagne</th>
+                <th scope="col">Libellé comptable</th>
+                <th scope="col">
+                  Génération
+                  <br />
+                  <small>
+                    <span>Facturation</span> · <span>Règlement</span>
+                  </small>
+                </th>
+                <th scope="col">
+                  Facture au nom
+                  <br />
+                  <small>
+                    <span>de la distillerie</span> · <span>du groupement</span>
+                  </small>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
+              {affichees.map((extraction) => (
+                <LigneExtraction
+                  key={extraction.IDEXPORTS_COMPTABLES}
+                  extraction={extraction}
+                  choisie={liste.choisies.has(extraction.IDEXPORTS_COMPTABLES ?? 0)}
+                  onChoisir={liste.choisir}
+                  onToutChoisir={() => liste.toutChoisir(ids)}
+                  onConsulter={liste.consulterLigne}
+                />
               ))}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Nouveau"} onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" data-testid={"Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" data-testid={"Supprimer"} onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" data-testid={"Imprimer"} onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" data-testid={"BtnGarder"} onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Consulte"} onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" data-testid={"BtnToutVoir"} onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+        {affichees.length === 0 && <Vide>Aucune extraction comptable à afficher.</Vide>}
+      </Carte>
+      <MessagesEcran titre="Messages de la liste et de la fiche" messages={MESSAGES_LISTE} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>
+          <strong>{nombreExtractions(affichees.length)}</strong>
+        </Montant>
+        <Espace />
+        {/* Sélectionner (BtnOK) n'est visible qu'en ouverture modale (bOuvertureModale) : jamais pour une page (DEC-30). */}
+        <Bouton variante="principal" hidden onClick={liste.selectionner}>
+          <Icone nom="check" />
+          Sélectionner
+        </Bouton>
+        <Bouton onClick={liste.fermerListe}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      <QuestionsListe
+        longue={liste.longue}
+        onFermerLongue={liste.fermerLongue}
+        aSupprimer={liste.aSupprimer}
+        onSupprimer={() => void liste.confirmerSuppression()}
+        onNePasSupprimer={liste.annulerSuppression}
+      />
+    </div>
   );
 }

@@ -1,605 +1,638 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_Generation_Prefactures (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Génération des préfactures » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L8 — Facturation et règlements] Fen_Generation_Prefactures (« Génération des préfactures »)", () => {
+test.describe("Facturation et règlements › Génération des préfactures", { tag: ["@page-generation-des-prefactures"] }, () => {
   test("Sélection sur apporteurs — cas nominal", { tag: ["@attend-L5"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Selection").click();
-    await expect(page.locator("[data-ecran=\"Table_APPORTEURS\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Sélection sur apporteurs", exact: true }).click();
+    await expect(page.locator("[data-page=\"liste-des-apporteurs\"]").first()).toBeVisible();
   });
 
   test("Visualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
+    // Saisie complète des apports (controles_champs l. 238) : date de génération, type d'apport, site (ComptabilitéParSIte = 1 au jeu d'essai).
+    await ecran.getByLabel("Date de génération", { exact: true }).fill("2025-10-06");
+    {
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    {
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    await expect(ecran.getByRole("button", { name: "Visualiser", exact: true })).toBeEnabled();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    // Message d'information attendu.
+    // Message d'information attendu.
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/Charge_Prefactures_Sur_Apports_Groupement/R1 : HNbEnr(sdAPPORTS_Generation_Prefacture) > 0 ET HLitRecherchePremier(sdAPPORTS_Generation_Prefacture, IDTYPE_APPORTEUR, Gestion_Apporteurs.nIDTYPE_APPORTEUR_Individuel)", async ({ page }) => {
+  test("Visualiser — règle FR-R7", { tag: ["@attend-L11", "@regle-FR-R7"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Apport sur un type d'apporteur individuel. Sélection non valide.", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("Apport sur un type d'apporteur individuel. Sélection non valide.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/Charge_Prefactures_Sur_Apports_Groupement/R2 : HNbEnr(sdAPPORTS_Generation_Prefacture) > 0 ET bApportSurGroupement ET bApportSurMembreGroupement", async ({ page }) => {
+  test("Visualiser — règle FR-R8", { tag: ["@attend-L11", "@regle-FR-R8"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Apports sur un type d'apporteur Groupement/Cave et Adhérent groupement/cave. Sélection non valide.", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("Apports sur un type d'apporteur Groupement/Cave et Adhérent groupement/cave. Sélection non valide.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R1 : nType_generation = 1 ET nIDPRODUITS_PAIEMENT < 1", async ({ page }) => {
+  test("Visualiser — règle FR-R9", { tag: ["@regle-FR-R9"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    // Génération sur les collectes (nType_generation = 1, menu « Génération des préfactures de collecte ») : la règle n'existe qu'en collecte.
+    await ecran.getByRole("radio", { name: "Sur les collectes", exact: true }).check();
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Produit de paiement non sélectionné", { exact: false }).first()).toBeVisible();
+    // Saisie incomplète : « Visualiser » reste grisé (Visualiser..Grisé, controles_champs l. 222) ; le contrôle est provoqué par « Actualiser » (Actualiser_Feux).
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(ecran.getByRole("button", { name: "Visualiser", exact: true })).toBeDisabled();
+    await expect(page.getByText("Produit de paiement non sélectionné", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R2 : nType_generation = 1 ET PAS (nIDPRODUITS_PAIEMENT < 1) ET HLitRecherchePremier(PRODUITS_PAIEMENT, IDPRODUITS_PAIEMENT, nIDPRODUITS_PAIEMENT) ET PRODUITS_PAIEMENT.PARAM_MONTANT = 2", async ({ page }) => {
+  test("Visualiser — règle FR-R10", { tag: ["@attend-L14", "@regle-FR-R10"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Produit de paiement avec paramétrage 'Montant=Qté x PU' incorrect, La collecte utilise uniquement l'alcool pur", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("Produit de paiement avec paramétrage 'Montant=Qté x PU' incorrect, La collecte utilise uniquement l'alcool pur", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R3 : nType_generation = 1 ET datevalide(Sai_Date_Generation) = Faux", async ({ page }) => {
+  test("Visualiser — règle FR-R11", { tag: ["@regle-FR-R11"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Type_Collecte : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Combo_MC : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Sai_Date_Generation laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("TITRE_COLLECTE").isVisible()) await ecran.getByTestId("TITRE_COLLECTE").fill("Essai");
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_repartitions : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_Facturation : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Mode_Produit_Ligne : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Destination : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Marcs et lies » : choisir une valeur dans la liste.
+    // « Produit de paiement : choix dans la liste » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Produit de paiement", { exact: true }).isVisible()) await ecran.getByLabel("Produit de paiement", { exact: true }).fill("Essai");
+    // « Date de génération » laissé vide : la règle doit se déclencher.
+    // La date de génération est préremplie à l'ouverture (Date de génération = gdate) : elle est vidée.
+    await ecran.getByLabel("Date de génération", { exact: true }).fill("");
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Sans les répartitions » : choisir une valeur dans la liste.
+    // « Apports déjà facturés compris » : choisir une valeur dans la liste.
+    // « Une ligne par apport » : choisir une valeur dans la liste.
+    // « Groupement ou cave » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").isVisible()) await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").check();
-    // Cmb_Type_Facture : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Deduction_Collecte").isVisible()) await ecran.getByTestId("Int_Deduction_Collecte").check();
-    if (await ecran.getByTestId("TITRE_APPORT").isVisible()) await ecran.getByTestId("TITRE_APPORT").fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).check();
+    // « Type de facturation » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).check();
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).fill("Essai");
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Date de génération non sélectionnée", { exact: false }).first()).toBeVisible();
+    // Saisie incomplète : « Visualiser » reste grisé (Visualiser..Grisé, controles_champs l. 238) ; le contrôle est provoqué par « Actualiser » (Actualiser_Feux).
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(ecran.getByRole("button", { name: "Visualiser", exact: true })).toBeDisabled();
+    await expect(page.getByText("Date de génération non sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R4 : nType_generation = 1 ET DateValide(Sai_Date_Reglement) = Faux", async ({ page }) => {
+  test("Visualiser — règle FR-R12", { tag: ["@regle-FR-R12"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Type_Collecte : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Combo_MC : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("TITRE_COLLECTE").isVisible()) await ecran.getByTestId("TITRE_COLLECTE").fill("Essai");
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_repartitions : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_Facturation : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Mode_Produit_Ligne : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Destination : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sai_Date_Reglement laissé vide : la règle doit se déclencher.
+    // Génération sur les collectes (nType_generation = 1, menu « Génération des préfactures de collecte ») : la règle n'existe qu'en collecte.
+    await ecran.getByRole("radio", { name: "Sur les collectes", exact: true }).check();
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Marcs et lies » : choisir une valeur dans la liste.
+    // « Produit de paiement : choix dans la liste » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Produit de paiement", { exact: true }).isVisible()) await ecran.getByLabel("Produit de paiement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Sans les répartitions » : choisir une valeur dans la liste.
+    // « Apports déjà facturés compris » : choisir une valeur dans la liste.
+    // « Une ligne par apport » : choisir une valeur dans la liste.
+    // « Groupement ou cave » : choisir une valeur dans la liste.
+    // « Date de règlement » laissé vide : la règle doit se déclencher.
+    // La date de règlement est préremplie à l'ouverture (Date de règlement = gdate) : elle est vidée.
+    await ecran.getByLabel("Date de règlement", { exact: true }).fill("");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").isVisible()) await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").check();
-    // Cmb_Type_Facture : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Deduction_Collecte").isVisible()) await ecran.getByTestId("Int_Deduction_Collecte").check();
-    if (await ecran.getByTestId("TITRE_APPORT").isVisible()) await ecran.getByTestId("TITRE_APPORT").fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).check();
+    // « Type de facturation » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).check();
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).fill("Essai");
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Date de règlement non sélectionnée", { exact: false }).first()).toBeVisible();
+    // Saisie incomplète : « Visualiser » reste grisé (Visualiser..Grisé, controles_champs l. 222) ; le contrôle est provoqué par « Actualiser » (Actualiser_Feux).
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(ecran.getByRole("button", { name: "Visualiser", exact: true })).toBeDisabled();
+    await expect(page.getByText("Date de règlement non sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R5 : nType_generation = 2 ET DateValide(Sai_Date_Generation) = Faux", async ({ page }) => {
+  test("Visualiser — règle FR-R13", { tag: ["@regle-FR-R13"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Type_Collecte : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Combo_MC : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Sai_Date_Generation laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("TITRE_COLLECTE").isVisible()) await ecran.getByTestId("TITRE_COLLECTE").fill("Essai");
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_repartitions : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_Facturation : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Mode_Produit_Ligne : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Destination : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Marcs et lies » : choisir une valeur dans la liste.
+    // « Produit de paiement : choix dans la liste » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Produit de paiement", { exact: true }).isVisible()) await ecran.getByLabel("Produit de paiement", { exact: true }).fill("Essai");
+    // « Date de génération » laissé vide : la règle doit se déclencher.
+    // La date de génération est préremplie à l'ouverture (Date de génération = gdate) : elle est vidée.
+    await ecran.getByLabel("Date de génération", { exact: true }).fill("");
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Sans les répartitions » : choisir une valeur dans la liste.
+    // « Apports déjà facturés compris » : choisir une valeur dans la liste.
+    // « Une ligne par apport » : choisir une valeur dans la liste.
+    // « Groupement ou cave » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").isVisible()) await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").check();
-    // Cmb_Type_Facture : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Deduction_Collecte").isVisible()) await ecran.getByTestId("Int_Deduction_Collecte").check();
-    if (await ecran.getByTestId("TITRE_APPORT").isVisible()) await ecran.getByTestId("TITRE_APPORT").fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).check();
+    // « Type de facturation » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).check();
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).fill("Essai");
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Date de génération non sélectionnée", { exact: false }).first()).toBeVisible();
+    // Saisie incomplète : « Visualiser » reste grisé (Visualiser..Grisé, controles_champs l. 238) ; le contrôle est provoqué par « Actualiser » (Actualiser_Feux).
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(ecran.getByRole("button", { name: "Visualiser", exact: true })).toBeDisabled();
+    await expect(page.getByText("Date de génération non sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R6 : nType_generation = 2 ET Cmb_Type_Apport..ValeurMémorisée < 1", async ({ page }) => {
+  test("Visualiser — règle FR-R14", { tag: ["@regle-FR-R14"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Type_Collecte : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Combo_MC : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("TITRE_COLLECTE").isVisible()) await ecran.getByTestId("TITRE_COLLECTE").fill("Essai");
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_repartitions : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_Facturation : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Mode_Produit_Ligne : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Destination : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
-    // Cmb_Type_Apport laissé vide : la règle doit se déclencher.
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").isVisible()) await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").check();
-    // Cmb_Type_Facture : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Deduction_Collecte").isVisible()) await ecran.getByTestId("Int_Deduction_Collecte").check();
-    if (await ecran.getByTestId("TITRE_APPORT").isVisible()) await ecran.getByTestId("TITRE_APPORT").fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Marcs et lies » : choisir une valeur dans la liste.
+    // « Produit de paiement : choix dans la liste » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Produit de paiement", { exact: true }).isVisible()) await ecran.getByLabel("Produit de paiement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Sans les répartitions » : choisir une valeur dans la liste.
+    // « Apports déjà facturés compris » : choisir une valeur dans la liste.
+    // « Une ligne par apport » : choisir une valeur dans la liste.
+    // « Groupement ou cave » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
+    // « Type d'apport » laissé vide : la règle doit se déclencher.
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).check();
+    // « Type de facturation » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).check();
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).fill("Essai");
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Type d'apport non sélectionné", { exact: false }).first()).toBeVisible();
+    // Saisie incomplète : « Visualiser » reste grisé (Visualiser..Grisé, controles_champs l. 238) ; le contrôle est provoqué par « Actualiser » (Actualiser_Feux).
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(ecran.getByRole("button", { name: "Visualiser", exact: true })).toBeDisabled();
+    await expect(page.getByText("Type d'apport non sélectionné", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R7 : nType_generation = 2 ET Cmb_SITe_Apport..ValeurMémorisée < 1 ET Composant_Parametres.Parametre_Lit(\"Dossier[Options]\", \"ComptabilitéParSIte\") = \"1\"", async ({ page }) => {
+  test("Visualiser — règle FR-R15", { tag: ["@regle-FR-R15"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Type_Collecte : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Combo_MC : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("TITRE_COLLECTE").isVisible()) await ecran.getByTestId("TITRE_COLLECTE").fill("Essai");
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_repartitions : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_Facturation : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Mode_Produit_Ligne : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Destination : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Marcs et lies » : choisir une valeur dans la liste.
+    // « Produit de paiement : choix dans la liste » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Produit de paiement", { exact: true }).isVisible()) await ecran.getByLabel("Produit de paiement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Sans les répartitions » : choisir une valeur dans la liste.
+    // « Apports déjà facturés compris » : choisir une valeur dans la liste.
+    // « Une ligne par apport » : choisir une valeur dans la liste.
+    // « Groupement ou cave » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").isVisible()) await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").check();
-    // Cmb_Type_Facture : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Deduction_Collecte").isVisible()) await ecran.getByTestId("Int_Deduction_Collecte").check();
-    if (await ecran.getByTestId("TITRE_APPORT").isVisible()) await ecran.getByTestId("TITRE_APPORT").fill("Essai");
-    // Cmb_Site_Apport laissé vide : la règle doit se déclencher.
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Site d'apport non sélectionné", { exact: false }).first()).toBeVisible();
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).check();
+    // « Type de facturation » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).check();
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).fill("Essai");
+    // « Site d'apport » laissé vide : la règle doit se déclencher.
+    // Saisie incomplète : « Visualiser » reste grisé (Visualiser..Grisé, controles_champs l. 238, ComptabilitéParSIte = 1 au jeu d'essai) ; le contrôle est provoqué par « Actualiser » (Actualiser_Feux).
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(ecran.getByRole("button", { name: "Visualiser", exact: true })).toBeDisabled();
+    await expect(page.getByText("Site d'apport non sélectionné", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R8 : bVisuOK ET Table_tTabPrefactures..Occurrence = 0", async ({ page }) => {
+  test("Visualiser — règle FR-R16", { tag: ["@attend-L11", "@regle-FR-R16"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Aucune préfacture à générer", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("Aucune préfacture à générer", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R9 : bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1", async ({ page }) => {
+  test("Visualiser — règle FR-R17", { tag: ["@attend-L11", "@regle-FR-R17"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Type_Collecte : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Combo_MC : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("TITRE_COLLECTE").isVisible()) await ecran.getByTestId("TITRE_COLLECTE").fill("Essai");
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_repartitions : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_Facturation : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Mode_Produit_Ligne : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Destination : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Marcs et lies » : choisir une valeur dans la liste.
+    // « Produit de paiement : choix dans la liste » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Produit de paiement", { exact: true }).isVisible()) await ecran.getByLabel("Produit de paiement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Sans les répartitions » : choisir une valeur dans la liste.
+    // « Apports déjà facturés compris » : choisir une valeur dans la liste.
+    // « Une ligne par apport » : choisir une valeur dans la liste.
+    // « Groupement ou cave » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").isVisible()) await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").check();
-    // Cmb_Type_Facture : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Deduction_Collecte").isVisible()) await ecran.getByTestId("Int_Deduction_Collecte").check();
-    if (await ecran.getByTestId("TITRE_APPORT").isVisible()) await ecran.getByTestId("TITRE_APPORT").fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).check();
+    // « Type de facturation » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).check();
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).fill("Essai");
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Toutes les préfactures sont en erreur", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("Toutes les préfactures sont en erreur", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R10 : bVisuOK ET PAS (Table_tTabPrefactures..Occurrence = 0) ET TableCherche(COL_ValEtat, 2) > 0 ET PAS (TableCherche(COL_ValEtat, 0) < 1 ET TableCherche(COL_ValEtat, 1) < 1)", async ({ page }) => {
+  test("Visualiser — règle FR-R18", { tag: ["@attend-L11", "@regle-FR-R18"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Type_Collecte : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Combo_MC : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("TITRE_COLLECTE").isVisible()) await ecran.getByTestId("TITRE_COLLECTE").fill("Essai");
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_repartitions : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_Facturation : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Mode_Produit_Ligne : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Destination : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Marcs et lies » : choisir une valeur dans la liste.
+    // « Produit de paiement : choix dans la liste » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Produit de paiement", { exact: true }).isVisible()) await ecran.getByLabel("Produit de paiement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Sans les répartitions » : choisir une valeur dans la liste.
+    // « Apports déjà facturés compris » : choisir une valeur dans la liste.
+    // « Une ligne par apport » : choisir une valeur dans la liste.
+    // « Groupement ou cave » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").isVisible()) await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").check();
-    // Cmb_Type_Facture : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Deduction_Collecte").isVisible()) await ecran.getByTestId("Int_Deduction_Collecte").check();
-    if (await ecran.getByTestId("TITRE_APPORT").isVisible()) await ecran.getByTestId("TITRE_APPORT").fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).check();
+    // « Type de facturation » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).check();
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).fill("Essai");
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Présence de préfactures en erreur", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("Présence de préfactures en erreur", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Generation_Prefactures/controles_champs/R11 : PAS (bVisuOK)", async ({ page }) => {
+  test("Visualiser — règle FR-R19", { tag: ["@regle-FR-R19"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("Visualisation des préfactures non lancée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("Visualisation des préfactures non lancée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Cmb_Type_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Type_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Cmb_Site_Apport").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Site_Apport").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Voir").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Annuler la sélection — cas nominal", async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Annuler_Selection").click();
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("button", { name: "Annuler la sélection", exact: true }).click();
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Sélection sur Produits de paiement — cas nominal", { tag: ["@attend-L14"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Selection").click();
-    await expect(page.locator("[data-ecran=\"Table_PRODUITS_PAIEMENT\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Sélection sur apporteurs", exact: true }).click();
+    await expect(page.locator("[data-page=\"liste-des-produits-de-paiement\"]").first()).toBeVisible();
   });
 
   test("Sélection sur apports — cas nominal", { tag: ["@attend-L15"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Selection").click();
-    await expect(page.locator("[data-ecran=\"Table_APPORTS\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Sélection sur apporteurs", exact: true }).click();
+    await expect(page.locator("[data-page=\"liste-des-apports\"]").first()).toBeVisible();
   });
 
   test("Image_Apercu — cas nominal", async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Image_Apercu").click();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    await ecran.getByRole("button", { name: "Aperçu", exact: true }).click();
+    // Message d'erreur attendu.
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Image_Apercu — règle Etats/Controle_MDP_Utilisateur_RGPD/R1 : Variables.bRGP_ACTIF _ET_ Composant_RGPD.Renvoi_Protection_Active(sValEdition) ET PAS Composant_RGPD.Demande_Saisie_MDP_Utilisateur(SOCIETE.Raison_sociale, sMDP_ADMIN_Crypte)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Image_Apercu — règle COM-R201", { tag: ["@depend-appelant", "@regle-COM-R201"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Type_Collecte : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Combo_MC : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("Sai_Date_Generation").isVisible()) await ecran.getByTestId("Sai_Date_Generation").fill("2026-01-01");
-    if (await ecran.getByTestId("TITRE_COLLECTE").isVisible()) await ecran.getByTestId("TITRE_COLLECTE").fill("Essai");
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_repartitions : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_apports_Facturation : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Mode_Produit_Ligne : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Destination : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Sai_Date_Reglement").isVisible()) await ecran.getByTestId("Sai_Date_Reglement").fill("2026-01-01");
-    // Cmb_Type_Apport : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").isVisible()) await ecran.getByTestId("int_Impression_Ligne_produit_Selectionne").check();
-    // Cmb_Type_Facture : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Deduction_Collecte").isVisible()) await ecran.getByTestId("Int_Deduction_Collecte").check();
-    if (await ecran.getByTestId("TITRE_APPORT").isVisible()) await ecran.getByTestId("TITRE_APPORT").fill("Essai");
-    // Cmb_Site_Apport : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    await ecran.getByTestId("Image_Apercu").click();
-    await expect(page.getByText("Mot de passe RGPD incorrect", { exact: false }).first()).toBeVisible();
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Marcs et lies » : choisir une valeur dans la liste.
+    // « Produit de paiement : choix dans la liste » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Produit de paiement", { exact: true }).isVisible()) await ecran.getByLabel("Produit de paiement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date de génération", { exact: true }).isVisible()) await ecran.getByLabel("Date de génération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(0).fill("Essai");
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    // « Sans les répartitions » : choisir une valeur dans la liste.
+    // « Apports déjà facturés compris » : choisir une valeur dans la liste.
+    // « Une ligne par apport » : choisir une valeur dans la liste.
+    // « Groupement ou cave » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de règlement", { exact: true }).isVisible()) await ecran.getByLabel("Date de règlement", { exact: true }).fill("2026-01-01");
+    // « Type d'apport » : choisir une valeur dans la liste.
+    // « Apports de la sélection » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Imprimer une ligne par produit de la sélection Produit paiement", exact: true }).check();
+    // « Type de facturation » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Déduire la collecte", exact: true }).check();
+    if (await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Titre des préfactures", { exact: true }).nth(1).fill("Essai");
+    // « Site d'apport » : choisir une valeur dans la liste.
+    await ecran.getByRole("button", { name: "Aperçu", exact: true }).click();
+    await expect(page.getByText("Mot de passe RGPD incorrect", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Aperçu de toutes les préfactures — cas nominal", async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Apercu").click();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    await ecran.getByRole("button", { name: "Aperçu de toutes les préfactures", exact: true }).click();
+    // Message d'erreur attendu.
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  // Sans objet : BtnOK n'ouvre que Composant_Jauge.FEN_jauge, FEN_jauge_Libre, remplacé(s) ou abandonné(s) dans la nouvelle application.
   test.fixme("Valider — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("button", { name: "Valider la génération", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    // Ouvre Composant_Jauge.FEN_jauge à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Ouvre FEN_jauge_Libre à l'origine : remplacé par les dialogues communs, rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
-  test("Valider — règle Fen_Generation_Prefactures/RAD_VALIDE/R1 : Dialogue(\"Confirmez-vous la génération des préfactures ?\") = 2", async ({ page }) => {
+  test("Valider — règle FR-R20", { tag: ["@attend-L11", "@regle-FR-R20"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
-    await expect(page.getByText("Confirmez-vous la génération des préfactures ?", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Valider la génération", exact: true }).click();
+    await expect(page.getByText("Confirmez-vous la génération des préfactures ?", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
-    const ecran = page.locator("[data-ecran=\"Fen_Generation_Prefactures\"]");
+    const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPREFACTURES_ENTETES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 });

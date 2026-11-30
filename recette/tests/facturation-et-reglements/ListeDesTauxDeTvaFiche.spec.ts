@@ -1,90 +1,91 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fiche_TVA_TAUX (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Fiche taux de TVA » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L8 — Facturation et règlements] Fiche_TVA_TAUX (« Fiche taux de TVA »)", () => {
+test.describe("Facturation et règlements › Fiche taux de TVA", { tag: ["@page-liste-des-taux-de-tva-fiche"] }, () => {
   test("Premier — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-taux-de-tva");
-    await page.locator("[data-ecran=\"Table_TVA_TAUX\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_TVA_TAUX\"]");
+    await page.locator("[data-page=\"liste-des-taux-de-tva\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-taux-de-tva-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Premier").click();
+    await ecran.getByRole("button", { name: "Premier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Precedent — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-taux-de-tva");
-    await page.locator("[data-ecran=\"Table_TVA_TAUX\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_TVA_TAUX\"]");
+    await page.locator("[data-page=\"liste-des-taux-de-tva\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-taux-de-tva-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Precedent").click();
+    await ecran.getByRole("button", { name: "Précédent", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Imprimer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-taux-de-tva");
-    await page.locator("[data-ecran=\"Table_TVA_TAUX\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_TVA_TAUX\"]");
+    await page.locator("[data-page=\"liste-des-taux-de-tva\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-taux-de-tva-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Imprimer_Fiche").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Imprimer", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Suivant — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-taux-de-tva");
-    await page.locator("[data-ecran=\"Table_TVA_TAUX\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_TVA_TAUX\"]");
+    await page.locator("[data-page=\"liste-des-taux-de-tva\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-taux-de-tva-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Suivant").click();
+    await ecran.getByRole("button", { name: "Suivant", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Dernier — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-taux-de-tva");
-    await page.locator("[data-ecran=\"Table_TVA_TAUX\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_TVA_TAUX\"]");
+    await page.locator("[data-page=\"liste-des-taux-de-tva\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-taux-de-tva-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Dernier").click();
+    await ecran.getByRole("button", { name: "Dernier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Nouveau (Ins.) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-taux-de-tva");
-    await page.locator("[data-ecran=\"Table_TVA_TAUX\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_TVA_TAUX\"]");
+    await page.locator("[data-page=\"liste-des-taux-de-tva\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-taux-de-tva-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Creation_Suivante").click();
+    await ecran.getByRole("button", { name: "Nouveau (Ins.)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-taux-de-tva");
-    await page.locator("[data-ecran=\"Table_TVA_TAUX\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_TVA_TAUX\"]");
+    await page.locator("[data-page=\"liste-des-taux-de-tva\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-taux-de-tva-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Fermer_Plan2").click();
-    await expect(ecran.first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).nth(0).click();
+    await expect(ecran.first()).toBeHidden();
   });
 
   test("OK (F5) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-taux-de-tva");
-    await page.locator("[data-ecran=\"Table_TVA_TAUX\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_TVA_TAUX\"]");
+    await page.locator("[data-page=\"liste-des-taux-de-tva\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-taux-de-tva-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("OK").click();
+    await ecran.getByRole("button", { name: "OK (F5)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-taux-de-tva");
-    await page.locator("[data-ecran=\"Table_TVA_TAUX\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_TVA_TAUX\"]");
+    await page.locator("[data-page=\"liste-des-taux-de-tva\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-taux-de-tva-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Modifier").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 });

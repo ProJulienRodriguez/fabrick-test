@@ -1,226 +1,280 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
+// Écran construit sur sa maquette (docs/maquettes/table_virements.html) : mêmes blocs et classes, branché.
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { banquesGateway, type Banques } from '../../../entities/banques';
+import { sitesDistilleriesGateway, type SitesDistilleries } from '../../../entities/sites-distilleries';
 import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { virementsGateway, type Virements } from '../../../entities/virements';
+import {
+  Badge,
+  BarreOutils,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteTitre,
+  CelluleTitre,
+  Espace,
+  FilAriane,
+  Icone,
+  MenuDeroulant,
+  Montant,
+  Tableau,
+  Vide,
+  ZoneTableau,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, ouvrir } from '../../../shared/router';
+import { Message, MessagesEcran, formatDate, formatNombre } from '../../../shared/ui';
+import { MESSAGES_LISTE, messageErreur, useListe } from '../model/liste';
+import FiltreCampagne from './FiltreCampagne';
+import QuestionsListe from './QuestionsListe';
 
 /**
- * Écran d'origine Table_VIREMENTS (« Liste des virements »), lot L8 — Facturation et règlements.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Liste des virements (page `#/liste-des-virements`, lot L8), fenêtre d'origine Liste des virements sur le modèle
+ * Modele_Table_Mere (docs/origine/table_virements.md). Données : `GET /virements` ; banque (nom, BBAN) lue par
+ * `GET /banques`, site d'apport par `GET /sites_distilleries`. Sel_Campagne (l. 171-173) : campagne en cours
+ * (SOCIETE.CampagneEnCours) ou toutes. La fiche virement s'ouvre en dialogue au-dessus de la liste.
+ *
+ * À reprendre :
+ * - Imprimer (Ctrl+P) : le dialogue de sélection d'état partagé (Sélection) et l'état de la liste n'ont pas
+ *   d'opération au contrat du lot ; équivalent web : impression de la page par le navigateur.
+ * - Contrôles des paramètres d'affichage ([COM-R3], [COM-R4], [COM-R5], [COM-R7]) : procédures du socle, sans opération.
+ * - Raccourcis clavier : annoncés (`aria-keyshortcuts`), non branchés.
  */
-export default function ListeDesVirements() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+const PAGE = 'liste-des-virements';
+const FICHE = 'liste-des-virements-fiche';
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function nombreVirements(nombre: number): string {
+  return `${formatNombre(nombre)} ${nombre > 1 ? 'virements' : 'virement'}`;
+}
+
+interface PropsLigne {
+  virement: Virements;
+  banque: Banques | undefined;
+  site: string;
+  choisie: boolean;
+  onChoisir: (id: number, ajout: boolean) => void;
+  onToutChoisir: () => void;
+  onConsulter: (id: number) => void;
+}
+
+function LigneVirement({ virement: v, banque, site, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
+  const id = v.IDVIREMENTS ?? 0;
+
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      onToutChoisir();
+      return;
     }
-  }, []);
-
-  async function nouveauInser() {
-    // Règle d'origine : [Table_VIREMENTS/Ouvre_Fiche/R1] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R3] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R4] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-virements-fiche");
-  }
-
-  async function modifierCtrlM() {
-    // Règle d'origine : [Table_VIREMENTS/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_VIREMENTS/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-virements-fiche");
-  }
-
-  async function supprimerSuppr() {
-    // Règle d'origine : [Table_VIREMENTS/Supprimer/R1] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_VIREMENTS/Supprimer/R2] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
-  }
-
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
-  }
-
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function consulter() {
-    // Règle d'origine : [Table_VIREMENTS/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_VIREMENTS/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-virements-fiche");
-  }
-
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
-  }
-
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      onChoisir(id, event.ctrlKey || event.metaKey);
+    }
   }
 
   return (
-    <section className="screen" data-ecran={"Table_VIREMENTS"}>
-      <h1>{"Liste des virements"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Numéro"}</span>
-          <input data-testid={"IDVIREMENTS"} value={values["IDVIREMENTS"] ?? ''} onChange={(event) => change("IDVIREMENTS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date"}</span>
-          <input data-testid={"DATE_VIREMENT"} value={values["DATE_VIREMENT"] ?? ''} onChange={(event) => change("DATE_VIREMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDBANQUES"}</span>
-          <input data-testid={"IDBANQUES"} value={values["IDBANQUES"] ?? ''} onChange={(event) => change("IDBANQUES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Nom banque"}</span>
-          <input data-testid={"T4RIBNOMBANQ"} value={values["T4RIBNOMBANQ"] ?? ''} onChange={(event) => change("T4RIBNOMBANQ", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IBAN: BBAN"}</span>
-          <input data-testid={"T4IBANBBAN"} value={values["T4IBANBBAN"] ?? ''} onChange={(event) => change("T4IBANBBAN", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Campagne"}</span>
-          <input data-testid={"CAMPAGNE"} value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Libellé"}</span>
-          <input data-testid={"LIBELLE"} value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Site d'apport"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDSITES_DISTILLERIES"} value={values["IDSITES_DISTILLERIES"] ?? ''} onChange={(event) => change("IDSITES_DISTILLERIES", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Campagne"} value={values["Sel_Campagne"] ?? ''} onChange={(event) => change("Sel_Campagne", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <tr
+      className={choisie ? 'is-selected' : undefined}
+      aria-selected={choisie}
+      tabIndex={0}
+      onClick={(event) => onChoisir(id, event.ctrlKey || event.metaKey)}
+      onDoubleClick={() => onConsulter(id)}
+      onKeyDown={auClavier}
+    >
+      <td>
+        <CelluleTitre>
+          <Icone nom="transfer" />
+          <span>
+            <strong>{id}</strong>
+          </span>
+        </CelluleTitre>
+      </td>
+      <td>{formatDate(v.DATE_VIREMENT)}</td>
+      <td>{texte(v.LIBELLE)}</td>
+      <td>
+        <span>{texte(banque?.T4RIBNOMBANQ)}</span>
+        <br />
+        <small className="muted">
+          <span>{texte(banque?.T4IBANBBAN)}</span> · n° <span>{texte(v.IDBANQUES)}</span>
+        </small>
+      </td>
+      <td>{texte(v.CAMPAGNE)}</td>
+      <td>{site}</td>
+    </tr>
+  );
+}
+
+export default function ListeDesVirements() {
+  const virements = useGateway(virementsGateway);
+  const banquesPort = useGateway(banquesGateway);
+  const sitesPort = useGateway(sitesDistilleriesGateway);
+  const societePort = useGateway(societeGateway);
+  const [banques, setBanques] = useState<Banques[]>([]);
+  const [sites, setSites] = useState<SitesDistilleries[]>([]);
+  const [campagneEnCours, setCampagneEnCours] = useState<number | undefined>(undefined);
+  const [selCampagne, setSelCampagne] = useState<1 | 2>(1);
+  const [recherche, setRecherche] = useState('');
+  const liste = useListe<Virements>({
+    fiche: FICHE,
+    charger: async () => [...(await virements.list())].sort((a, b) => (b.IDVIREMENTS ?? 0) - (a.IDVIREMENTS ?? 0)),
+    idDe: (v) => v.IDVIREMENTS,
+    supprimerLigne: (id) => virements.remove(String(id)),
+    nombre: formatNombre,
+  });
+
+  useEffect(() => {
+    const signaler = (cause: unknown) => liste.afficher(messageErreur(cause), 'erreur');
+    banquesPort.list().then(setBanques).catch(signaler);
+    sitesPort.list().then(setSites).catch(signaler);
+    societePort
+      .list()
+      .then((lignes) => setCampagneEnCours(lignes[0]?.CampagneEnCours))
+      .catch(signaler);
+  }, []);
+
+  const banqueDe = (v: Virements) => banques.find((b) => b.IDBANQUES === v.IDBANQUES);
+  const siteDe = (v: Virements) => sites.find((s) => s.IDSITES_DISTILLERIES === v.IDSITES_DISTILLERIES)?.LIBELLE ?? '';
+  const cherche = recherche.trim().toLowerCase();
+  const affichees = liste.visibles.filter((v) => {
+    if (selCampagne === 1 && v.CAMPAGNE !== campagneEnCours) return false;
+    if (cherche === '') return true;
+    return [texte(v.IDVIREMENTS), texte(v.LIBELLE), texte(banqueDe(v)?.T4RIBNOMBANQ)].some((valeur) => valeur.toLowerCase().includes(cherche));
+  });
+  const ids = affichees.map((v) => v.IDVIREMENTS ?? 0);
+
+  const lien = (action: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    action();
+  };
+
+  return (
+    <div data-page={PAGE}>
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Liste des virements</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des virements</h1>
+          <p className="page-subtitle">Virements de règlement des factures et préfactures d'apport : banque émettrice, factures retenues, fichier XML et éditions.</p>
+        </div>
+      </div>
+      {liste.avis && <Message texte={liste.avis.texte} ton={liste.avis.ton} />}
+      <Carte aria-labelledby="t-liste">
+        <CarteEnTete>
+          <CarteTitre id="t-liste">Virements</CarteTitre>
+          <Badge>{nombreVirements(affichees.length)}</Badge>
+        </CarteEnTete>
+        <FiltreCampagne
+          nom="vi"
+          libelle="Rechercher et filtrer les virements"
+          libelleRecherche="Rechercher un virement par numéro, libellé ou banque"
+          indication="Numéro, libellé ou banque"
+          campagne={selCampagne}
+          onCampagne={setSelCampagne}
+          onRechercher={setRecherche}
+        />
+        <BarreOutils>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Insert" onClick={lien(liste.nouveau)}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Control+M" onClick={lien(liste.modifier)}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href={`#/${PAGE}`} onClick={lien(liste.consulter)}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={liste.toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          <MenuDeroulant libelle="Plus d'actions" open>
+            <a className="btn" href={`#/${PAGE}`} aria-keyshortcuts="Control+P" onClick={lien(() => window.print())}>
+              <Icone nom="print" />
+              Imprimer (Ctrl+P)
+            </a>
+            <Bouton aria-keyshortcuts="Control+G" onClick={liste.garder}>
+              <Icone nom="filter" />
+              Garder (Ctrl+G)
+            </Bouton>
+          </MenuDeroulant>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={liste.supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>{selCampagne === 1 ? `Virements de la campagne ${texte(campagneEnCours)}` : 'Virements de toutes les campagnes'}</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col" aria-sort="descending">
+                  Numéro
+                </th>
+                <th scope="col">Date</th>
+                <th scope="col">Libellé</th>
+                <th scope="col">
+                  <span>Nom banque</span>
+                  <br />
+                  <small>
+                    <span>IBAN : BBAN</span> · <span>banque n°</span>
+                  </small>
+                </th>
+                <th scope="col">Campagne</th>
+                <th scope="col">Site d'apport</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
+              {affichees.map((virement) => (
+                <LigneVirement
+                  key={virement.IDVIREMENTS}
+                  virement={virement}
+                  banque={banqueDe(virement)}
+                  site={siteDe(virement)}
+                  choisie={liste.choisies.has(virement.IDVIREMENTS ?? 0)}
+                  onChoisir={liste.choisir}
+                  onToutChoisir={() => liste.toutChoisir(ids)}
+                  onConsulter={liste.consulterLigne}
+                />
               ))}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Nouveau"} onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" data-testid={"Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" data-testid={"Supprimer"} onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" data-testid={"Imprimer"} onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" data-testid={"BtnGarder"} onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Consulte"} onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" data-testid={"BtnToutVoir"} onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+        {affichees.length === 0 && <Vide>Aucun virement à afficher.</Vide>}
+      </Carte>
+      <MessagesEcran titre="Messages de la liste et de la fiche" messages={MESSAGES_LISTE} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>
+          <strong>{nombreVirements(affichees.length)}</strong>
+        </Montant>
+        <Espace />
+        {/* Sélectionner (BtnOK) n'est visible qu'en ouverture modale (bOuvertureModale) : jamais pour une page (DEC-30). */}
+        <Bouton variante="principal" hidden onClick={liste.selectionner}>
+          <Icone nom="check" />
+          Sélectionner
+        </Bouton>
+        <Bouton onClick={liste.fermerListe}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      <QuestionsListe
+        longue={liste.longue}
+        onFermerLongue={liste.fermerLongue}
+        aSupprimer={liste.aSupprimer}
+        onSupprimer={() => void liste.confirmerSuppression()}
+        onNePasSupprimer={liste.annulerSuppression}
+      />
+    </div>
   );
 }

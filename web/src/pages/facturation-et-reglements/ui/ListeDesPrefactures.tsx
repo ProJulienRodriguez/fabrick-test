@@ -1,738 +1,679 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
+// Écran construit sur sa maquette (docs/maquettes/table_prefactures_entetes.html) : mêmes blocs et classes, branché.
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { contratGateway, type Contrat } from '../../../entities/contrat';
+import { facturesEntetesGateway, type FacturesEntetes } from '../../../entities/factures-entetes';
+import { modeReglementGateway, type ModeReglement } from '../../../entities/mode-reglement';
+import { prefacturesEntetesGateway, type PrefacturesEntetes } from '../../../entities/prefactures-entetes';
+import { prefacturesTvaDetailGateway, type PrefacturesTvaDetail } from '../../../entities/prefactures-tva-detail';
+import { sitesDistilleriesGateway, type SitesDistilleries } from '../../../entities/sites-distilleries';
 import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import {
+  Badge,
+  BarreOutils,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  CelluleTitre,
+  Espace,
+  Etiquette,
+  FilAriane,
+  Grille,
+  Icone,
+  Liste,
+  MenuDeroulant,
+  Montant,
+  Pile,
+  Point,
+  Repli,
+  Saisie,
+  Tableau,
+  Vide,
+  ZoneTableau,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, navigate, ouvrir } from '../../../shared/router';
+import { Dialogue, Message, MessagesEcran, Pagination, formatDate, formatMontant, formatNombre, type MessageDocumente } from '../../../shared/ui';
+import { ENREGISTRE, LIGNES_PAR_PAGE, MESSAGES_LISTE, messageErreur, useListe } from '../model/liste';
+import { libelleTypePrefacture } from '../model/virement';
+import QuestionsListe from './QuestionsListe';
 
 /**
- * Écran d'origine Table_PREFACTURES_ENTETES (« Liste des préfactures »), lot L8 — Facturation et règlements.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Liste des préfactures (page `#/liste-des-prefactures`, lot L8), fenêtre d'origine Liste des préfactures sur le
+ * modèle Modele_Table_Mere (docs/origine/table_prefactures_entetes.md). Données : `GET /prefactures_entetes`, avec la
+ * facture (`GET /factures_entetes`), le site, le mode de règlement, le contrat et l'éclaté TVA de chaque préfacture.
+ * Sel_Type (l. 205-208) : 1 préfactures non facturées, 2 factures ; Sel_Campagne (l. 226-228) : 1 campagne en cours.
+ *
+ * « Édition des factures » (Lance_Edition("CO-FA-02"), l. 1293) : passage en factures des préfactures choisies (toutes
+ * celles de la campagne en cours sans choix), `POST /factures_entetes/generer-lot` (CONTRAT-LOT.md) : question
+ * d'origine [COM-R202] sur 409, anomalies [COM-R203] à [COM-R205] et sélection vide [COM-R206] affichées telles quelles.
+ *
+ * À reprendre :
+ * - Imprimer (Ctrl+P), « Édition des préfactures » (CO-FA-01) et « Réédition des factures » (CO-FA-03) : édition du
+ *   document (Lance_Edition, dialogue Sélection, envoi par courriel), sans service d'édition au contrat (DEC-16) ;
+ *   l'édition qui suit le passage en factures non plus.
+ * - Suppression d'une préfacture : demande de mot de passe [COM-R6] (Controle_Avant_Modifications), sans opération au
+ *   contrat ; le refus éventuel de l'API est affiché tel quel.
+ * - Colonnes « Exportée en compta » : déduites de la facture (identifiant d'export renseigné), à confirmer.
  */
-export default function ListeDesPrefactures() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+const PAGE = 'liste-des-prefactures';
+const FICHE = 'liste-des-prefactures-fiche';
+const NOMBRE_TAUX = 10;
+
+/** Messages des éditions (CONTRAT-LOT.md « generer-lot », docs/specs/table_prefactures_entetes.md). */
+const MESSAGES_EDITIONS: MessageDocumente[] = [
+  {
+    nature: 'Question',
+    texte: 'Confirmez-vous le passage de [nombre] préfactures en factures ? Total H.T= [montant] € Total T.V.A= [montant] € Total T.T.C= [montant] €',
+    contexte: 'Édition des factures · passage en factures des préfactures choisies',
+  },
+  { nature: 'Contrôle', texte: 'Préfacture N ° [numéro] [message du feu rouge]', contexte: 'Édition des factures · une préfacture a une erreur bloquante' },
+  { nature: 'Contrôle', texte: 'Préfacture N ° [numéro] déjà facturée', contexte: 'Édition des factures · préfacture déjà passée en facture' },
+  { nature: 'Erreur', texte: "Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé.", contexte: 'Édition des factures · au moins une préfacture rejetée' },
+  { nature: 'Contrôle', texte: 'Aucune Préfacture ne correspond à la sélection', contexte: 'Édition des factures · sélection vide' },
+];
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function nombrePrefactures(nombre: number): string {
+  return `${formatNombre(nombre)} ${nombre > 1 ? 'préfactures' : 'préfacture'}`;
+}
+
+/** Une préfacture avec ses valeurs lues ailleurs (Req_Table_PREFACTURES_ENTETES). */
+interface LignePrefacture {
+  id: number;
+  p: PrefacturesEntetes;
+  facture: FacturesEntetes | undefined;
+  site: string;
+  mode: string;
+  numc: string;
+}
+
+interface Referentiels {
+  factures: FacturesEntetes[];
+  sites: SitesDistilleries[];
+  modes: ModeReglement[];
+  contrats: Contrat[];
+}
+
+function construire(p: PrefacturesEntetes, r: Referentiels): LignePrefacture {
+  return {
+    id: p.IDPREFACTURES_ENTETES ?? 0,
+    p,
+    facture: r.factures.find((f) => f.IDPREFACTURES_ENTETES === p.IDPREFACTURES_ENTETES),
+    site: texte(r.sites.find((s) => s.IDSITES_DISTILLERIES === p.IDSITES_DISTILLERIES)?.LIBELLE),
+    mode: texte(r.modes.find((m) => m.IDMODE_REGLEMENT === p.IDMODE_REGLEMENT)?.LIBELLE),
+    numc: texte(r.contrats.find((c) => c.IDCONTRAT === p.IDCONTRAT)?.NUMC),
+  };
+}
+
+function correspond(ligne: LignePrefacture, cherche: string): boolean {
+  if (cherche === '') return true;
+  return [ligne.p.NUM_PREFACTURE, ligne.facture?.NUM_FACTURE, ligne.p.CODE_APPORTEUR, ligne.p.RAISON_SOCIALE].some((valeur) => texte(valeur).toLowerCase().includes(cherche));
+}
+
+interface PropsLigne {
+  ligne: LignePrefacture;
+  choisie: boolean;
+  onChoisir: (id: number, ajout: boolean) => void;
+  onToutChoisir: () => void;
+  onConsulter: (id: number) => void;
+  onDetail: (id: number) => void;
+}
+
+function LignePrefactureListe({ ligne, choisie, onChoisir, onToutChoisir, onConsulter, onDetail }: Readonly<PropsLigne>) {
+  const { p, facture, id } = ligne;
+
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      onToutChoisir();
+      return;
     }
-  }, []);
-
-  async function editionDeLaListe() {
-    // À reprendre : appel Imprimer
-    setMessage("« bouton « Imprimer (Ctrl+P) » › Edition de la liste » : à réaliser.");
-  }
-
-  async function editionDesPrefactures() {
-    // Règle d'origine : [Etats/Lance_Edition/R1] si PAS (sReference = "EN_OP_001") ET PAS (sReference = "EN_OP_002") ET PAS (sReference = "EN_OP_003") ET PAS (sReference = "PD_OP_001") ET PAS (sReference = "PD_OP_002") ET PAS (sReference = "PD_OP_003") ET PAS (sReference = "PD_OP_004") ET PAS (sReference = "PD_OP_005") ET PAS (sReference = "SO_OP_001") ET PAS (sReference = "SO_OP_002") ET PAS (sReference = "SO_OP_003") ET PAS (sReference = "AP-TR-001") ET bApercu ET maSelection_etat:sSelectionSQLTotale <> "" ET maSelection_etat:bEtatFichier ET HFiltre(maSelection_etat:sTable, maSelection_etat:sSelectionSQLTotale) = "" → le message « [HErreur] » est affiché
-    // Règle d'origine : [Etats/Controle_edition_valide/R1] si (sReference = "AP_LC_005" OU sReference = "FA_IF_001" OU sReference = "FA_IF_002") ET Apports_Procedures.Apports_GP_Caves_nonRepartis(maGestionFeux) > 0 → `Controle_edition_valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression/R1] si PAS (bOk) → le message « Référence : [sReference] inconnue ! » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Parts_Sociales/R1] si PAS (sReference = "PA-EC-01" OU sReference = "PA-EC-02" OU sReference = "PA-EC-03") ET PAS (sReference = "PA-EC-04") ET PAS (sReference = "PA-AG-01") ET PAS (sReference = "PA-AG-02") ET PAS (sReference = "PA_EC_05") → `Remplir_Selection_Impression_Parts_Sociales` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Apporteurs/R1] si PAS (sReference = "AP_LC_001" OU sReference = "AP_LC_002" OU sReference = "AP_LC_003" OU sReference = "AP_LC_004" OU sReference = "AP_LC_005") ET PAS (sReference = "AP_FA_001") ET PAS (sReference = "AP_CO_001" OU sReference = "AP_CO_002" OU sReference = "AP_CO_004") ET PAS (sReference = "AP_CO_003") → `Remplir_Selection_Impression_Apporteurs` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Apports/R1] si PAS (sReference = "AM_EC_001") ET PAS (sReference = "AM_EC_002") ET PAS (sReference = "AM_EC_003") ET PAS (sReference = "AM_JL_001" OU sReference = "AM_JL_002" OU sReference = "AM_JL_003" OU sReference = "AM_JL_004") ET PAS (sReference = "AM_JL_005") ET PAS (sReference = "AM_RP_001") ET PAS (sReference = "AM_CO_001") → `Remplir_Selection_Impression_Apports` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Compta/R1] si PAS (sReference = "CO-FA-01" OU sReference = "CO-FA-02" OU sReference = "CO-FA-03") ET PAS (sReference = "CO-FA-04") ET PAS (sReference = "CO-FA-05") → `Remplir_Selection_Impression_Compta` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Virements/R1] si PAS (sReference = "VI_EC_01" OU sReference = "VI_EC_01_DIRECT") ET PAS (sReference = "VI_EC_04" OU sReference = "VI_EC_04_DIRECT") ET PAS (sReference = "VI_EC_02" OU sReference = "VI_EC_02_DIRECT") ET PAS (sReference = "VI_EC_03" OU sReference = "VI_EC_03_DIRECT") ET PAS (sReference = "VI_EC_05" OU sReference = "VI_EC_05_DIRECT") → `Remplir_Selection_Impression_Virements` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_FranceAgrimer/R1] si PAS (sReference = "FA_IF_001") ET PAS (sReference = "FA_IF_002") ET PAS (sReference = "FA_PV_001") ET PAS (sReference = "FA_PV_002") ET PAS (sReference = "FA_PV_003") ET PAS (sReference = "FA_AU_001") ET PAS (sReference = "FA_AU_002") ET PAS (sReference = "FA_AU_003") ET PAS (sReference = "FA_LC_001") → `Remplir_Selection_Impression_FranceAgrimer` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Produits/R1] si PAS (sReference = "PD_RG_001" OU sReference = "PD_RG_002") → `Remplir_Selection_Impression_Produits` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Controle_MDP_Utilisateur_RGPD/R1] si Variables.bRGP_ACTIF _ET_ Composant_RGPD.Renvoi_Protection_Active(sValEdition) ET PAS Composant_RGPD.Demande_Saisie_MDP_Utilisateur(SOCIETE.Raison_sociale, sMDP_ADMIN_Crypte) → le message « Mot de passe RGPD incorrect » est affiché
-    // Règle d'origine : [clSelection/Selectionner/R1] si PAS (Ouvre(FEN_selection, objet, bConstruitListe, bCompteNombre, bFocusPremierChamp)) → `maSelection_etat:Selectionner` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R1] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET Dialogue("Confirmez-vous le passage de %1 préfactures en factures ? Total H.T= %2 € Total T.V.A= %3 € Total T.T.C= %4 €", nTotal, NumériqueVersChaîne(mTotal_HT, ",2fS"), NumériqueVersChaîne(mTotal_TVA, ",2fS"), NumériqueVersChaîne(mTotal_TTC, ",2fS")) = 2 → le message « Confirmez-vous le passage de [nTotal] préfactures en factures ? Total H.T= [NumériqueVersChaîne(mTotal_HT, ",2fS")] € Total T.V.A= [NumériqueVersChaîne(mTotal_TVA, ",2fS")] € Total T.T.C= [NumériqueVersChaîne(mTotal_TTC, ",2fS")] € » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R2] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:nNiveau = 2 → le message « Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] [tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:sMessage] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R3] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:Est_Facture() → le message « Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] déjà facturée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R4] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS (MonRejet:Get_Nombre_Rejets() = 0) → le message « Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé. » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R5] si sReference = "CO-FA-02" ET PAS (HNbEnr(Req_PREFACTURES_ENTETES) > 0) → le message « Aucune Préfacture ne correspond à la sélection » est affiché
-    // Règle d'origine : [clREJETSIMPORTS/RejetFin/R1] si TableauOccurrence(:ttabelements) > 0 → `MonRejet:RejetFin` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clSelection/Get_ValeurChoixMultiple/R1] si PAS (TableauCherche(:tChoixMultiple, tcLinéaire, "sNom", sNom) > 0) → `maSelection_etat:Get_ValeurChoixMultiple` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R1] si taille(sFamille) = 0 OU taille(sFamille) > 50 → le message « Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R3] si Taille(sValeur) > 255 → le message « Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R4] si bRetour ET PAS Est_Parametre_Valide(sFamille, sClef) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R5] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "B" ET sValeur <> "0" ET sValeur <> "1" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R6] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET PAS EstNumérique(sValeur) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R7] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R8] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R9] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R10] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET PAS DateValide(sValeur) ET sValeur <> "" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R11] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R12] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)] » est affiché
-    // Règle d'origine : [Utilitaires/Verifications_Adresse_Email/R2] si PAS (fic_VerifAdresses_Email:Get_Valeur_Rubrique(sChampEmailLocal) ~~ "") _ET_ EmailVérifieAdresse(sValeurAVerifier) <> emailAdresseValide ET nTypeSortie = 2 → le message « [sLibelle] E-Mail : [sValeurAVerifier] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R1] si SelectionRecue:Est_Envoie_Email() ET fRépertoireExiste(sRepertoire) ET PAS fRepSupprime(sRepertoire, frRécursif) → le message « Le répertoire : [sRepertoire] est en cours d'utilisation. génération annulée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R2] si SelectionRecue:Est_Envoie_Email() ET sRepertoire <> "" ET PAS fRepCrée(sRepertoire) → le message « [sModule] Création du répertoire : [sRepertoire] échouée ! [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R3] si Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "GenPDFAussiPourSansMail") ET fRépertoireExiste(sRepertoire + "_SM") ET PAS fRepSupprime(sRepertoire + "_SM", frRécursif) → le message « Le répertoire : [sRepertoire]_SM est en cours d'utilisation. génération annulée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R4] si Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "GenPDFAussiPourSansMail") ET sRepertoire <> "" ET PAS fRepCrée(sRepertoire + "_SM") → le message « [sModule] Création du répertoire : [sRepertoire]_SM échouée ! [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Traite_EditionIndividuellePDF/R1] si nTotalListe > 0 ET sTableMail DANS APPORTEURS..Nom ET SelectionRecue:Est_Envoie_Email() ET PAS (fOuvre(ComplèteRep(sRepertoireLocal) + "Detail_Mailing.txt", foLectureEcriture + foCréation) <> -1) → le message « [sModule] Création du fichier détail de mailing échoué [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Traite_EditionIndividuellePDF/R2] si nTotalListe > 0 ET SelectionRecue:bEtatFichier ET HFiltre(SelectionRecue:sTable, sFiltreIndividuel) = "" → le message « [HErreur] » est affiché
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : modification EMAILING_ENTETE (ligne ou valeurs à déterminer)
-    // À reprendre : modification SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : création SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue avertissement
-    // À reprendre : dialogue erreur
-    // À reprendre : dialogue Avertissement
-    // À reprendre : appel Lance_Edition_des_Prefactures
-    navigate("detail-des-messages");
-  }
-
-  async function editionDesFactures() {
-    // Règle d'origine : [Etats/Lance_Edition/R1] si PAS (sReference = "EN_OP_001") ET PAS (sReference = "EN_OP_002") ET PAS (sReference = "EN_OP_003") ET PAS (sReference = "PD_OP_001") ET PAS (sReference = "PD_OP_002") ET PAS (sReference = "PD_OP_003") ET PAS (sReference = "PD_OP_004") ET PAS (sReference = "PD_OP_005") ET PAS (sReference = "SO_OP_001") ET PAS (sReference = "SO_OP_002") ET PAS (sReference = "SO_OP_003") ET PAS (sReference = "AP-TR-001") ET bApercu ET maSelection_etat:sSelectionSQLTotale <> "" ET maSelection_etat:bEtatFichier ET HFiltre(maSelection_etat:sTable, maSelection_etat:sSelectionSQLTotale) = "" → le message « [HErreur] » est affiché
-    // Règle d'origine : [Etats/Controle_edition_valide/R1] si (sReference = "AP_LC_005" OU sReference = "FA_IF_001" OU sReference = "FA_IF_002") ET Apports_Procedures.Apports_GP_Caves_nonRepartis(maGestionFeux) > 0 → `Controle_edition_valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression/R1] si PAS (bOk) → le message « Référence : [sReference] inconnue ! » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Parts_Sociales/R1] si PAS (sReference = "PA-EC-01" OU sReference = "PA-EC-02" OU sReference = "PA-EC-03") ET PAS (sReference = "PA-EC-04") ET PAS (sReference = "PA-AG-01") ET PAS (sReference = "PA-AG-02") ET PAS (sReference = "PA_EC_05") → `Remplir_Selection_Impression_Parts_Sociales` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Apporteurs/R1] si PAS (sReference = "AP_LC_001" OU sReference = "AP_LC_002" OU sReference = "AP_LC_003" OU sReference = "AP_LC_004" OU sReference = "AP_LC_005") ET PAS (sReference = "AP_FA_001") ET PAS (sReference = "AP_CO_001" OU sReference = "AP_CO_002" OU sReference = "AP_CO_004") ET PAS (sReference = "AP_CO_003") → `Remplir_Selection_Impression_Apporteurs` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Apports/R1] si PAS (sReference = "AM_EC_001") ET PAS (sReference = "AM_EC_002") ET PAS (sReference = "AM_EC_003") ET PAS (sReference = "AM_JL_001" OU sReference = "AM_JL_002" OU sReference = "AM_JL_003" OU sReference = "AM_JL_004") ET PAS (sReference = "AM_JL_005") ET PAS (sReference = "AM_RP_001") ET PAS (sReference = "AM_CO_001") → `Remplir_Selection_Impression_Apports` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clSelection/Ajouter_ChoixMultiple/R1] si TableauCherche(:tChoixMultiple, tcLinéaire, "sNom", sNom) > 0 → `maSelectionRecue:Ajouter_ChoixMultiple` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Compta/R1] si PAS (sReference = "CO-FA-01" OU sReference = "CO-FA-02" OU sReference = "CO-FA-03") ET PAS (sReference = "CO-FA-04") ET PAS (sReference = "CO-FA-05") → `Remplir_Selection_Impression_Compta` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Virements/R1] si PAS (sReference = "VI_EC_01" OU sReference = "VI_EC_01_DIRECT") ET PAS (sReference = "VI_EC_04" OU sReference = "VI_EC_04_DIRECT") ET PAS (sReference = "VI_EC_02" OU sReference = "VI_EC_02_DIRECT") ET PAS (sReference = "VI_EC_03" OU sReference = "VI_EC_03_DIRECT") ET PAS (sReference = "VI_EC_05" OU sReference = "VI_EC_05_DIRECT") → `Remplir_Selection_Impression_Virements` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_FranceAgrimer/R1] si PAS (sReference = "FA_IF_001") ET PAS (sReference = "FA_IF_002") ET PAS (sReference = "FA_PV_001") ET PAS (sReference = "FA_PV_002") ET PAS (sReference = "FA_PV_003") ET PAS (sReference = "FA_AU_001") ET PAS (sReference = "FA_AU_002") ET PAS (sReference = "FA_AU_003") ET PAS (sReference = "FA_LC_001") → `Remplir_Selection_Impression_FranceAgrimer` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Produits/R1] si PAS (sReference = "PD_RG_001" OU sReference = "PD_RG_002") → `Remplir_Selection_Impression_Produits` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Controle_MDP_Utilisateur_RGPD/R1] si Variables.bRGP_ACTIF _ET_ Composant_RGPD.Renvoi_Protection_Active(sValEdition) ET PAS Composant_RGPD.Demande_Saisie_MDP_Utilisateur(SOCIETE.Raison_sociale, sMDP_ADMIN_Crypte) → le message « Mot de passe RGPD incorrect » est affiché
-    // Règle d'origine : [clSelection/Selectionner/R1] si PAS (Ouvre(FEN_selection, objet, bConstruitListe, bCompteNombre, bFocusPremierChamp)) → `maSelection_etat:Selectionner` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R1] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET Dialogue("Confirmez-vous le passage de %1 préfactures en factures ? Total H.T= %2 € Total T.V.A= %3 € Total T.T.C= %4 €", nTotal, NumériqueVersChaîne(mTotal_HT, ",2fS"), NumériqueVersChaîne(mTotal_TVA, ",2fS"), NumériqueVersChaîne(mTotal_TTC, ",2fS")) = 2 → le message « Confirmez-vous le passage de [nTotal] préfactures en factures ? Total H.T= [NumériqueVersChaîne(mTotal_HT, ",2fS")] € Total T.V.A= [NumériqueVersChaîne(mTotal_TVA, ",2fS")] € Total T.T.C= [NumériqueVersChaîne(mTotal_TTC, ",2fS")] € » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R2] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:nNiveau = 2 → le message « Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] [tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:sMessage] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R3] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:Est_Facture() → le message « Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] déjà facturée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R4] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS (MonRejet:Get_Nombre_Rejets() = 0) → le message « Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé. » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R5] si sReference = "CO-FA-02" ET PAS (HNbEnr(Req_PREFACTURES_ENTETES) > 0) → le message « Aucune Préfacture ne correspond à la sélection » est affiché
-    // Règle d'origine : [clREJETSIMPORTS/RejetFin/R1] si TableauOccurrence(:ttabelements) > 0 → `MonRejet:RejetFin` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clSelection/Get_ValeurChoixMultiple/R1] si PAS (TableauCherche(:tChoixMultiple, tcLinéaire, "sNom", sNom) > 0) → `maSelection_etat:Get_ValeurChoixMultiple` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R1] si taille(sFamille) = 0 OU taille(sFamille) > 50 → le message « Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R3] si Taille(sValeur) > 255 → le message « Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R4] si bRetour ET PAS Est_Parametre_Valide(sFamille, sClef) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R5] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "B" ET sValeur <> "0" ET sValeur <> "1" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R6] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET PAS EstNumérique(sValeur) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R7] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R8] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R9] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R10] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET PAS DateValide(sValeur) ET sValeur <> "" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R11] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R12] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)] » est affiché
-    // Règle d'origine : [Utilitaires/Verifications_Adresse_Email/R2] si PAS (fic_VerifAdresses_Email:Get_Valeur_Rubrique(sChampEmailLocal) ~~ "") _ET_ EmailVérifieAdresse(sValeurAVerifier) <> emailAdresseValide ET nTypeSortie = 2 → le message « [sLibelle] E-Mail : [sValeurAVerifier] » est affiché
-    // Règle d'origine : [Gestion_FeuxTricolores/Controle_Feux/R1] si :Donne_CouleurAAfficher() = 1 ET PAS bSilencieuxSurOrange ET PAS (OuiNon("Il y a des avertissements." + RC + "Valider ?") = Oui) → le message « Il y a des avertissements. Valider ? » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R1] si SelectionRecue:Est_Envoie_Email() ET fRépertoireExiste(sRepertoire) ET PAS fRepSupprime(sRepertoire, frRécursif) → le message « Le répertoire : [sRepertoire] est en cours d'utilisation. génération annulée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R2] si SelectionRecue:Est_Envoie_Email() ET sRepertoire <> "" ET PAS fRepCrée(sRepertoire) → le message « [sModule] Création du répertoire : [sRepertoire] échouée ! [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R3] si Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "GenPDFAussiPourSansMail") ET fRépertoireExiste(sRepertoire + "_SM") ET PAS fRepSupprime(sRepertoire + "_SM", frRécursif) → le message « Le répertoire : [sRepertoire]_SM est en cours d'utilisation. génération annulée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R4] si Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "GenPDFAussiPourSansMail") ET sRepertoire <> "" ET PAS fRepCrée(sRepertoire + "_SM") → le message « [sModule] Création du répertoire : [sRepertoire]_SM échouée ! [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Traite_EditionIndividuellePDF/R1] si nTotalListe > 0 ET sTableMail DANS APPORTEURS..Nom ET SelectionRecue:Est_Envoie_Email() ET PAS (fOuvre(ComplèteRep(sRepertoireLocal) + "Detail_Mailing.txt", foLectureEcriture + foCréation) <> -1) → le message « [sModule] Création du fichier détail de mailing échoué [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Traite_EditionIndividuellePDF/R2] si nTotalListe > 0 ET SelectionRecue:bEtatFichier ET HFiltre(SelectionRecue:sTable, sFiltreIndividuel) = "" → le message « [HErreur] » est affiché
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : modification EMAILING_ENTETE (ligne ou valeurs à déterminer)
-    // À reprendre : modification SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : création SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : création EMAILING_ENTETE (ligne ou valeurs à déterminer)
-    // À reprendre : création EMAILING_DETAIL (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue avertissement
-    // À reprendre : dialogue erreur
-    // À reprendre : dialogue OuiNon
-    // À reprendre : dialogue Avertissement
-    // À reprendre : appel Lance_Edition
-    // À reprendre : appel RAD_AFFICHE
-    navigate("detail-des-messages");
-  }
-
-  async function reeditionDesFactures() {
-    // Règle d'origine : [Etats/Lance_Edition/R1] si PAS (sReference = "EN_OP_001") ET PAS (sReference = "EN_OP_002") ET PAS (sReference = "EN_OP_003") ET PAS (sReference = "PD_OP_001") ET PAS (sReference = "PD_OP_002") ET PAS (sReference = "PD_OP_003") ET PAS (sReference = "PD_OP_004") ET PAS (sReference = "PD_OP_005") ET PAS (sReference = "SO_OP_001") ET PAS (sReference = "SO_OP_002") ET PAS (sReference = "SO_OP_003") ET PAS (sReference = "AP-TR-001") ET bApercu ET maSelection_etat:sSelectionSQLTotale <> "" ET maSelection_etat:bEtatFichier ET HFiltre(maSelection_etat:sTable, maSelection_etat:sSelectionSQLTotale) = "" → le message « [HErreur] » est affiché
-    // Règle d'origine : [Etats/Controle_edition_valide/R1] si (sReference = "AP_LC_005" OU sReference = "FA_IF_001" OU sReference = "FA_IF_002") ET Apports_Procedures.Apports_GP_Caves_nonRepartis(maGestionFeux) > 0 → `Controle_edition_valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression/R1] si PAS (bOk) → le message « Référence : [sReference] inconnue ! » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Parts_Sociales/R1] si PAS (sReference = "PA-EC-01" OU sReference = "PA-EC-02" OU sReference = "PA-EC-03") ET PAS (sReference = "PA-EC-04") ET PAS (sReference = "PA-AG-01") ET PAS (sReference = "PA-AG-02") ET PAS (sReference = "PA_EC_05") → `Remplir_Selection_Impression_Parts_Sociales` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Apporteurs/R1] si PAS (sReference = "AP_LC_001" OU sReference = "AP_LC_002" OU sReference = "AP_LC_003" OU sReference = "AP_LC_004" OU sReference = "AP_LC_005") ET PAS (sReference = "AP_FA_001") ET PAS (sReference = "AP_CO_001" OU sReference = "AP_CO_002" OU sReference = "AP_CO_004") ET PAS (sReference = "AP_CO_003") → `Remplir_Selection_Impression_Apporteurs` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Apports/R1] si PAS (sReference = "AM_EC_001") ET PAS (sReference = "AM_EC_002") ET PAS (sReference = "AM_EC_003") ET PAS (sReference = "AM_JL_001" OU sReference = "AM_JL_002" OU sReference = "AM_JL_003" OU sReference = "AM_JL_004") ET PAS (sReference = "AM_JL_005") ET PAS (sReference = "AM_RP_001") ET PAS (sReference = "AM_CO_001") → `Remplir_Selection_Impression_Apports` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Compta/R1] si PAS (sReference = "CO-FA-01" OU sReference = "CO-FA-02" OU sReference = "CO-FA-03") ET PAS (sReference = "CO-FA-04") ET PAS (sReference = "CO-FA-05") → `Remplir_Selection_Impression_Compta` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Virements/R1] si PAS (sReference = "VI_EC_01" OU sReference = "VI_EC_01_DIRECT") ET PAS (sReference = "VI_EC_04" OU sReference = "VI_EC_04_DIRECT") ET PAS (sReference = "VI_EC_02" OU sReference = "VI_EC_02_DIRECT") ET PAS (sReference = "VI_EC_03" OU sReference = "VI_EC_03_DIRECT") ET PAS (sReference = "VI_EC_05" OU sReference = "VI_EC_05_DIRECT") → `Remplir_Selection_Impression_Virements` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_FranceAgrimer/R1] si PAS (sReference = "FA_IF_001") ET PAS (sReference = "FA_IF_002") ET PAS (sReference = "FA_PV_001") ET PAS (sReference = "FA_PV_002") ET PAS (sReference = "FA_PV_003") ET PAS (sReference = "FA_AU_001") ET PAS (sReference = "FA_AU_002") ET PAS (sReference = "FA_AU_003") ET PAS (sReference = "FA_LC_001") → `Remplir_Selection_Impression_FranceAgrimer` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Produits/R1] si PAS (sReference = "PD_RG_001" OU sReference = "PD_RG_002") → `Remplir_Selection_Impression_Produits` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Controle_MDP_Utilisateur_RGPD/R1] si Variables.bRGP_ACTIF _ET_ Composant_RGPD.Renvoi_Protection_Active(sValEdition) ET PAS Composant_RGPD.Demande_Saisie_MDP_Utilisateur(SOCIETE.Raison_sociale, sMDP_ADMIN_Crypte) → le message « Mot de passe RGPD incorrect » est affiché
-    // Règle d'origine : [clSelection/Selectionner/R1] si PAS (Ouvre(FEN_selection, objet, bConstruitListe, bCompteNombre, bFocusPremierChamp)) → `maSelection_etat:Selectionner` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R1] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET Dialogue("Confirmez-vous le passage de %1 préfactures en factures ? Total H.T= %2 € Total T.V.A= %3 € Total T.T.C= %4 €", nTotal, NumériqueVersChaîne(mTotal_HT, ",2fS"), NumériqueVersChaîne(mTotal_TVA, ",2fS"), NumériqueVersChaîne(mTotal_TTC, ",2fS")) = 2 → le message « Confirmez-vous le passage de [nTotal] préfactures en factures ? Total H.T= [NumériqueVersChaîne(mTotal_HT, ",2fS")] € Total T.V.A= [NumériqueVersChaîne(mTotal_TVA, ",2fS")] € Total T.T.C= [NumériqueVersChaîne(mTotal_TTC, ",2fS")] € » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R2] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:nNiveau = 2 → le message « Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] [tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:sMessage] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R3] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:Est_Facture() → le message « Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] déjà facturée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R4] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS (MonRejet:Get_Nombre_Rejets() = 0) → le message « Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé. » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R5] si sReference = "CO-FA-02" ET PAS (HNbEnr(Req_PREFACTURES_ENTETES) > 0) → le message « Aucune Préfacture ne correspond à la sélection » est affiché
-    // Règle d'origine : [clREJETSIMPORTS/RejetFin/R1] si TableauOccurrence(:ttabelements) > 0 → `MonRejet:RejetFin` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clSelection/Get_ValeurChoixMultiple/R1] si PAS (TableauCherche(:tChoixMultiple, tcLinéaire, "sNom", sNom) > 0) → `maSelection_etat:Get_ValeurChoixMultiple` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R1] si taille(sFamille) = 0 OU taille(sFamille) > 50 → le message « Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R3] si Taille(sValeur) > 255 → le message « Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R4] si bRetour ET PAS Est_Parametre_Valide(sFamille, sClef) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R5] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "B" ET sValeur <> "0" ET sValeur <> "1" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R6] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET PAS EstNumérique(sValeur) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R7] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R8] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R9] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R10] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET PAS DateValide(sValeur) ET sValeur <> "" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R11] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R12] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)] » est affiché
-    // Règle d'origine : [Utilitaires/Verifications_Adresse_Email/R2] si PAS (fic_VerifAdresses_Email:Get_Valeur_Rubrique(sChampEmailLocal) ~~ "") _ET_ EmailVérifieAdresse(sValeurAVerifier) <> emailAdresseValide ET nTypeSortie = 2 → le message « [sLibelle] E-Mail : [sValeurAVerifier] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R1] si SelectionRecue:Est_Envoie_Email() ET fRépertoireExiste(sRepertoire) ET PAS fRepSupprime(sRepertoire, frRécursif) → le message « Le répertoire : [sRepertoire] est en cours d'utilisation. génération annulée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R2] si SelectionRecue:Est_Envoie_Email() ET sRepertoire <> "" ET PAS fRepCrée(sRepertoire) → le message « [sModule] Création du répertoire : [sRepertoire] échouée ! [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R3] si Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "GenPDFAussiPourSansMail") ET fRépertoireExiste(sRepertoire + "_SM") ET PAS fRepSupprime(sRepertoire + "_SM", frRécursif) → le message « Le répertoire : [sRepertoire]_SM est en cours d'utilisation. génération annulée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R4] si Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "GenPDFAussiPourSansMail") ET sRepertoire <> "" ET PAS fRepCrée(sRepertoire + "_SM") → le message « [sModule] Création du répertoire : [sRepertoire]_SM échouée ! [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Traite_EditionIndividuellePDF/R1] si nTotalListe > 0 ET sTableMail DANS APPORTEURS..Nom ET SelectionRecue:Est_Envoie_Email() ET PAS (fOuvre(ComplèteRep(sRepertoireLocal) + "Detail_Mailing.txt", foLectureEcriture + foCréation) <> -1) → le message « [sModule] Création du fichier détail de mailing échoué [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Traite_EditionIndividuellePDF/R2] si nTotalListe > 0 ET SelectionRecue:bEtatFichier ET HFiltre(SelectionRecue:sTable, sFiltreIndividuel) = "" → le message « [HErreur] » est affiché
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : modification EMAILING_ENTETE (ligne ou valeurs à déterminer)
-    // À reprendre : modification SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : création SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue avertissement
-    // À reprendre : dialogue erreur
-    // À reprendre : dialogue Avertissement
-    // À reprendre : appel Lance_Reedition_des_factures
-    navigate("detail-des-messages");
-  }
-
-  async function nouveauInser() {
-    // Règle d'origine : [Table_PREFACTURES_ENTETES/Ouvre_Fiche/R1] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R3] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R4] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-prefactures-fiche");
-  }
-
-  async function modifierCtrlM() {
-    // Règle d'origine : [Table_PREFACTURES_ENTETES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_PREFACTURES_ENTETES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-prefactures-fiche");
-  }
-
-  async function supprimerSuppr() {
-    // Règle d'origine : [Table_PREFACTURES_ENTETES/Supprimer/R1] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_PREFACTURES_ENTETES/Supprimer/R2] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
-  }
-
-  async function imprimerCtrlP() {
-    // Règle d'origine : [Etats/Lance_Edition/R1] si PAS (sReference = "EN_OP_001") ET PAS (sReference = "EN_OP_002") ET PAS (sReference = "EN_OP_003") ET PAS (sReference = "PD_OP_001") ET PAS (sReference = "PD_OP_002") ET PAS (sReference = "PD_OP_003") ET PAS (sReference = "PD_OP_004") ET PAS (sReference = "PD_OP_005") ET PAS (sReference = "SO_OP_001") ET PAS (sReference = "SO_OP_002") ET PAS (sReference = "SO_OP_003") ET PAS (sReference = "AP-TR-001") ET bApercu ET maSelection_etat:sSelectionSQLTotale <> "" ET maSelection_etat:bEtatFichier ET HFiltre(maSelection_etat:sTable, maSelection_etat:sSelectionSQLTotale) = "" → le message « [HErreur] » est affiché
-    // Règle d'origine : [Etats/Controle_edition_valide/R1] si (sReference = "AP_LC_005" OU sReference = "FA_IF_001" OU sReference = "FA_IF_002") ET Apports_Procedures.Apports_GP_Caves_nonRepartis(maGestionFeux) > 0 → `Controle_edition_valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression/R1] si PAS (bOk) → le message « Référence : [sReference] inconnue ! » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Parts_Sociales/R1] si PAS (sReference = "PA-EC-01" OU sReference = "PA-EC-02" OU sReference = "PA-EC-03") ET PAS (sReference = "PA-EC-04") ET PAS (sReference = "PA-AG-01") ET PAS (sReference = "PA-AG-02") ET PAS (sReference = "PA_EC_05") → `Remplir_Selection_Impression_Parts_Sociales` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Apporteurs/R1] si PAS (sReference = "AP_LC_001" OU sReference = "AP_LC_002" OU sReference = "AP_LC_003" OU sReference = "AP_LC_004" OU sReference = "AP_LC_005") ET PAS (sReference = "AP_FA_001") ET PAS (sReference = "AP_CO_001" OU sReference = "AP_CO_002" OU sReference = "AP_CO_004") ET PAS (sReference = "AP_CO_003") → `Remplir_Selection_Impression_Apporteurs` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Apports/R1] si PAS (sReference = "AM_EC_001") ET PAS (sReference = "AM_EC_002") ET PAS (sReference = "AM_EC_003") ET PAS (sReference = "AM_JL_001" OU sReference = "AM_JL_002" OU sReference = "AM_JL_003" OU sReference = "AM_JL_004") ET PAS (sReference = "AM_JL_005") ET PAS (sReference = "AM_RP_001") ET PAS (sReference = "AM_CO_001") → `Remplir_Selection_Impression_Apports` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Compta/R1] si PAS (sReference = "CO-FA-01" OU sReference = "CO-FA-02" OU sReference = "CO-FA-03") ET PAS (sReference = "CO-FA-04") ET PAS (sReference = "CO-FA-05") → `Remplir_Selection_Impression_Compta` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Virements/R1] si PAS (sReference = "VI_EC_01" OU sReference = "VI_EC_01_DIRECT") ET PAS (sReference = "VI_EC_04" OU sReference = "VI_EC_04_DIRECT") ET PAS (sReference = "VI_EC_02" OU sReference = "VI_EC_02_DIRECT") ET PAS (sReference = "VI_EC_03" OU sReference = "VI_EC_03_DIRECT") ET PAS (sReference = "VI_EC_05" OU sReference = "VI_EC_05_DIRECT") → `Remplir_Selection_Impression_Virements` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_FranceAgrimer/R1] si PAS (sReference = "FA_IF_001") ET PAS (sReference = "FA_IF_002") ET PAS (sReference = "FA_PV_001") ET PAS (sReference = "FA_PV_002") ET PAS (sReference = "FA_PV_003") ET PAS (sReference = "FA_AU_001") ET PAS (sReference = "FA_AU_002") ET PAS (sReference = "FA_AU_003") ET PAS (sReference = "FA_LC_001") → `Remplir_Selection_Impression_FranceAgrimer` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Remplir_Selection_Impression_Produits/R1] si PAS (sReference = "PD_RG_001" OU sReference = "PD_RG_002") → `Remplir_Selection_Impression_Produits` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Controle_MDP_Utilisateur_RGPD/R1] si Variables.bRGP_ACTIF _ET_ Composant_RGPD.Renvoi_Protection_Active(sValEdition) ET PAS Composant_RGPD.Demande_Saisie_MDP_Utilisateur(SOCIETE.Raison_sociale, sMDP_ADMIN_Crypte) → le message « Mot de passe RGPD incorrect » est affiché
-    // Règle d'origine : [clSelection/Selectionner/R1] si PAS (Ouvre(FEN_selection, objet, bConstruitListe, bCompteNombre, bFocusPremierChamp)) → `maSelection_etat:Selectionner` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R1] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET Dialogue("Confirmez-vous le passage de %1 préfactures en factures ? Total H.T= %2 € Total T.V.A= %3 € Total T.T.C= %4 €", nTotal, NumériqueVersChaîne(mTotal_HT, ",2fS"), NumériqueVersChaîne(mTotal_TVA, ",2fS"), NumériqueVersChaîne(mTotal_TTC, ",2fS")) = 2 → le message « Confirmez-vous le passage de [nTotal] préfactures en factures ? Total H.T= [NumériqueVersChaîne(mTotal_HT, ",2fS")] € Total T.V.A= [NumériqueVersChaîne(mTotal_TVA, ",2fS")] € Total T.T.C= [NumériqueVersChaîne(mTotal_TTC, ",2fS")] € » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R2] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:nNiveau = 2 → le message « Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] [tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:sMessage] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R3] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:Est_Facture() → le message « Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] déjà facturée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R4] si sReference = "CO-FA-02" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS (MonRejet:Get_Nombre_Rejets() = 0) → le message « Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé. » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_CasParticulier_ApresSelection/R5] si sReference = "CO-FA-02" ET PAS (HNbEnr(Req_PREFACTURES_ENTETES) > 0) → le message « Aucune Préfacture ne correspond à la sélection » est affiché
-    // Règle d'origine : [clREJETSIMPORTS/RejetFin/R1] si TableauOccurrence(:ttabelements) > 0 → `MonRejet:RejetFin` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clSelection/Get_ValeurChoixMultiple/R1] si PAS (TableauCherche(:tChoixMultiple, tcLinéaire, "sNom", sNom) > 0) → `maSelection_etat:Get_ValeurChoixMultiple` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R1] si taille(sFamille) = 0 OU taille(sFamille) > 50 → le message « Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R3] si Taille(sValeur) > 255 → le message « Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R4] si bRetour ET PAS Est_Parametre_Valide(sFamille, sClef) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R5] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "B" ET sValeur <> "0" ET sValeur <> "1" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R6] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET PAS EstNumérique(sValeur) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R7] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R8] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R9] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R10] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET PAS DateValide(sValeur) ET sValeur <> "" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R11] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R12] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)] » est affiché
-    // Règle d'origine : [Utilitaires/Verifications_Adresse_Email/R2] si PAS (fic_VerifAdresses_Email:Get_Valeur_Rubrique(sChampEmailLocal) ~~ "") _ET_ EmailVérifieAdresse(sValeurAVerifier) <> emailAdresseValide ET nTypeSortie = 2 → le message « [sLibelle] E-Mail : [sValeurAVerifier] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R1] si SelectionRecue:Est_Envoie_Email() ET fRépertoireExiste(sRepertoire) ET PAS fRepSupprime(sRepertoire, frRécursif) → le message « Le répertoire : [sRepertoire] est en cours d'utilisation. génération annulée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R2] si SelectionRecue:Est_Envoie_Email() ET sRepertoire <> "" ET PAS fRepCrée(sRepertoire) → le message « [sModule] Création du répertoire : [sRepertoire] échouée ! [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R3] si Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "GenPDFAussiPourSansMail") ET fRépertoireExiste(sRepertoire + "_SM") ET PAS fRepSupprime(sRepertoire + "_SM", frRécursif) → le message « Le répertoire : [sRepertoire]_SM est en cours d'utilisation. génération annulée » est affiché
-    // Règle d'origine : [Etats/Lance_Edition_Individuelle_PDF/R4] si Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "GenPDFAussiPourSansMail") ET sRepertoire <> "" ET PAS fRepCrée(sRepertoire + "_SM") → le message « [sModule] Création du répertoire : [sRepertoire]_SM échouée ! [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Traite_EditionIndividuellePDF/R1] si nTotalListe > 0 ET sTableMail DANS APPORTEURS..Nom ET SelectionRecue:Est_Envoie_Email() ET PAS (fOuvre(ComplèteRep(sRepertoireLocal) + "Detail_Mailing.txt", foLectureEcriture + foCréation) <> -1) → le message « [sModule] Création du fichier détail de mailing échoué [ErreurInfo(errMessage)] » est affiché
-    // Règle d'origine : [Etats/Traite_EditionIndividuellePDF/R2] si nTotalListe > 0 ET SelectionRecue:bEtatFichier ET HFiltre(SelectionRecue:sTable, sFiltreIndividuel) = "" → le message « [HErreur] » est affiché
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : modification EMAILING_ENTETE (ligne ou valeurs à déterminer)
-    // À reprendre : modification SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : création SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue avertissement
-    // À reprendre : dialogue erreur
-    // À reprendre : dialogue Avertissement
-    // À reprendre : appel Lance_Reedition_des_Factures
-    // À reprendre : appel Lance_Edition_des_Prefactures
-    // À reprendre : appel Imprimer
-    navigate("detail-des-messages");
-  }
-
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function consulter() {
-    // Règle d'origine : [Table_PREFACTURES_ENTETES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_PREFACTURES_ENTETES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-prefactures-fiche");
-  }
-
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
-  }
-
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      onChoisir(id, event.ctrlKey || event.metaKey);
+    }
   }
 
   return (
-    <section className="screen" data-ecran={"Table_PREFACTURES_ENTETES"}>
-      <h1>{"Liste des préfactures"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Identifiant de PREFACTURES_ENTETES"}</span>
-          <input data-testid={"IDPREFACTURES_ENTETES"} value={values["IDPREFACTURES_ENTETES"] ?? ''} onChange={(event) => change("IDPREFACTURES_ENTETES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Campagne"}</span>
-          <input data-testid={"CAMPAGNE"} value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° préfacture"}</span>
-          <input data-testid={"NUM_PREFACTURE"} value={values["NUM_PREFACTURE"] ?? ''} onChange={(event) => change("NUM_PREFACTURE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date"}</span>
-          <input data-testid={"DATE_PREFACTURE"} value={values["DATE_PREFACTURE"] ?? ''} onChange={(event) => change("DATE_PREFACTURE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° facture"}</span>
-          <input data-testid={"NUM_FACTURE"} value={values["NUM_FACTURE"] ?? ''} onChange={(event) => change("NUM_FACTURE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date facture"}</span>
-          <input data-testid={"DATE_FACTURE"} value={values["DATE_FACTURE"] ?? ''} onChange={(event) => change("DATE_FACTURE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type de préfacture"}</span>
-          <input data-testid={"TYPE"} value={values["TYPE"] ?? ''} onChange={(event) => change("TYPE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type"}</span>
-          <input data-testid={"LIBELLE_TYPE"} value={values["LIBELLE_TYPE"] ?? ''} onChange={(event) => change("LIBELLE_TYPE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDCONTRAT"}</span>
-          <input data-testid={"IDCONTRAT"} value={values["IDCONTRAT"] ?? ''} onChange={(event) => change("IDCONTRAT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDAPPORTEURS"}</span>
-          <input data-testid={"IDAPPORTEURS"} value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code apporteur"}</span>
-          <input data-testid={"CODE_APPORTEUR"} value={values["CODE_APPORTEUR"] ?? ''} onChange={(event) => change("CODE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Raison sociale"}</span>
-          <input data-testid={"RAISON_SOCIALE"} value={values["RAISON_SOCIALE"] ?? ''} onChange={(event) => change("RAISON_SOCIALE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Nom"}</span>
-          <input data-testid={"NOM"} value={values["NOM"] ?? ''} onChange={(event) => change("NOM", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Prénom"}</span>
-          <input data-testid={"PRENOM"} value={values["PRENOM"] ?? ''} onChange={(event) => change("PRENOM", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Adresse1"}</span>
-          <input data-testid={"ADRESSE1"} value={values["ADRESSE1"] ?? ''} onChange={(event) => change("ADRESSE1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Adresse2"}</span>
-          <input data-testid={"ADRESSE2"} value={values["ADRESSE2"] ?? ''} onChange={(event) => change("ADRESSE2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code Postal"}</span>
-          <input data-testid={"CODEPOSTAL"} value={values["CODEPOSTAL"] ?? ''} onChange={(event) => change("CODEPOSTAL", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Ville"}</span>
-          <input data-testid={"VILLE"} value={values["VILLE"] ?? ''} onChange={(event) => change("VILLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Texte entête"}</span>
-          <input data-testid={"TEXTE_ENTETE"} value={values["TEXTE_ENTETE"] ?? ''} onChange={(event) => change("TEXTE_ENTETE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Texte de pied"}</span>
-          <input data-testid={"TEXTE_PIED"} value={values["TEXTE_PIED"] ?? ''} onChange={(event) => change("TEXTE_PIED", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° Contrat"}</span>
-          <input data-testid={"NUMC"} value={values["NUMC"] ?? ''} onChange={(event) => change("NUMC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 1"}</span>
-          <input data-testid={"TVA_TAUX_1"} value={values["TVA_TAUX_1"] ?? ''} onChange={(event) => change("TVA_TAUX_1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 1"}</span>
-          <input data-testid={"MONTANT_HT_1"} value={values["MONTANT_HT_1"] ?? ''} onChange={(event) => change("MONTANT_HT_1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 1"}</span>
-          <input data-testid={"MONTANT_TTC_1"} value={values["MONTANT_TTC_1"] ?? ''} onChange={(event) => change("MONTANT_TTC_1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T"}</span>
-          <input data-testid={"MONTANT_HT"} value={values["MONTANT_HT"] ?? ''} onChange={(event) => change("MONTANT_HT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 1"}</span>
-          <input data-testid={"MONTANT_TVA_1"} value={values["MONTANT_TVA_1"] ?? ''} onChange={(event) => change("MONTANT_TVA_1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A"}</span>
-          <input data-testid={"MONTANT_TVA"} value={values["MONTANT_TVA"] ?? ''} onChange={(event) => change("MONTANT_TVA", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C"}</span>
-          <input data-testid={"MONTANT_TTC"} value={values["MONTANT_TTC"] ?? ''} onChange={(event) => change("MONTANT_TTC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 2"}</span>
-          <input data-testid={"TVA_TAUX_2"} value={values["TVA_TAUX_2"] ?? ''} onChange={(event) => change("TVA_TAUX_2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 3"}</span>
-          <input data-testid={"TVA_TAUX_3"} value={values["TVA_TAUX_3"] ?? ''} onChange={(event) => change("TVA_TAUX_3", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 4"}</span>
-          <input data-testid={"TVA_TAUX_4"} value={values["TVA_TAUX_4"] ?? ''} onChange={(event) => change("TVA_TAUX_4", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 5"}</span>
-          <input data-testid={"TVA_TAUX_5"} value={values["TVA_TAUX_5"] ?? ''} onChange={(event) => change("TVA_TAUX_5", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 6"}</span>
-          <input data-testid={"TVA_TAUX_6"} value={values["TVA_TAUX_6"] ?? ''} onChange={(event) => change("TVA_TAUX_6", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 7"}</span>
-          <input data-testid={"TVA_TAUX_7"} value={values["TVA_TAUX_7"] ?? ''} onChange={(event) => change("TVA_TAUX_7", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 8"}</span>
-          <input data-testid={"TVA_TAUX_8"} value={values["TVA_TAUX_8"] ?? ''} onChange={(event) => change("TVA_TAUX_8", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 9"}</span>
-          <input data-testid={"TVA_TAUX_9"} value={values["TVA_TAUX_9"] ?? ''} onChange={(event) => change("TVA_TAUX_9", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux T.V.A 10"}</span>
-          <input data-testid={"TVA_TAUX_10"} value={values["TVA_TAUX_10"] ?? ''} onChange={(event) => change("TVA_TAUX_10", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 2"}</span>
-          <input data-testid={"MONTANT_HT_2"} value={values["MONTANT_HT_2"] ?? ''} onChange={(event) => change("MONTANT_HT_2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 3"}</span>
-          <input data-testid={"MONTANT_HT_3"} value={values["MONTANT_HT_3"] ?? ''} onChange={(event) => change("MONTANT_HT_3", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 4"}</span>
-          <input data-testid={"MONTANT_HT_4"} value={values["MONTANT_HT_4"] ?? ''} onChange={(event) => change("MONTANT_HT_4", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 5"}</span>
-          <input data-testid={"MONTANT_HT_5"} value={values["MONTANT_HT_5"] ?? ''} onChange={(event) => change("MONTANT_HT_5", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 6"}</span>
-          <input data-testid={"MONTANT_HT_6"} value={values["MONTANT_HT_6"] ?? ''} onChange={(event) => change("MONTANT_HT_6", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 7"}</span>
-          <input data-testid={"MONTANT_HT_7"} value={values["MONTANT_HT_7"] ?? ''} onChange={(event) => change("MONTANT_HT_7", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 8"}</span>
-          <input data-testid={"MONTANT_HT_8"} value={values["MONTANT_HT_8"] ?? ''} onChange={(event) => change("MONTANT_HT_8", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 9"}</span>
-          <input data-testid={"MONTANT_HT_9"} value={values["MONTANT_HT_9"] ?? ''} onChange={(event) => change("MONTANT_HT_9", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant H.T 10"}</span>
-          <input data-testid={"MONTANT_HT_10"} value={values["MONTANT_HT_10"] ?? ''} onChange={(event) => change("MONTANT_HT_10", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 2"}</span>
-          <input data-testid={"MONTANT_TVA_2"} value={values["MONTANT_TVA_2"] ?? ''} onChange={(event) => change("MONTANT_TVA_2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 3"}</span>
-          <input data-testid={"MONTANT_TVA_3"} value={values["MONTANT_TVA_3"] ?? ''} onChange={(event) => change("MONTANT_TVA_3", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 4"}</span>
-          <input data-testid={"MONTANT_TVA_4"} value={values["MONTANT_TVA_4"] ?? ''} onChange={(event) => change("MONTANT_TVA_4", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 5"}</span>
-          <input data-testid={"MONTANT_TVA_5"} value={values["MONTANT_TVA_5"] ?? ''} onChange={(event) => change("MONTANT_TVA_5", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 6"}</span>
-          <input data-testid={"MONTANT_TVA_6"} value={values["MONTANT_TVA_6"] ?? ''} onChange={(event) => change("MONTANT_TVA_6", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 7"}</span>
-          <input data-testid={"MONTANT_TVA_7"} value={values["MONTANT_TVA_7"] ?? ''} onChange={(event) => change("MONTANT_TVA_7", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 8"}</span>
-          <input data-testid={"MONTANT_TVA_8"} value={values["MONTANT_TVA_8"] ?? ''} onChange={(event) => change("MONTANT_TVA_8", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 9"}</span>
-          <input data-testid={"MONTANT_TVA_9"} value={values["MONTANT_TVA_9"] ?? ''} onChange={(event) => change("MONTANT_TVA_9", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.V.A 10"}</span>
-          <input data-testid={"MONTANT_TVA_10"} value={values["MONTANT_TVA_10"] ?? ''} onChange={(event) => change("MONTANT_TVA_10", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 2"}</span>
-          <input data-testid={"MONTANT_TTC_2"} value={values["MONTANT_TTC_2"] ?? ''} onChange={(event) => change("MONTANT_TTC_2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 3"}</span>
-          <input data-testid={"MONTANT_TTC_3"} value={values["MONTANT_TTC_3"] ?? ''} onChange={(event) => change("MONTANT_TTC_3", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 4"}</span>
-          <input data-testid={"MONTANT_TTC_4"} value={values["MONTANT_TTC_4"] ?? ''} onChange={(event) => change("MONTANT_TTC_4", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 5"}</span>
-          <input data-testid={"MONTANT_TTC_5"} value={values["MONTANT_TTC_5"] ?? ''} onChange={(event) => change("MONTANT_TTC_5", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 6"}</span>
-          <input data-testid={"MONTANT_TTC_6"} value={values["MONTANT_TTC_6"] ?? ''} onChange={(event) => change("MONTANT_TTC_6", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 7"}</span>
-          <input data-testid={"MONTANT_TTC_7"} value={values["MONTANT_TTC_7"] ?? ''} onChange={(event) => change("MONTANT_TTC_7", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 8"}</span>
-          <input data-testid={"MONTANT_TTC_8"} value={values["MONTANT_TTC_8"] ?? ''} onChange={(event) => change("MONTANT_TTC_8", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 9"}</span>
-          <input data-testid={"MONTANT_TTC_9"} value={values["MONTANT_TTC_9"] ?? ''} onChange={(event) => change("MONTANT_TTC_9", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant T.T.C 10"}</span>
-          <input data-testid={"MONTANT_TTC_10"} value={values["MONTANT_TTC_10"] ?? ''} onChange={(event) => change("MONTANT_TTC_10", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"EXPORTE_EN_COMPTA"} checked={values["EXPORTE_EN_COMPTA"] === 'true'} onChange={(event) => change("EXPORTE_EN_COMPTA", String(event.target.checked))} />
-          {"Exportée en compta facturation"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"PAYEE"} checked={values["PAYEE"] === 'true'} onChange={(event) => change("PAYEE", String(event.target.checked))} />
-          {"Payée"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"EXPORTE_EN_COMPTA_REGLEMENT"} checked={values["EXPORTE_EN_COMPTA_REGLEMENT"] === 'true'} onChange={(event) => change("EXPORTE_EN_COMPTA_REGLEMENT", String(event.target.checked))} />
-          {"Exportée en compta règlement"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"DESTINATION_GROUPEMENT"} checked={values["DESTINATION_GROUPEMENT"] === 'true'} onChange={(event) => change("DESTINATION_GROUPEMENT", String(event.target.checked))} />
-          {"Dest. Groupement"}
-        </label>
-        <label className="field">
-          <span>{"Date règlement"}</span>
-          <input data-testid={"DATE_REGLEMENT"} value={values["DATE_REGLEMENT"] ?? ''} onChange={(event) => change("DATE_REGLEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Mode règl."}</span>
-          <input data-testid={"MODE_REGLEMENT"} value={values["MODE_REGLEMENT"] ?? ''} onChange={(event) => change("MODE_REGLEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TITRE"}</span>
-          <input data-testid={"TITRE"} value={values["TITRE"] ?? ''} onChange={(event) => change("TITRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Site d'apport"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDSITES_DISTILLERIES"} value={values["IDSITES_DISTILLERIES"] ?? ''} onChange={(event) => change("IDSITES_DISTILLERIES", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Campagne"} value={values["Sel_Campagne"] ?? ''} onChange={(event) => change("Sel_Campagne", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Type"} value={values["Sel_Type"] ?? ''} onChange={(event) => change("Sel_Type", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <tr
+      className={choisie ? 'is-selected' : undefined}
+      aria-selected={choisie}
+      tabIndex={0}
+      onClick={(event) => onChoisir(id, event.ctrlKey || event.metaKey)}
+      onDoubleClick={() => onConsulter(id)}
+      onKeyDown={auClavier}
+    >
+      <td>
+        <CelluleTitre>
+          <Icone nom="file" />
+          <span>
+            <strong id={`pf-l${id}`}>{texte(p.NUM_PREFACTURE)}</strong>
+            <small>
+              <span>{formatDate(p.DATE_PREFACTURE)}</span> · <span>{texte(p.CAMPAGNE)}</span>
+            </small>
+          </span>
+        </CelluleTitre>
+      </td>
+      <td>
+        <span>{libelleTypePrefacture(p.TYPE)}</span>
+        <br />
+        <small className="muted">
+          <span>{texte(p.TYPE)}</span> · <span>{texte(p.TITRE)}</span>
+        </small>
+      </td>
+      <td>
+        <span>{texte(p.CODE_APPORTEUR)}</span> · <span>{texte(p.RAISON_SOCIALE)}</span>
+        <br />
+        <small className="muted">
+          <span>{texte(p.NOM)}</span> <span>{texte(p.PRENOM)}</span>
+        </small>
+      </td>
+      <td>
+        <span>{ligne.site}</span>
+        <br />
+        <small className="muted">{ligne.numc}</small>
+      </td>
+      <td className="table__num">
+        <strong>{formatMontant(p.MONTANT_TTC)}</strong>
+        <br />
+        <small className="muted">
+          <span>{formatNombre(p.MONTANT_HT, 2)}</span> · <span>{formatNombre(p.MONTANT_TVA, 2)}</span>
+        </small>
+      </td>
+      <td>
+        <span className={facture ? undefined : 'muted'}>{facture ? texte(facture.NUM_FACTURE) : 'pas encore facturée'}</span>
+        <br />
+        <small className="muted">{facture?.DATE_FACTURE ? formatDate(facture.DATE_FACTURE) : 'sans date'}</small>
+      </td>
+      <td>
+        {facture?.PAYEE ? (
+          <Badge ton="succes">
+            <Point />
+            Payée
+          </Badge>
+        ) : (
+          <Badge>Non payée</Badge>
+        )}
+        <br />
+        <small className="muted">
+          <span>{p.DATE_REGLEMENT ? formatDate(p.DATE_REGLEMENT) : 'sans date'}</span> · <span>{ligne.mode || 'aucun'}</span>
+        </small>
+      </td>
+      <td className="table__actions">
+        <a
+          className="btn btn--ghost btn--small"
+          href={`#/${PAGE}`}
+          aria-describedby={`pf-l${id}`}
+          onClick={(event) => {
+            event.preventDefault();
+            onDetail(id);
+          }}
+        >
+          <Icone nom="info" />
+          Voir le détail
+        </a>
+      </td>
+    </tr>
+  );
+}
+
+/** Détail de la ligne choisie : colonnes que la liste ne peut pas afficher (adresse, TVA par taux, textes, comptabilité). */
+function DetailPrefacture({ ligne, tva }: Readonly<{ ligne: LignePrefacture; tva: PrefacturesTvaDetail[] }>) {
+  const { p, facture } = ligne;
+  const taux = [...tva].sort((a, b) => (b.TVA_TAUX ?? 0) - (a.TVA_TAUX ?? 0));
+  const rangs = Array.from({ length: NOMBRE_TAUX }, (_, indice) => taux[indice]);
+  return (
+    <section className="stack" id="detail-prefacture" aria-labelledby="t-detail">
+      <Carte accent>
+        <CarteEnTete>
+          <CarteTitre id="t-detail">Préfacture {texte(p.NUM_PREFACTURE)}</CarteTitre>
+        </CarteEnTete>
+        <CarteSousTitre>
+          {[texte(p.RAISON_SOCIALE), `campagne ${texte(p.CAMPAGNE)}`, `${formatMontant(p.MONTANT_TTC)} TTC`, 'ligne sélectionnée dans la liste'].join(' · ')}
+        </CarteSousTitre>
+      </Carte>
+      <Repli open titre={<h3 className="card__title">Adresse de facturation</h3>}>
+        <Grille colonnes={4}>
+          <div>
+            <Etiquette>Adresse</Etiquette>
+            <p>{texte(p.ADRESSE1)}</p>
+          </div>
+          <div>
+            <Etiquette>Complément d'adresse</Etiquette>
+            <p>{texte(p.ADRESSE2)}</p>
+          </div>
+          <div>
+            <Etiquette>Code postal</Etiquette>
+            <p>{texte(p.CODEPOSTAL)}</p>
+          </div>
+          <div>
+            <Etiquette>Ville</Etiquette>
+            <p>{texte(p.VILLE)}</p>
+          </div>
+        </Grille>
+      </Repli>
+      <Repli open titre={<h3 className="card__title">Ventilation par taux de TVA</h3>}>
+        <ZoneTableau>
+          <Tableau>
+            <caption>Montants de la préfacture {texte(p.NUM_PREFACTURE)} par taux de TVA (dix taux possibles)</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col">Taux</th>
+                <th scope="col" className="table__num">
+                  Taux T.V.A
+                </th>
+                <th scope="col" className="table__num">
+                  Montant H.T
+                </th>
+                <th scope="col" className="table__num">
+                  Montant T.V.A
+                </th>
+                <th scope="col" className="table__num">
+                  Montant T.T.C
+                </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
+              {rangs.map((detail, indice) => (
+                <tr key={indice + 1}>
+                  <th scope="row">{indice + 1}</th>
+                  <td className={detail ? 'table__num' : 'table__num muted'}>{`${formatNombre(detail?.TVA_TAUX ?? 0, 2)} %`}</td>
+                  <td className={detail ? 'table__num' : 'table__num muted'}>{formatMontant(detail?.MONTANT_HT ?? 0)}</td>
+                  <td className={detail ? 'table__num' : 'table__num muted'}>{formatMontant(detail?.MONTANT_TVA ?? 0)}</td>
+                  <td className={detail ? 'table__num' : 'table__num muted'}>{formatMontant(detail?.MONTANT_TTC ?? 0)}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Edition_de_la_liste"} onClick={() => void editionDeLaListe()}>
-          {"bouton « Imprimer (Ctrl+P) » › Edition de la liste"}
-        </button>
-        <button type="button" data-testid={"Edition_des_préfactures"} onClick={() => void editionDesPrefactures()}>
-          {"bouton « Imprimer (Ctrl+P) » › Edition des préfactures"}
-        </button>
-        <button type="button" data-testid={"Edition_des_factures"} onClick={() => void editionDesFactures()}>
-          {"bouton « Imprimer (Ctrl+P) » › Edition des factures"}
-        </button>
-        <button type="button" data-testid={"Réédition_des_factures"} onClick={() => void reeditionDesFactures()}>
-          {"bouton « Imprimer (Ctrl+P) » › Réédition des factures"}
-        </button>
-        <button type="button" data-testid={"Nouveau"} onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" data-testid={"Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" data-testid={"Supprimer"} onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" data-testid={"Imprimer"} onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" data-testid={"BtnGarder"} onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Consulte"} onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" data-testid={"BtnToutVoir"} onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
+          </Tableau>
+        </ZoneTableau>
+      </Repli>
+      <Repli titre={<h3 className="card__title">Textes de la préfacture</h3>}>
+        <Grille colonnes={2}>
+          <div>
+            <Etiquette>Texte d'en-tête</Etiquette>
+            <p>{texte(p.TEXTE_ENTETE)}</p>
+          </div>
+          <div>
+            <Etiquette>Texte de pied</Etiquette>
+            <p>{texte(p.TEXTE_PIED)}</p>
+          </div>
+        </Grille>
+      </Repli>
+      <Repli titre={<h3 className="card__title">Comptabilité et groupement</h3>}>
+        <Grille colonnes={3}>
+          <div>
+            <Etiquette>Exportée en compta facturation</Etiquette>
+            <p>
+              <Badge>{(facture?.IDEXPORTS_COMPTABLES_FACTURE ?? 0) > 0 ? 'Exportée' : 'Non exportée'}</Badge>
+            </p>
+          </div>
+          <div>
+            <Etiquette>Exportée en compta règlement</Etiquette>
+            <p>
+              <Badge>{(facture?.IDEXPORTS_COMPTABLES_REGLEMENT ?? 0) > 0 ? 'Exportée' : 'Non exportée'}</Badge>
+            </p>
+          </div>
+          <div>
+            <Etiquette>Destination groupement</Etiquette>
+            <p>
+              <Badge>{p.DESTINATION_GROUPEMENT ? 'Destination groupement' : 'Pas de destination groupement'}</Badge>
+            </p>
+          </div>
+        </Grille>
+      </Repli>
+      <Repli titre={<h3 className="card__title">Identifiants techniques</h3>}>
+        <Grille colonnes={3}>
+          <div>
+            <Etiquette>Préfacture</Etiquette>
+            <p>{ligne.id}</p>
+          </div>
+          <div>
+            <Etiquette>Contrat</Etiquette>
+            <p>{texte(p.IDCONTRAT)}</p>
+          </div>
+          <div>
+            <Etiquette>Apporteur</Etiquette>
+            <p>{texte(p.IDAPPORTEURS)}</p>
+          </div>
+        </Grille>
+      </Repli>
     </section>
+  );
+}
+
+export default function ListeDesPrefactures() {
+  const prefacturesPort = useGateway(prefacturesEntetesGateway);
+  const facturesPort = useGateway(facturesEntetesGateway);
+  const sitesPort = useGateway(sitesDistilleriesGateway);
+  const modesPort = useGateway(modeReglementGateway);
+  const contratsPort = useGateway(contratGateway);
+  const tvaPort = useGateway(prefacturesTvaDetailGateway);
+  const societePort = useGateway(societeGateway);
+  const [referentiels, setReferentiels] = useState<Referentiels>({ factures: [], sites: [], modes: [], contrats: [] });
+  const [tva, setTva] = useState<PrefacturesTvaDetail[]>([]);
+  const [campagneEnCours, setCampagneEnCours] = useState<number | undefined>(undefined);
+  const [selCampagne, setSelCampagne] = useState('1');
+  const [selType, setSelType] = useState('1');
+  const [saisieRecherche, setSaisieRecherche] = useState('');
+  const [recherche, setRecherche] = useState('');
+  const [page, setPage] = useState(0);
+  const [detail, setDetail] = useState<number | null>(null);
+  const [question, setQuestion] = useState<{ texte: string; ids: number[] } | null>(null);
+  const liste = useListe<PrefacturesEntetes>({
+    fiche: FICHE,
+    charger: async () => [...(await prefacturesPort.list())].sort((a, b) => texte(b.NUM_PREFACTURE).localeCompare(texte(a.NUM_PREFACTURE), 'fr')),
+    idDe: (p) => p.IDPREFACTURES_ENTETES,
+    supprimerLigne: (id) => prefacturesPort.remove(String(id)),
+    nombre: formatNombre,
+  });
+
+  async function chargerReferentiels() {
+    try {
+      const [factures, sites, modes, contrats, details, societe] = await Promise.all([
+        facturesPort.list(),
+        sitesPort.list(),
+        modesPort.list(),
+        contratsPort.list(),
+        tvaPort.list(),
+        societePort.list(),
+      ]);
+      setReferentiels({ factures, sites, modes, contrats });
+      setTva(details);
+      setCampagneEnCours(societe[0]?.CampagneEnCours);
+    } catch (cause) {
+      liste.afficher(messageErreur(cause), 'erreur');
+    }
+  }
+
+  useEffect(() => {
+    void chargerReferentiels();
+  }, []);
+
+  const cherche = recherche.trim().toLowerCase();
+  const affichees = liste.visibles
+    .map((p) => construire(p, referentiels))
+    .filter((l) => (selType !== '1' || !l.facture) && (selType !== '2' || l.facture !== undefined))
+    .filter((l) => selCampagne !== '1' || l.p.CAMPAGNE === campagneEnCours)
+    .filter((l) => correspond(l, cherche));
+  const nombrePages = Math.max(1, Math.ceil(affichees.length / LIGNES_PAR_PAGE));
+  const pageCourante = Math.min(page, nombrePages - 1);
+  const lignesPage = affichees.slice(pageCourante * LIGNES_PAR_PAGE, (pageCourante + 1) * LIGNES_PAR_PAGE);
+  const ids = affichees.map((l) => l.id);
+  const idDetail = detail ?? liste.idsChoisis[0];
+  const ligneDetail = affichees.find((l) => l.id === idDetail);
+
+  const lien = (action: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    action();
+  };
+
+  function voirDetail(id: number) {
+    liste.choisir(id, false);
+    setDetail(id);
+    setTimeout(() => document.getElementById('detail-prefacture')?.scrollIntoView(), 0);
+  }
+
+  /** Lance_Edition("CO-FA-02") : passage en factures, sans puis avec la confirmation d'origine. */
+  async function passerEnFactures(idsPrefactures: number[], confirme: boolean) {
+    liste.effacerAvis();
+    try {
+      const resultat = await facturesPort.genererLot({ IDPREFACTURES_ENTETES: idsPrefactures, IDAPPORTEURS: [], confirme: confirme || undefined });
+      if (resultat.statut === 'confirmation_requise') {
+        setQuestion({ texte: resultat.question, ids: idsPrefactures });
+        return;
+      }
+      liste.afficher(ENREGISTRE, 'succes');
+      await Promise.all([liste.relire(), chargerReferentiels()]);
+    } catch (cause) {
+      liste.afficher(messageErreur(cause), 'erreur');
+    }
+  }
+
+  return (
+    <div data-page={PAGE}>
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Liste des préfactures</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des préfactures</h1>
+          <p className="page-subtitle">Préfactures des apporteurs par campagne : montants HT, TVA et TTC, passage en facture, règlement et export comptable.</p>
+        </div>
+      </div>
+      {liste.avis && <Message texte={liste.avis.texte} ton={liste.avis.ton} />}
+      <Pile>
+        <Carte aria-labelledby="t-liste">
+          <CarteEnTete>
+            <CarteTitre id="t-liste">Préfactures</CarteTitre>
+            <Badge>{`${nombrePrefactures(affichees.length)} ${affichees.length > 1 ? 'affichées' : 'affichée'}`}</Badge>
+          </CarteEnTete>
+          <BarreOutils role="search" aria-label="Rechercher et filtrer les préfactures">
+            <Saisie
+              className="search"
+              type="search"
+              id="pf-recherche"
+              aria-label="Rechercher une préfacture par numéro ou apporteur"
+              placeholder="N° de préfacture, de facture ou apporteur"
+              value={saisieRecherche}
+              onChange={(event) => setSaisieRecherche(event.target.value)}
+            />
+            <label htmlFor="pf-campagne">Campagne</label>
+            <Liste id="pf-campagne" value={selCampagne} onChange={(event) => setSelCampagne(event.target.value)}>
+              <option value="2">Toutes les campagnes</option>
+              <option value="1">{`Campagne en cours (${texte(campagneEnCours)})`}</option>
+            </Liste>
+            <label htmlFor="pf-type">Type</label>
+            <Liste id="pf-type" value={selType} onChange={(event) => setSelType(event.target.value)}>
+              <option value="1">Préfactures non facturées</option>
+              <option value="2">Factures</option>
+            </Liste>
+            <Bouton
+              variante="fantome"
+              taille="petit"
+              onClick={() => {
+                setRecherche(saisieRecherche);
+                setPage(0);
+              }}
+            >
+              <Icone nom="search" />
+              Rechercher
+            </Bouton>
+          </BarreOutils>
+          <BarreOutils>
+            <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Insert" onClick={lien(liste.nouveau)}>
+              <Icone nom="plus" />
+              Nouveau (Inser)
+            </a>
+            <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Control+M" onClick={lien(liste.modifier)}>
+              <Icone nom="edit" />
+              Modifier (Ctrl+M)
+            </a>
+            <a className="btn btn--ghost btn--small" href={`#/${PAGE}`} onClick={lien(liste.consulter)}>
+              <Icone nom="file" />
+              Consulter
+            </a>
+            <Bouton variante="fantome" taille="petit" onClick={liste.toutVoir}>
+              <Icone nom="refresh" />
+              Tout Voir
+            </Bouton>
+            <Espace />
+            <details className="menu" open>
+              <summary className="btn btn--small">
+                <Icone nom="print" />
+                Éditions
+              </summary>
+              <div className="menu__list">
+                {/* Éditions du document (CO-FA-01, CO-FA-03) : hors du lot (DEC-16). */}
+                <a className="btn" href={`#/${PAGE}`} aria-keyshortcuts="Control+P" onClick={lien(() => undefined)}>
+                  <Icone nom="print" />
+                  Imprimer (Ctrl+P)
+                </a>
+                <a className="btn" href={`#/${PAGE}`} onClick={lien(() => undefined)}>
+                  <Icone nom="file" />
+                  Édition des préfactures
+                </a>
+                <a className="btn" href={`#/${PAGE}`} onClick={lien(() => void passerEnFactures(liste.idsChoisis, false))}>
+                  <Icone nom="file" />
+                  Édition des factures
+                </a>
+                {/* Réédition des factures : visible seulement pour la liste des factures (nSelection = 2, l. 35-37). */}
+                <a className="btn" href={`#/${PAGE}`} hidden onClick={lien(() => undefined)}>
+                  <Icone nom="refresh" />
+                  Réédition des factures
+                </a>
+              </div>
+            </details>
+            <MenuDeroulant libelle="Plus d'actions" open>
+              <Bouton aria-keyshortcuts="Control+G" onClick={liste.garder}>
+                <Icone nom="filter" />
+                Garder (Ctrl+G)
+              </Bouton>
+            </MenuDeroulant>
+            <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={liste.supprimer}>
+              <Icone nom="trash" />
+              Supprimer (Suppr)
+            </Bouton>
+          </BarreOutils>
+          <ZoneTableau>
+            <Tableau>
+              <caption>Préfactures (colonnes principales ; les autres colonnes sont dans le détail de la ligne sélectionnée)</caption>
+              <thead>
+                <tr>
+                  <th scope="col" aria-sort="descending">
+                    <span>N° préfacture</span>
+                    <br />
+                    <small>
+                      <span>Date</span> · <span>Campagne</span>
+                    </small>
+                  </th>
+                  <th scope="col">
+                    <span>Type</span>
+                    <br />
+                    <small>
+                      <span>Type de préfacture</span> · <span>Titre</span>
+                    </small>
+                  </th>
+                  <th scope="col">
+                    <span>Code apporteur</span> · <span>Raison sociale</span>
+                    <br />
+                    <small>
+                      <span>Nom</span> <span>Prénom</span>
+                    </small>
+                  </th>
+                  <th scope="col">
+                    <span>Site d'apport</span>
+                    <br />
+                    <small>N° contrat</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    <span>Montant TTC</span>
+                    <br />
+                    <small>
+                      <span>HT</span> · <span>TVA</span>
+                    </small>
+                  </th>
+                  <th scope="col">
+                    <span>N° facture</span>
+                    <br />
+                    <small>Date facture</small>
+                  </th>
+                  <th scope="col">
+                    <span>Payée</span>
+                    <br />
+                    <small>
+                      <span>Date règlement</span> · <span>Mode</span>
+                    </small>
+                  </th>
+                  <th scope="col" className="table__actions">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {lignesPage.map((ligne) => (
+                  <LignePrefactureListe
+                    key={ligne.id}
+                    ligne={ligne}
+                    choisie={liste.choisies.has(ligne.id)}
+                    onChoisir={liste.choisir}
+                    onToutChoisir={() => liste.toutChoisir(ids)}
+                    onConsulter={liste.consulterLigne}
+                    onDetail={voirDetail}
+                  />
+                ))}
+              </tbody>
+            </Tableau>
+          </ZoneTableau>
+          {affichees.length === 0 && <Vide>Aucune préfacture à afficher.</Vide>}
+          <Pagination
+            debut={affichees.length === 0 ? 0 : pageCourante * LIGNES_PAR_PAGE + 1}
+            fin={pageCourante * LIGNES_PAR_PAGE + lignesPage.length}
+            total={affichees.length}
+            onPrecedent={() => setPage(pageCourante - 1)}
+            onSuivant={() => setPage(pageCourante + 1)}
+          />
+        </Carte>
+        {ligneDetail && <DetailPrefacture ligne={ligneDetail} tva={tva.filter((d) => d.IDPREFACTURES_ENTETES === ligneDetail.id)} />}
+      </Pile>
+      <MessagesEcran titre="Messages des éditions" messages={MESSAGES_EDITIONS} />
+      <MessagesEcran titre="Messages de la liste et de la fiche" messages={MESSAGES_LISTE} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>
+          <strong>{nombrePrefactures(affichees.length)}</strong>
+        </Montant>
+        <Espace />
+        {/* Sélectionner (BtnOK) n'est visible qu'en ouverture modale (bOuvertureModale) : jamais pour une page (DEC-30). */}
+        <Bouton variante="principal" hidden onClick={liste.selectionner}>
+          <Icone nom="check" />
+          Sélectionner
+        </Bouton>
+        <Bouton onClick={liste.fermerListe}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      <QuestionsListe
+        longue={liste.longue}
+        onFermerLongue={liste.fermerLongue}
+        aSupprimer={liste.aSupprimer}
+        onSupprimer={() => void liste.confirmerSuppression()}
+        onNePasSupprimer={liste.annulerSuppression}
+      />
+      {question && (
+        <Dialogue
+          titre="Édition des factures"
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestion(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setQuestion(null)}>
+                Annuler
+              </Bouton>
+              <Bouton
+                variante="principal"
+                onClick={() => {
+                  const ids = question.ids;
+                  setQuestion(null);
+                  void passerEnFactures(ids, true);
+                }}
+              >
+                Passer les préfactures en facture
+              </Bouton>
+            </>
+          }
+        >
+          <Message texte={question.texte} ton="avertissement" />
+        </Dialogue>
+      )}
+    </div>
   );
 }
