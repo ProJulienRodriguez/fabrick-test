@@ -1,232 +1,452 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
+import { vitiRecettesDouanesGateway, type VitiRecettesDouanes } from '../../../entities/viti-recettes-douanes';
 import { useGateway } from '../../../shared/di';
-import { fermer, ouvrir } from '../../../shared/router';
+import { fermer, ouvrir, useDialogues } from '../../../shared/router';
+import { Badge, BarreOutils, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Espace, FilAriane, Icone, Montant, Tableau, Vide, ZoneTableau } from '../../../shared/ds';
+import { BoutonSelectionner, Dialogue, Message, MessagesEcran, formatNombre, type MessageDocumente } from '../../../shared/ui';
+import {
+  AUCUNE_LIGNE_RECETTE_DOUANE,
+  QUESTION_SUPPRESSION_RECETTE_DOUANE,
+  SEUIL_RECETTES_DOUANES_NOMBREUSES,
+  SUPPRESSION_REFUSEE_RECETTE_DOUANE,
+  VERBE_SUPPRESSION_RECETTE_DOUANE,
+  aucuneRecetteChoisie,
+  basculerRecette,
+  demandeConfirmationRecettes,
+  idRecetteDouane,
+  libelleNombreRecettes,
+  questionRecettesNombreuses,
+  recettesChoisiesDansLOrdre,
+  trierRecettesDouanes,
+  type ModeRecetteDouane,
+} from '../model/liste-recettes-douanes';
 
 /**
- * Écran d'origine Table_VITI_RECETTES_DOUANES (« Liste des recettes douanes »), lot L6 — Nomenclatures douanières.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Liste des recettes douanes (page `#/liste-des-recettes-douanes`, fenêtre d'origine Liste des recettes douanes sur le
+ * modèle Modele_Table_Mere), lot L6 — Nomenclatures douanières. Sources : docs/origine/table_viti_recettes_douanes.md.
+ * Les lignes sont lues par le port de l'entité VITI_RECETTES_DOUANES (service du module imports-de-donnees).
+ * La « Somme » est le nombre de lignes affichées.
+ *
+ * Contrôles du modèle sans effet sur cette liste :
+ * - Règle d'origine : [NOM-R6] BDD.Controle_Avant_Modifications(VITI_RECETTES_DOUANES, "", 1) et [NOM-R10] (nAction 3) :
+ *   la procédure ne contrôle que PARTS_HISTORIQUE_MVT, APPORT_TRANSFERT ([COM-R1], [COM-R2], dont la demande de mot de
+ *   passe [COM-R6]) et PREFACTURES_ENTETES (docs/origine/procedures.md) ; pour VITI_RECETTES_DOUANES elle renvoie Vrai :
+ *   la création et la suppression continuent.
+ * - [COM-R3] à [COM-R5], [COM-R7] : lectures des paramètres d'affichage du socle (DEC-13), pas faites par l'écran.
+ * - [COM-R8] MDIFenetre_En_Cours : fenêtres MDI du poste, sans équivalent ; la fiche s'ouvre en dialogue.
+ * - [COM-R9], [COM-R10] Bloque_Enregistrement : remplacé par le contrôle de version du serveur (DEC-26).
+ * Page ouverte par son adresse, jamais en sélection (bOuvertureModale faux) : « Sélectionner » est masqué.
+ * À reprendre : raccourcis clavier Inser, Ctrl+M, Suppr, Ctrl+P, Ctrl+G annoncés (`aria-keyshortcuts`), non branchés.
  */
-export default function ListeDesRecettesDouanes() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+const PAGE = 'liste-des-recettes-douanes';
+const FICHE = 'liste-des-recettes-douanes-fiche';
+
+/** Ouverture en sélection (`bOuvertureModale`) : jamais pour une page ouverte par son adresse. */
+const OUVERTURE_EN_SELECTION = false;
+
+const MESSAGES: MessageDocumente[] = [
+  { nature: 'Erreur', texte: AUCUNE_LIGNE_RECETTE_DOUANE, contexte: 'Modifier (Ctrl+M), Consulter, Supprimer (Suppr) · aucune ligne choisie' },
+  { nature: 'Question', texte: questionRecettesNombreuses(SEUIL_RECETTES_DOUANES_NOMBREUSES), contexte: 'Modifier (Ctrl+M), Consulter · 1 000 lignes choisies ou plus' },
+  { nature: 'Question', texte: QUESTION_SUPPRESSION_RECETTE_DOUANE, contexte: 'Supprimer (Suppr) · « Supprimer » ou « Ne pas Supprimer »' },
+  { nature: 'Information', texte: `${SUPPRESSION_REFUSEE_RECETTE_DOUANE} Détail technique du refus : [détail]`, contexte: 'Supprimer (Suppr) · refus de la base' },
+];
+
+type Ton = 'info' | 'succes' | 'erreur';
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function messageErreur(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+function nombreLignes(nombre: number): string {
+  return libelleNombreRecettes(nombre, formatNombre(nombre));
+}
+
+/**
+ * Zone du tableau à hauteur bornée, avec défilement interne : avec un millier de lignes à 12 colonnes, la page ne
+ * s'étire plus sur des dizaines de milliers de pixels et la barre d'outils reste stable et cliquable.
+ * À reprendre (lead front) : `.table-wrap` (ZoneTableau, shared/ds) n'a pas de variante à hauteur bornée ; demande
+ * transmise au lead front, qui la remplacera à l'intégration. D'ici là, le plus proche du socle : ZoneTableau avec ce
+ * style minimal, sans couleur.
+ */
+const ZONE_DEFILANTE: CSSProperties = { maxHeight: '60vh', overflowY: 'auto' };
+
+interface PropsLigne {
+  ligne: VitiRecettesDouanes;
+  choisie: boolean;
+  onChoisir: (id: number, ajout: boolean) => void;
+  onToutChoisir: () => void;
+  onConsulter: (id: number) => void;
+}
+
+/**
+ * Une ligne : clic pour la choisir seule, Ctrl+clic pour l'ajouter ou la retirer, Ctrl+A pour tout choisir, double-clic
+ * pour consulter. Mémoïsée : un changement de choix ne rend que les lignes dont l'état change.
+ */
+const LigneRecetteDouane = memo(function LigneRecetteDouane({ ligne, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
+  const id = idRecetteDouane(ligne);
+
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      onToutChoisir();
+      return;
     }
-  }, []);
-
-  async function nouveauInser() {
-    // Règle d'origine : [Table_VITI_RECETTES_DOUANES/Ouvre_Fiche/R1] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R3] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R4] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-recettes-douanes-fiche");
-  }
-
-  async function modifierCtrlM() {
-    // Règle d'origine : [Table_VITI_RECETTES_DOUANES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_VITI_RECETTES_DOUANES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-recettes-douanes-fiche");
-  }
-
-  async function supprimerSuppr() {
-    // Règle d'origine : [Table_VITI_RECETTES_DOUANES/Supprimer/R1] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_VITI_RECETTES_DOUANES/Supprimer/R2] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
-  }
-
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
-  }
-
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function consulter() {
-    // Règle d'origine : [Table_VITI_RECETTES_DOUANES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_VITI_RECETTES_DOUANES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-recettes-douanes-fiche");
-  }
-
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
-  }
-
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+    if (id !== undefined && event.key === 'Enter') {
+      event.preventDefault();
+      onChoisir(id, event.ctrlKey || event.metaKey);
+    }
   }
 
   return (
-    <section className="screen" data-ecran={"Table_VITI_RECETTES_DOUANES"}>
-      <h1>{"Liste des recettes douanes"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Identifiant de VITI_RECETTES_DOUANES"}</span>
-          <input data-testid={"IDVITI_RECETTES_DOUANES"} value={values["IDVITI_RECETTES_DOUANES"] ?? ''} onChange={(event) => change("IDVITI_RECETTES_DOUANES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code"}</span>
-          <input data-testid={"CODE"} value={values["CODE"] ?? ''} onChange={(event) => change("CODE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Libellé"}</span>
-          <input data-testid={"LIBELLE"} value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Adresse 1"}</span>
-          <input data-testid={"ADRESSE1"} value={values["ADRESSE1"] ?? ''} onChange={(event) => change("ADRESSE1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Adresse 2"}</span>
-          <input data-testid={"ADRESSE2"} value={values["ADRESSE2"] ?? ''} onChange={(event) => change("ADRESSE2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code Postal"}</span>
-          <input data-testid={"CODEPOSTAL"} value={values["CODEPOSTAL"] ?? ''} onChange={(event) => change("CODEPOSTAL", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Ville"}</span>
-          <input data-testid={"VILLE"} value={values["VILLE"] ?? ''} onChange={(event) => change("VILLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Téléphone 1"}</span>
-          <input data-testid={"TELEPHONE1"} value={values["TELEPHONE1"] ?? ''} onChange={(event) => change("TELEPHONE1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Téléphone 2"}</span>
-          <input data-testid={"TELEPHONE2"} value={values["TELEPHONE2"] ?? ''} onChange={(event) => change("TELEPHONE2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Téléphone Portable"}</span>
-          <input data-testid={"TELEPHONEPORTABLE"} value={values["TELEPHONEPORTABLE"] ?? ''} onChange={(event) => change("TELEPHONEPORTABLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Télécopie"}</span>
-          <input data-testid={"TELECOPIE"} value={values["TELECOPIE"] ?? ''} onChange={(event) => change("TELECOPIE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"EMail"}</span>
-          <input data-testid={"ADRESSEEMAIL"} value={values["ADRESSEEMAIL"] ?? ''} onChange={(event) => change("ADRESSEEMAIL", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <tr
+      className={choisie ? 'is-selected' : undefined}
+      aria-selected={choisie}
+      tabIndex={0}
+      onClick={(event) => id !== undefined && onChoisir(id, event.ctrlKey || event.metaKey)}
+      onDoubleClick={() => id !== undefined && onConsulter(id)}
+      onKeyDown={auClavier}
+    >
+      <td className="table__num">{texte(ligne.IDVITI_RECETTES_DOUANES)}</td>
+      <td>
+        <strong>{texte(ligne.CODE)}</strong>
+      </td>
+      <td>{texte(ligne.LIBELLE)}</td>
+      <td>{texte(ligne.ADRESSE1)}</td>
+      <td>{texte(ligne.ADRESSE2)}</td>
+      <td>{texte(ligne.CODEPOSTAL)}</td>
+      <td>{texte(ligne.VILLE)}</td>
+      <td>{texte(ligne.TELEPHONE1)}</td>
+      <td>{texte(ligne.TELEPHONE2)}</td>
+      <td>{texte(ligne.TELEPHONEPORTABLE)}</td>
+      <td>{texte(ligne.TELECOPIE)}</td>
+      <td>{texte(ligne.ADRESSEEMAIL)}</td>
+    </tr>
+  );
+});
+
+export default function ListeDesRecettesDouanes() {
+  const port = useGateway(vitiRecettesDouanesGateway);
+  const [lignes, setLignes] = useState<VitiRecettesDouanes[]>([]);
+  const [selection, setSelection] = useState<number[]>([]);
+  /** Lignes gardées (« Garder (Ctrl+G) ») : la liste n'affiche qu'elles jusqu'à « Tout Voir ». */
+  const [gardees, setGardees] = useState<number[] | null>(null);
+  const [questionLongue, setQuestionLongue] = useState<{ mode: ModeRecetteDouane; ids: number[] } | null>(null);
+  const [suppression, setSuppression] = useState<number[] | null>(null);
+  const [avis, setAvis] = useState<{ texte: string; ton: Ton } | null>(null);
+  /** Origine (fin d'initialisation → RAD_AFFICHE) : la page ne s'annonce (`data-page`) qu'avec ses lignes. */
+  const [prete, setPrete] = useState(false);
+  const dialogues = useDialogues();
+  const ficheOuverte = dialogues.some((ouvert) => ouvert.route === FICHE);
+
+  const gardeesSet = gardees === null ? null : new Set(gardees);
+  const affichees = gardeesSet === null ? lignes : lignes.filter((ligne) => gardeesSet.has(idRecetteDouane(ligne) ?? -1));
+  const choisies = recettesChoisiesDansLOrdre(affichees, selection);
+  const selectionSet = new Set(selection);
+
+  /** Origine (RAD_AFFICHE) : exécution de la requête de la table. */
+  async function charger() {
+    try {
+      setLignes(trierRecettesDouanes(await port.list()));
+    } catch (cause) {
+      setAvis({ texte: messageErreur(cause), ton: 'erreur' });
+    } finally {
+      setPrete(true);
+    }
+  }
+
+  useEffect(() => {
+    void charger();
+  }, []);
+
+  /** Fonctions stables passées aux lignes mémoïsées ; elles lisent l'état courant par cette référence. */
+  const courant = useRef({ affichees, consulterLaLigne });
+  courant.current = { affichees, consulterLaLigne };
+
+  const choisir = useCallback((id: number, ajout: boolean) => {
+    setSelection((selectionCourante) => basculerRecette(selectionCourante, id, ajout));
+  }, []);
+
+  /** Ctrl+A : toutes les lignes affichées sont choisies, comme dans la table d'origine. */
+  const toutChoisir = useCallback(() => {
+    setSelection(courant.current.affichees.map(idRecetteDouane).filter((id): id is number => id !== undefined));
+  }, []);
+
+  const consulterParDoubleClic = useCallback((id: number) => courant.current.consulterLaLigne(id), []);
+
+  /**
+   * Ouverture de la fiche au-dessus de la liste (`MDIOuvre_OU_Active(sFiche, …, sModeOuverture, sFiltre)`) : une fiche
+   * déjà ouverte est gardée ; à sa fermeture, la liste est relue (`Set_Refresh_Sur_Focus`).
+   */
+  function afficherFiche(mode: ModeRecetteDouane, ids: number[]) {
+    if (ficheOuverte) return;
+    setAvis(null);
+    ouvrir(FICHE, { mode, ids }, () => void charger());
+  }
+
+  /**
+   * Origine (Ouvre_Fiche « Modif » / « Visu »).
+   * Règle d'origine : [NOM-R7] aucune ligne sélectionnée → « Aucune ligne sélectionnée dans la liste en cours ».
+   * Règle d'origine : [NOM-R8] 1 000 lignes sélectionnées ou plus → question ; « Passer » ouvre la fiche,
+   * « Ne pas passer » (2) arrête (RETOUR).
+   */
+  function ouvrirSelection(mode: ModeRecetteDouane) {
+    if (aucuneRecetteChoisie(choisies.length)) {
+      setAvis({ texte: AUCUNE_LIGNE_RECETTE_DOUANE, ton: 'erreur' });
+      return;
+    }
+    if (demandeConfirmationRecettes(choisies.length)) {
+      setAvis(null);
+      setQuestionLongue({ mode, ids: choisies });
+      return;
+    }
+    afficherFiche(mode, choisies);
+  }
+
+  /** Origine (Ouvre_Fiche « Création ») ; [NOM-R6] sans effet pour VITI_RECETTES_DOUANES (voir l'en-tête). */
+  function nouveau(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    afficherFiche('Création', []);
+  }
+
+  function modifier(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Modif');
+  }
+
+  function consulter(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Visu');
+  }
+
+  /** Double-clic sur une ligne : « Consulter ». */
+  function consulterLaLigne(id: number) {
+    setSelection([id]);
+    afficherFiche('Visu', [id]);
+  }
+
+  /**
+   * Origine (Supprimer, volet « Liste ») : table vide, rien (EstVide) ; [NOM-R9] aucune ligne → message ; sinon la
+   * question « Confirmez vous la suppression des lignes sélectionnées ? » (« Supprimer » / « Ne pas Supprimer »).
+   */
+  function supprimer() {
+    if (affichees.length === 0) return;
+    if (aucuneRecetteChoisie(choisies.length)) {
+      setAvis({ texte: AUCUNE_LIGNE_RECETTE_DOUANE, ton: 'erreur' });
+      return;
+    }
+    setAvis(null);
+    setSuppression(choisies);
+  }
+
+  /**
+   * Réponse « Supprimer » : [NOM-R10] le contrôle avant suppression renvoie Vrai pour VITI_RECETTES_DOUANES ; chaque
+   * ligne choisie est supprimée ; au premier refus, message d'origine et arrêt ; la liste est relue (RAD_AFFICHE).
+   */
+  async function confirmerSuppression() {
+    const ids = suppression ?? [];
+    setSuppression(null);
+    let refus: unknown = null;
+    for (const id of ids) {
+      try {
+        await port.remove(String(id));
+      } catch (cause) {
+        refus = cause;
+        break;
+      }
+    }
+    setSelection([]);
+    await charger();
+    if (refus === null) setAvis({ texte: 'Enregistré.', ton: 'succes' });
+    else setAvis({ texte: `${SUPPRESSION_REFUSEE_RECETTE_DOUANE} Détail technique du refus : ${messageErreur(refus)}`, ton: 'erreur' });
+  }
+
+  /** Origine (Imprimer → FAAExécute(faaImprimeEtatSurTable)) : impression de la table, par le navigateur. */
+  function imprimer() {
+    window.print();
+  }
+
+  /**
+   * Origine (Garder) : les lignes choisies vont au volet « Sélections », dont « Garder » relance la liste sur ces
+   * seules lignes. Le volet n'est pas repris : les deux étapes se font sur la liste.
+   */
+  function garder() {
+    if (choisies.length === 0) return;
+    setGardees(choisies);
+  }
+
+  /** Origine (ToutVoir) : filtre retiré, liste relue. */
+  function toutVoir() {
+    setGardees(null);
+    void charger();
+  }
+
+  /** Origine (BtnOK) : rend les identifiants choisis (Genere_Filtre(Vrai), séparés par « | »). */
+  function selectionner() {
+    if (choisies.length === 0) return;
+    fermer(choisies.join('|'));
+  }
+
+  /** Origine (Fermer, ferme(MaFenêtre)) : la liste se ferme ; une fiche ouverte au-dessus d'elle aussi. */
+  function fermerLaListe() {
+    if (ficheOuverte) fermer();
+    fermer();
+  }
+
+  if (!prete) return <div aria-busy="true" />;
+
+  return (
+    <div data-page={PAGE}>
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Liste des recettes douanes</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des recettes douanes</h1>
+          <p className="page-subtitle">Recettes douanes : code, libellé, adresse, code postal, ville et coordonnées.</p>
+        </div>
+      </div>
+      {avis && <Message texte={avis.texte} ton={avis.ton} />}
+      <Carte aria-labelledby="t-liste-recettes-douanes">
+        <CarteEnTete>
+          <CarteTitre id="t-liste-recettes-douanes">Recettes douanes</CarteTitre>
+          <Badge>{`${nombreLignes(affichees.length)} ${affichees.length > 1 ? 'affichées' : 'affichée'}`}</Badge>
+        </CarteEnTete>
+        <BarreOutils>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Insert" onClick={nouveau}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Control+M" onClick={modifier}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href={`#/${PAGE}`} onClick={consulter}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          <Bouton variante="fantome" taille="petit" aria-keyshortcuts="Control+P" onClick={imprimer}>
+            <Icone nom="print" />
+            Imprimer (Ctrl+P)
+          </Bouton>
+          <Bouton variante="fantome" taille="petit" aria-keyshortcuts="Control+G" onClick={garder}>
+            <Icone nom="filter" />
+            Garder (Ctrl+G)
+          </Bouton>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau style={ZONE_DEFILANTE}>
+          <Tableau>
+            <caption>Recettes douanes (Ctrl+clic pour choisir plusieurs lignes ou retirer une ligne du choix)</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col" className="table__num" aria-sort="ascending">
+                  Identifiant de VITI_RECETTES_DOUANES
+                </th>
+                <th scope="col">Code</th>
+                <th scope="col">Libellé</th>
+                <th scope="col">Adresse 1</th>
+                <th scope="col">Adresse 2</th>
+                <th scope="col">Code Postal</th>
+                <th scope="col">Ville</th>
+                <th scope="col">Téléphone 1</th>
+                <th scope="col">Téléphone 2</th>
+                <th scope="col">Téléphone Portable</th>
+                <th scope="col">Télécopie</th>
+                <th scope="col">EMail</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
+              {affichees.map((ligne) => {
+                const id = idRecetteDouane(ligne);
+                return (
+                  <LigneRecetteDouane
+                    key={texte(ligne.IDVITI_RECETTES_DOUANES)}
+                    ligne={ligne}
+                    choisie={id !== undefined && selectionSet.has(id)}
+                    onChoisir={choisir}
+                    onToutChoisir={toutChoisir}
+                    onConsulter={consulterParDoubleClic}
+                  />
+                );
+              })}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Nouveau"} onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" data-testid={"Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" data-testid={"Supprimer"} onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" data-testid={"Imprimer"} onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" data-testid={"BtnGarder"} onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Consulte"} onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" data-testid={"BtnToutVoir"} onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+        {affichees.length === 0 && <Vide>Aucune recette douane à afficher.</Vide>}
+      </Carte>
+      <MessagesEcran titre="Messages de la liste des recettes douanes" messages={MESSAGES} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>
+          <strong>{nombreLignes(affichees.length)}</strong>
+        </Montant>
+        <Espace />
+        <BoutonSelectionner visible={OUVERTURE_EN_SELECTION} onClick={selectionner} />
+        <Bouton onClick={fermerLaListe}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      {questionLongue && (
+        <Dialogue
+          titre={questionLongue.mode === 'Visu' ? 'Consulter' : 'Modifier (Ctrl+M)'}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestionLongue(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setQuestionLongue(null)}>
+                Ne pas passer
+              </Bouton>
+              <Bouton
+                variante="principal"
+                onClick={() => {
+                  const { mode, ids } = questionLongue;
+                  setQuestionLongue(null);
+                  afficherFiche(mode, ids);
+                }}
+              >
+                Passer
+              </Bouton>
+            </>
+          }
+        >
+          {/* Question d'origine d'Ouvre_Fiche, affichée dans `.message` comme tout message de l'écran. */}
+          <Message texte={questionRecettesNombreuses(questionLongue.ids.length)} ton="avertissement" />
+        </Dialogue>
+      )}
+      {suppression && (
+        <Dialogue
+          titre={QUESTION_SUPPRESSION_RECETTE_DOUANE}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setSuppression(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setSuppression(null)}>
+                {`Ne pas ${VERBE_SUPPRESSION_RECETTE_DOUANE}`}
+              </Bouton>
+              <Bouton variante="danger" onClick={() => void confirmerSuppression()}>
+                {VERBE_SUPPRESSION_RECETTE_DOUANE}
+              </Bouton>
+            </>
+          }
+        />
+      )}
+    </div>
   );
 }

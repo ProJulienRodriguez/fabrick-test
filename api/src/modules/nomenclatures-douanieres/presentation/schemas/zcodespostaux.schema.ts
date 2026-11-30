@@ -17,3 +17,14 @@ export const ZcodespostauxInputSchema = z.object({
   "CDC": field.optional(),
   "FlagCommune": field.optional(),
 });
+
+/** Chaîne de requête de GET /zcodespostaux/par-code-postal : le code postal saisi (vide : aucune ville). */
+export const VillesDuCodePostalSchema = z.object({
+  codePostal: z.string().max(10).optional(),
+});
+
+/** Chaîne de requête de GET /zcodespostaux/controle-ville : ville affichée et code postal saisi. */
+export const ControleVilleSchema = z.object({
+  ville: z.string().max(32).optional(),
+  codePostal: z.string().max(10).optional(),
+});

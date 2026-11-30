@@ -1,7 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { BusinessError } from '../../../core/errors/business-error';
 import type { Zcodespostaux } from '../domain/zcodespostaux';
+import { controlerVille, type ControleVille, villeSelectionneeDOffice, villesParCodePostal } from '../domain/rules/villes-par-code-postal';
 import { ZcodespostauxRepository } from './ports/zcodespostaux.repository';
+
+/** Réponse de la recherche des villes d'un code postal (super-champ SC_CP_Ville). */
+export interface VillesDuCodePostal {
+  villes: Zcodespostaux[];
+  /** Ville choisie d'office quand une seule correspond, sinon null (l'écran ouvre la liste). */
+  selection: Zcodespostaux | null;
+}
 
 /**
  * Cas d'usage de la ressource ZCODESPOSTAUX. Une règle de gestion s'écrit dans domain/rules/ (fonction
@@ -22,11 +30,31 @@ export class ZcodespostauxService {
     return row;
   }
 
+  /**
+   * Fiche recette douanière, SAI_CODEPOSTAL — Sortie du champ (domain/rules/villes-par-code-postal.ts) :
+   * villes dont le code postal commence par la saisie, et la ville choisie d'office si elle est seule.
+   */
+  async villesDuCodePostal(codePostal: string | undefined): Promise<VillesDuCodePostal> {
+    const villes = villesParCodePostal(await this.repository.findAll(), codePostal);
+    return { villes, selection: villeSelectionneeDOffice(villes) };
+  }
+
+  /**
+   * Fiche recette douanière, COMBO_ZCODESPOSTAUX — Sortie du champ (domain/rules/villes-par-code-postal.ts) :
+   * ville référencée, refusée ou vide ; aucune écriture (ajout d'une ville : À reprendre, option désactivée).
+   */
+  async controlerVille(ville: string | undefined, codePostal: string | undefined): Promise<ControleVille> {
+    return controlerVille(await this.repository.findAll(), ville, codePostal);
+  }
+
   create(input: Partial<Zcodespostaux>): Promise<Zcodespostaux> {
+    // Aucune de ces règles ne vient d'un écran du lot L6 : ce sont les confirmations des écrans d'import (lot L15
+    // « Imports », module imports-de-donnees), qui écrivent ZCODESPOSTAUX parmi d'autres tables. Les appliquer ici
+    // exigerait une confirmation d'import à chaque création de ville : aucune règle ajoutée à la création générique.
     // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [Fen_Import_Apporteurs/RAD_VALIDE/R1] Fen_Import_Apporteurs › Valider : si Dialogue("Confirmez-vous l'importation du fichier apporteur ?") = 2 → le message « Confirmez-vous l'importation du fichier apporteur ? » est affiché
-    // - [Fen_Import_Contacts/RAD_VALIDE/R1] Fen_Import_Contacts › Valider : si Dialogue("Confirmez-vous l'importation du fichier contact ?") = 2 → le message « Confirmez-vous l'importation du fichier contact ? » est affiché
-    // - [Fen_Import_VIOLES/RAD_VALIDE/R1] Fen_Import_VIOLES › Valider : si Dialogue("Confirmez-vous l'importation des fichiers de Violes ?") = 2 → le message « Confirmez-vous l'importation des fichiers de Violes ? » est affiché
+    // - [IMP-R30] Importation des apporteurs › Valider : si Dialogue("Confirmez-vous l'importation du fichier apporteur ?") = 2 → le message « Confirmez-vous l'importation du fichier apporteur ? » est affiché
+    // - [IMP-R6] Importation des contacts › Valider : si Dialogue("Confirmez-vous l'importation du fichier contact ?") = 2 → le message « Confirmez-vous l'importation du fichier contact ? » est affiché
+    // - [IMP-R42] Importation des données de Violes › Valider : si Dialogue("Confirmez-vous l'importation des fichiers de Violes ?") = 2 → le message « Confirmez-vous l'importation des fichiers de Violes ? » est affiché
     return this.repository.create(input);
   }
 

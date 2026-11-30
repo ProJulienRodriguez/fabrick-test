@@ -7,7 +7,7 @@ import { ZcodespostauxController } from './presentation/http/zcodespostaux.contr
 
 /**
  * L6 — Nomenclatures douanières.
- * Écrans d'origine : Fiche_FAMILLES_PRODUITS_DOUANES, Fiche_NOMENCLATURE_CEE, Fiche_PRODUITS_DOUANES, Fiche_SOUS_ENTREPOSITAIRES, Fiche_Types_Droits, Fiche_VITI_RECETTES_DOUANES, Table_FAMILLES_PRODUITS_DOUANES, Table_NOMENCLATURE_CEE, Table_PRODUITS_DOUANES, Table_SOUS_ENTREPOSITAIRES, Table_TYPES_DROITS, Table_VITI_RECETTES_DOUANES.
+ * Écrans d'origine : Fiche famille de produit douane, Fiche nomenclature CEE, Fiche Produit douane, Fiche Sous Entrepositaire, Liste des types de droits, Fiche recette douanière, Liste des familles produits douanes, Liste des nomenclatures CEE, Liste des produits douanes, Liste des sous entrepositaires, Liste des types de droits, Liste des recettes douanes.
  */
 @Module({
   controllers: [ZcodespostauxController],
