@@ -8,8 +8,10 @@ import {
   bbanEnCases,
   bbanSansEspace,
   champsObligatoiresManquantsBanque,
+  champsObligatoiresManquantsCollecte,
   champsObligatoiresManquantsExport,
   champsObligatoiresManquantsVirement,
+  montantCollecte,
   ribSuitIban,
 } from './fiche';
 
@@ -36,4 +38,15 @@ export function verifierFiches(): void {
   attendre(ribSuitIban('fr', 'A'.repeat(23)), 'IBAN français');
   attendre(!ribSuitIban('BE', 'A'.repeat(23)), 'IBAN étranger');
   attendre(!ribSuitIban('FR', 'A'.repeat(22)), 'BBAN incomplet');
+  // Fiche collecte — Controle_Fiche_Local l. 748-749 : campagne et apporteur obligatoires.
+  attendre(champsObligatoiresManquantsCollecte({}).join(',') === 'CAMPAGNE,IDAPPORTEURS', 'collecte vide');
+  attendre(champsObligatoiresManquantsCollecte({ CAMPAGNE: '2025' }).join(',') === 'IDAPPORTEURS', 'collecte sans apporteur');
+  attendre(champsObligatoiresManquantsCollecte({ CAMPAGNE: 2025, IDAPPORTEURS: 1 }).length === 0, 'collecte complète');
+  // Fiche collecte — Maj_Champ : MONTANT = Arrondi(ALCOOL * TARIF, 2), décimal exact (DEC-33).
+  attendre(montantCollecte('12.345', '3.1') === '38.27', 'montant arrondi au centime');
+  attendre(montantCollecte('0.005', '1') === '0.01', 'demi-centime arrondi loin de zéro');
+  attendre(montantCollecte('-0.005', '1') === '-0.01', 'montant négatif');
+  attendre(montantCollecte('4', '2,5') === '10.00', 'virgule décimale');
+  attendre(montantCollecte('', '2.5') === '0.00', 'alcool vide');
+  attendre(montantCollecte('abc', '2') === '', 'saisie non numérique');
 }

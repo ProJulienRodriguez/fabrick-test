@@ -1,227 +1,304 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
+// Écran construit sur le modèle de la liste des banques (aucune maquette de la collecte) : mêmes blocs et classes, branché.
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { basePaiementCollecteGateway, type LigneCollecteSaisie } from '../../../entities/base-paiement-collecte';
 import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import {
+  Badge,
+  BarreOutils,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteTitre,
+  Choix,
+  Espace,
+  FilAriane,
+  Icone,
+  MenuDeroulant,
+  Montant,
+  Tableau,
+  Vide,
+  ZoneTableau,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, ouvrir } from '../../../shared/router';
+import { Message, MessagesEcran, Pagination, formatNombre } from '../../../shared/ui';
+import { LIGNES_PAR_PAGE, MESSAGES_LISTE, messageErreur, useListe } from '../model/liste';
+import QuestionsListe from './QuestionsListe';
 
 /**
- * Écran d'origine Liste des collectes (« Liste des collectes »), lot L8 — Facturation et règlements.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Liste des collectes (page `#/liste-des-collectes`, lot L8), fenêtre d'origine Liste des collectes sur le
+ * modèle Modele_Table_Mere (docs/origine/table_base_paiement_collecte.md). Données : requête Req_Table_BASE_PAIEMENT_COLLECTE,
+ * servie par `GET /base_paiement_collecte/saisie` (table BASE_PAIEMENT_COLLECTE du lot L10, DEC-31) dont on ne garde que
+ * les collectes enregistrées. La « Somme » (Colonne1) est le nombre de collectes affichées. La fiche collecte s'ouvre en
+ * dialogue au-dessus de la liste.
+ *
+ * Sel_Campagne (RAD_AFFICHE l. 168-170) : 1 → campagne en cours (SOCIETE.CampagneEnCours), sinon toutes ; relue à chaque
+ * modification.
+ *
+ * Règle d'origine : [FR-R26] Nouveau : `BDD.Controle_Avant_Modifications(sNomFic, "", 1)` ne porte de règle pour aucune
+ * table de collecte (docs/origine/procedures.md) : la fiche s'ouvre en « Création » (useListe.nouveau).
+ * Règle d'origine : [FR-R27] Modifier / Consulter sans ligne choisie → « Aucune ligne sélectionnée dans la liste en cours ».
+ * Règle d'origine : [FR-R28] 1 000 lignes choisies ou plus → « Vous avez demandé à passer en modification sur [n] fiche(s).
+ * Cette opération peut être relativement longue. » (Passer / Ne pas passer).
+ * Règle d'origine : [FR-R29] Supprimer sans ligne choisie → « Aucune ligne sélectionnée dans la liste en cours ».
+ * Règle d'origine : [FR-R30] question « Confirmez vous la suppression des lignes sélectionnées ? », puis suppression ;
+ * un refus du serveur s'affiche « La suppression a été refusé. Détail technique du refus : … ».
+ *
+ * À reprendre :
+ * - Ordre de Req_Table_BASE_PAIEMENT_COLLECTE inconnu (requête absente de docs/origine) : tri par identifiant croissant,
+ *   par déduction.
+ * - [COM-R3], [COM-R4], [COM-R5], [COM-R7] : contrôles des paramètres d'affichage du socle, sans opération au contrat du lot.
+ * - [COM-R9], [COM-R10] : blocage d'enregistrement du poste (Bloque_Enregistrement), sans équivalent web.
+ * - Mode loupe de la table (EcrChargeModeLoupe) : procédure du socle absente de l'espace.
  */
-export default function ListeDesCollectes() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+const PAGE = 'liste-des-collectes';
+const FICHE = 'liste-des-collectes-fiche';
+
+function nombreCollectes(nombre: number): string {
+  return `${formatNombre(nombre)} ${nombre > 1 ? 'collectes' : 'collecte'}`;
+}
+
+
+interface PropsLigne {
+  collecte: LigneCollecteSaisie;
+  choisie: boolean;
+  onChoisir: (id: number, ajout: boolean) => void;
+  onToutChoisir: () => void;
+  onConsulter: (id: number) => void;
+}
+
+/** Une collecte : clic pour la choisir seule, Ctrl+clic pour l'ajouter, Ctrl+A pour tout choisir, double-clic pour la consulter. */
+function LigneCollecte({ collecte: c, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
+  const id = c.IDBASE_PAIEMENT_COLLECTE;
+
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      onToutChoisir();
+      return;
     }
-  }, []);
-
-  async function nouveauInser() {
-    // Règle d'origine : [FR-R26] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [COM-R1] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [COM-R2] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R6] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-collectes-fiche");
-  }
-
-  async function modifierCtrlM() {
-    // Règle d'origine : [FR-R27] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [FR-R28] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-collectes-fiche");
-  }
-
-  async function supprimerSuppr() {
-    // Règle d'origine : [FR-R29] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [FR-R30] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [COM-R9] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R10] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
-  }
-
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
-  }
-
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function consulter() {
-    // Règle d'origine : [FR-R27] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [FR-R28] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-collectes-fiche");
-  }
-
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
-  }
-
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      onChoisir(id, event.ctrlKey || event.metaKey);
+    }
   }
 
   return (
-    <section className="screen" data-page={"liste-des-collectes"}>
-      <h1>{"Liste des collectes"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select value={values["Sel_Campagne"] ?? ''} onChange={(event) => change("Sel_Campagne", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Identifiant de BASE_PAIEMENT_COLLECTE"}</span>
-          <input value={values["IDBASE_PAIEMENT_COLLECTE"] ?? ''} onChange={(event) => change("IDBASE_PAIEMENT_COLLECTE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Campagne"}</span>
-          <input value={values["Campagne"] ?? ''} onChange={(event) => change("Campagne", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDAPPORTEURS"}</span>
-          <input value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code apporteur"}</span>
-          <input value={values["CODE_APPORTEUR"] ?? ''} onChange={(event) => change("CODE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Raison sociale"}</span>
-          <input value={values["Raison_sociale"] ?? ''} onChange={(event) => change("Raison_sociale", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Alcool"}</span>
-          <input value={values["ALCOOL"] ?? ''} onChange={(event) => change("ALCOOL", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Tarif"}</span>
-          <input value={values["TARIF"] ?? ''} onChange={(event) => change("TARIF", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Montant"}</span>
-          <input value={values["MONTANT"] ?? ''} onChange={(event) => change("MONTANT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Numéro de facture"}</span>
-          <input value={values["FACTURE"] ?? ''} onChange={(event) => change("FACTURE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <tr
+      className={choisie ? 'is-selected' : undefined}
+      aria-selected={choisie}
+      tabIndex={0}
+      onClick={(event) => onChoisir(id, event.ctrlKey || event.metaKey)}
+      onDoubleClick={() => onConsulter(id)}
+      onKeyDown={auClavier}
+    >
+      <td className="table__num muted">{id}</td>
+      <td className="table__num">{c.CAMPAGNE}</td>
+      <td>{c.CODE_APPORTEUR}</td>
+      <td>
+        <strong>{c.RAISON_SOCIALE}</strong>
+      </td>
+      <td className="table__num">{formatNombre(c.ALCOOL)}</td>
+      <td className="table__num">{formatNombre(c.TARIF)}</td>
+      <td className="table__num">{formatNombre(c.MONTANT, 2)}</td>
+      <td>{c.FACTURE}</td>
+    </tr>
+  );
+}
+
+export default function ListeDesCollectes() {
+  const collectes = useGateway(basePaiementCollecteGateway);
+  const societe = useGateway(societeGateway);
+  const [selCampagne, setSelCampagne] = useState<1 | 2>(1);
+  const [campagneEnCours, setCampagneEnCours] = useState<number | undefined>(undefined);
+  const [erreurSociete, setErreurSociete] = useState('');
+
+  useEffect(() => {
+    societe
+      .list()
+      .then((lignes) => setCampagneEnCours(lignes[0]?.CampagneEnCours ?? 0))
+      .catch((cause: unknown) => {
+        setErreurSociete(messageErreur(cause));
+        setCampagneEnCours(0);
+      });
+  }, []);
+
+  // RAD_AFFICHE : Variables.nCampagneEnCours est lue une fois (SOCIETE) ; la liste attend cette valeur.
+  const campagneLue = async (): Promise<number> => {
+    if (campagneEnCours !== undefined) return campagneEnCours;
+    const lignes = await societe.list();
+    return lignes[0]?.CampagneEnCours ?? 0;
+  };
+
+  const liste = useListe<LigneCollecteSaisie>({
+    fiche: FICHE,
+    charger: async () => {
+      const campagne = selCampagne === 1 ? await campagneLue() : 0;
+      const lignes = await collectes.lignesSaisie({ IDAPPORTEURS: 0, CAMPAGNE: campagne });
+      // Les apporteurs sans collecte (identifiant 0) ne sont pas des lignes de BASE_PAIEMENT_COLLECTE.
+      return [...lignes.filter((l) => l.IDBASE_PAIEMENT_COLLECTE > 0)].sort((a, b) => a.IDBASE_PAIEMENT_COLLECTE - b.IDBASE_PAIEMENT_COLLECTE);
+    },
+    idDe: (l) => l.IDBASE_PAIEMENT_COLLECTE,
+    supprimerLigne: (id) => collectes.remove(String(id)),
+    nombre: formatNombre,
+  });
+
+  // Sel_Campagne — À chaque modification : RAD_AFFICHE.
+  useEffect(() => {
+    if (liste.chargee) void liste.relire();
+  }, [selCampagne]);
+
+  const [page, setPage] = useState(0);
+  const affichees = liste.visibles;
+  // Ctrl+A choisit toutes les lignes affichées, toutes pages comprises (table d'origine).
+  const ids = affichees.map((c) => c.IDBASE_PAIEMENT_COLLECTE);
+  const nombrePages = Math.max(1, Math.ceil(affichees.length / LIGNES_PAR_PAGE));
+  const pageCourante = Math.min(page, nombrePages - 1);
+  const lignesPage = affichees.slice(pageCourante * LIGNES_PAR_PAGE, (pageCourante + 1) * LIGNES_PAR_PAGE);
+  const debut = affichees.length === 0 ? 0 : pageCourante * LIGNES_PAR_PAGE + 1;
+  const fin = pageCourante * LIGNES_PAR_PAGE + lignesPage.length;
+  const prete = liste.chargee && campagneEnCours !== undefined;
+
+  const lien = (action: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    action();
+  };
+
+  return (
+    // La page n'est annoncée (data-page) qu'une fois la table remplie, comme la fenêtre d'origine (RAD_AFFICHE à l'ouverture).
+    <div data-page={prete ? PAGE : undefined} aria-busy={!prete}>
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Liste des collectes</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des collectes</h1>
+          <p className="page-subtitle">Base de paiement de la collecte : alcool, tarif et montant par apporteur et par campagne.</p>
+        </div>
+      </div>
+      {erreurSociete && <Message texte={erreurSociete} ton="erreur" />}
+      {liste.avis && <Message texte={liste.avis.texte} ton={liste.avis.ton} />}
+      <Carte aria-labelledby="t-liste">
+        <CarteEnTete>
+          <CarteTitre id="t-liste">Collectes</CarteTitre>
+          <Badge>{nombreCollectes(affichees.length)}</Badge>
+        </CarteEnTete>
+        <BarreOutils role="search" aria-label="Filtrer les collectes">
+          {/* Sel_Campagne : libellés des options déduits de RAD_AFFICHE (1 = campagne en cours, sinon toutes). */}
+          <fieldset className="chips">
+            <legend className="label">Campagne</legend>
+            <label className="check">
+              <Choix name="collectes-campagne" checked={selCampagne === 1} onChange={() => setSelCampagne(1)} /> Campagne en cours
+            </label>
+            <label className="check">
+              <Choix name="collectes-campagne" checked={selCampagne === 2} onChange={() => setSelCampagne(2)} /> Toutes
+            </label>
+          </fieldset>
+        </BarreOutils>
+        <BarreOutils>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Insert" onClick={lien(liste.nouveau)}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Control+M" onClick={lien(liste.modifier)}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href={`#/${PAGE}`} onClick={lien(liste.consulter)}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={liste.toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          <MenuDeroulant libelle="Plus d'actions" open>
+            {/* Imprimer (FAAExécute(faaImprimeEtatSurTable)) : impression de la page par le navigateur. */}
+            <Bouton aria-keyshortcuts="Control+P" onClick={() => window.print()}>
+              <Icone nom="print" />
+              Imprimer (Ctrl+P)
+            </Bouton>
+            <Bouton aria-keyshortcuts="Control+G" onClick={liste.garder}>
+              <Icone nom="filter" />
+              Garder (Ctrl+G)
+            </Bouton>
+          </MenuDeroulant>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={liste.supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>Collectes de la base de paiement</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col" className="table__num" aria-sort="ascending">
+                  Identifiant
+                </th>
+                <th scope="col" className="table__num">
+                  Campagne
+                </th>
+                <th scope="col">Code apporteur</th>
+                <th scope="col">Raison sociale</th>
+                <th scope="col" className="table__num">
+                  Alcool
+                </th>
+                <th scope="col" className="table__num">
+                  Tarif
+                </th>
+                <th scope="col" className="table__num">
+                  Montant
+                </th>
+                <th scope="col">Numéro de facture</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
+              {lignesPage.map((collecte) => (
+                <LigneCollecte
+                  key={collecte.IDBASE_PAIEMENT_COLLECTE}
+                  collecte={collecte}
+                  choisie={liste.choisies.has(collecte.IDBASE_PAIEMENT_COLLECTE)}
+                  onChoisir={liste.choisir}
+                  onToutChoisir={() => liste.toutChoisir(ids)}
+                  onConsulter={liste.consulterLigne}
+                />
               ))}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+        {affichees.length === 0 && <Vide>Aucune collecte à afficher.</Vide>}
+        {affichees.length > LIGNES_PAR_PAGE && (
+          <Pagination debut={debut} fin={fin} total={affichees.length} onPrecedent={() => setPage(pageCourante - 1)} onSuivant={() => setPage(pageCourante + 1)} />
+        )}
+      </Carte>
+      <MessagesEcran titre="Messages de la liste et de la fiche" messages={MESSAGES_LISTE} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>
+          <strong>{nombreCollectes(affichees.length)}</strong>
+        </Montant>
+        <Espace />
+        {/* Sélectionner (BtnOK) n'est visible qu'en ouverture modale (bOuvertureModale) : jamais pour une page (DEC-30). */}
+        <Bouton variante="principal" hidden onClick={liste.selectionner}>
+          <Icone nom="check" />
+          Sélectionner
+        </Bouton>
+        <Bouton onClick={liste.fermerListe}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      <QuestionsListe
+        longue={liste.longue}
+        onFermerLongue={liste.fermerLongue}
+        aSupprimer={liste.aSupprimer}
+        onSupprimer={() => void liste.confirmerSuppression()}
+        onNePasSupprimer={liste.annulerSuppression}
+      />
+    </div>
   );
 }

@@ -41,6 +41,61 @@ export function champsObligatoiresManquantsExport(fiche: ExportsComptables): Arr
   return champs.filter((champ) => vide(fiche[champ]));
 }
 
+/**
+ * Fiche collecte, Controle_Fiche_Local (docs/origine/fiche_base_paiement_collecte.md l. 748-749) : campagne et apporteur
+ * (Combo_ApporteursCode, lié à BASE_PAIEMENT_COLLECTE.IDAPPORTEURS) obligatoires.
+ */
+export function champsObligatoiresManquantsCollecte(fiche: {
+  CAMPAGNE?: number | string;
+  IDAPPORTEURS?: number | string;
+}): Array<'CAMPAGNE' | 'IDAPPORTEURS'> {
+  const champs: Array<'CAMPAGNE' | 'IDAPPORTEURS'> = ['CAMPAGNE', 'IDAPPORTEURS'];
+  return champs.filter((champ) => vide(fiche[champ]));
+}
+
+interface Decimal {
+  entier: bigint;
+  echelle: number;
+}
+
+const DECIMAL_SAISI = /^(-?)(\d*)(?:[.,](\d*))?$/;
+
+/** Texte décimal saisi (point ou virgule) en entier mis à l'échelle ; vide → 0 ; `undefined` si ce n'est pas un nombre. */
+function lireDecimal(texte: string): Decimal | undefined {
+  const saisie = texte.trim();
+  if (saisie === '') return { entier: 0n, echelle: 0 };
+  const morceaux = DECIMAL_SAISI.exec(saisie);
+  if (!morceaux) return undefined;
+  const [, signe, partieEntiere = '', partieDecimale = ''] = morceaux;
+  if (partieEntiere === '' && partieDecimale === '') return undefined;
+  const valeur = BigInt(`${partieEntiere || '0'}${partieDecimale}`);
+  return { entier: signe === '-' ? -valeur : valeur, echelle: partieDecimale.length };
+}
+
+/** Arrondi à deux décimales, la moitié loin de zéro (Arrondi du WLangage). */
+function versDeuxDecimales({ entier, echelle }: Decimal): bigint {
+  if (echelle <= 2) return entier * 10n ** BigInt(2 - echelle);
+  const diviseur = 10n ** BigInt(echelle - 2);
+  const absolu = entier < 0n ? -entier : entier;
+  const quotient = absolu / diviseur + (2n * (absolu % diviseur) >= diviseur ? 1n : 0n);
+  return entier < 0n ? -quotient : quotient;
+}
+
+/**
+ * Fiche collecte, Maj_Champ (docs/origine/fiche_base_paiement_collecte.md l. 821-823), appelée à chaque modification de
+ * l'alcool ou du tarif : MONTANT = Arrondi(ALCOOL * TARIF, 2). Calcul décimal exact (DEC-33), rendu en texte « 12.35 » ;
+ * '' si l'une des saisies n'est pas un nombre.
+ */
+export function montantCollecte(alcool: string, tarif: string): string {
+  const a = lireDecimal(alcool);
+  const t = lireDecimal(tarif);
+  if (!a || !t) return '';
+  const centimes = versDeuxDecimales({ entier: a.entier * t.entier, echelle: a.echelle + t.echelle });
+  const absolu = centimes < 0n ? -centimes : centimes;
+  const texte = `${absolu / 100n}.${(absolu % 100n).toString().padStart(2, '0')}`;
+  return centimes < 0n ? `-${texte}` : texte;
+}
+
 /** Message d'origine de la règle l. 733 (info, nRetour = -2). */
 export const MESSAGE_GENERATION_A_COCHER = 'Vous devez cocher la génération de la facturation ou des règlements.';
 
