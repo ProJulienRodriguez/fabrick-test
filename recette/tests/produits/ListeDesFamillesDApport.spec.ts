@@ -47,7 +47,7 @@ test.describe("Produits › Liste des familles d'apport", { tag: ["@page-liste-d
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R3", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-familles-d-apport");
     const ecran = page.locator("[data-page=\"liste-des-familles-d-apport\"]");
     await expect(ecran.first()).toBeVisible();
@@ -55,7 +55,7 @@ test.describe("Produits › Liste des familles d'apport", { tag: ["@page-liste-d
     await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R4", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-familles-d-apport");
     const ecran = page.locator("[data-page=\"liste-des-familles-d-apport\"]");
     await expect(ecran.first()).toBeVisible();
@@ -63,7 +63,7 @@ test.describe("Produits › Liste des familles d'apport", { tag: ["@page-liste-d
     await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R5", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-familles-d-apport");
     const ecran = page.locator("[data-page=\"liste-des-familles-d-apport\"]");
     await expect(ecran.first()).toBeVisible();
@@ -103,6 +103,9 @@ test.describe("Produits › Liste des familles d'apport", { tag: ["@page-liste-d
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [PRO-R18] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -113,6 +116,9 @@ test.describe("Produits › Liste des familles d'apport", { tag: ["@page-liste-d
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [PRO-R19] porte sur 1 000 lignes sélectionnées ou plus ; Ctrl+A choisit toute la liste (jeu
+    // d'essai : plus de 1 000 familles).
+    if (await ligne.isVisible()) await ligne.press("ControlOrMeta+a");
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();
@@ -132,6 +138,10 @@ test.describe("Produits › Liste des familles d'apport", { tag: ["@page-liste-d
     // Confirmation possible : « Oui » si elle s'affiche.
     const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
+    // Complété : la confirmation d'origine (Supprimer : Dialogue("%1", sMessage, sVerbeConfirmation), boutons
+    // « %2 » / « Ne pas %2 ») se répond par « Supprimer ».
+    const confirmer = page.getByRole("dialog").getByRole("button", { name: "Supprimer", exact: true });
+    await confirmer.waitFor({ state: 'visible', timeout: 3000 }).then(() => confirmer.click(), () => undefined);
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     // Message d'erreur attendu.
     // Question à l'utilisateur attendue.
@@ -147,6 +157,9 @@ test.describe("Produits › Liste des familles d'apport", { tag: ["@page-liste-d
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [PRO-R20] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });

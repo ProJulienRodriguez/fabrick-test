@@ -1,0 +1,6 @@
+/* Liste des familles d'apport : 13 colonnes sur plus de 1 000 lignes. Ctrl+A choisit toute la liste ; le fondu de
+   couleur du kit, appliqué alors à plus de 13 000 cellules à la fois, fige la page le temps de l'animation. La couleur
+   de la ligne choisie change sans fondu sur cette seule liste. */
+[data-page='liste-des-familles-d-apport'] .table td {
+  transition: none;
+}
