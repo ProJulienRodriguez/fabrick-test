@@ -1,12 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { BusinessError } from '../../../core/errors/business-error';
 import type { JournalDeBord } from '../domain/journal-de-bord';
+import { verifierActionObligatoire } from '../domain/rules/journal-de-bord';
 import { JournalDeBordRepository } from './ports/journal-de-bord.repository';
 
 /**
  * Cas d'usage de la ressource JOURNAL_DE_BORD. Une règle de gestion s'écrit dans domain/rules/ (fonction
  * pure, testée) et s'appelle ici ; elle lève une BusinessError, traduite en statut HTTP par le
  * filtre du socle.
+ *
+ * Les écrans qui inscrivent une action au journal (Action_Ponctuelle) passent par le port « journal » du socle
+ * (JournalPort, DEC-13), pas par cette ressource.
  */
 @Injectable()
 export class JournalDeBordService {
@@ -22,81 +26,71 @@ export class JournalDeBordService {
     return row;
   }
 
-  create(input: Partial<JournalDeBord>): Promise<JournalDeBord> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [Composant_Parametres/Parametre_Lit/R1] Fen_Principale › Modification mot de passe administrateur : si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R2] Fen_Principale › Modification mot de passe administrateur : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R3] Fen_Principale › Modification mot de passe administrateur : si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // - [Composant_Parametres/Est_Parametre_Valide/R1] Fen_Principale › Modification mot de passe administrateur : si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Composant_Parametres/Parametre_Ecrit/R1] Fen_Principale › Modification mot de passe administrateur : si taille(sFamille) = 0 OU taille(sFamille) > 50 → le message « Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R2] Fen_Principale › Modification mot de passe administrateur : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R3] Fen_Principale › Modification mot de passe administrateur : si Taille(sValeur) > 255 → le message « Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R4] Fen_Principale › Modification mot de passe administrateur : si bRetour ET PAS Est_Parametre_Valide(sFamille, sClef) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R5] Fen_Principale › Modification mot de passe administrateur : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "B" ET sValeur <> "0" ET sValeur <> "1" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1) » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R6] Fen_Principale › Modification mot de passe administrateur : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET PAS EstNumérique(sValeur) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R7] Fen_Principale › Modification mot de passe administrateur : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale] » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R8] Fen_Principale › Modification mot de passe administrateur : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min] » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R9] Fen_Principale › Modification mot de passe administrateur : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max] » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R10] Fen_Principale › Modification mot de passe administrateur : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET PAS DateValide(sValeur) ET sValeur <> "" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R11] Fen_Principale › Modification mot de passe administrateur : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)] » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R12] Fen_Principale › Modification mot de passe administrateur : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)] » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R1] Fen_Principale › Génération mot de passe utilisateur : si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R2] Fen_Principale › Génération mot de passe utilisateur : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R3] Fen_Principale › Génération mot de passe utilisateur : si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // - [Composant_Parametres/Est_Parametre_Valide/R1] Fen_Principale › Génération mot de passe utilisateur : si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Composant_Parametres/Parametre_Lit/R1] Fen_Principale › Mode administrateur : si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R2] Fen_Principale › Mode administrateur : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R3] Fen_Principale › Mode administrateur : si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // - [Composant_Parametres/Est_Parametre_Valide/R1] Fen_Principale › Mode administrateur : si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Composant_Parametres/Parametre_Lit/R1] Fen_Principale › Paramètres : si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R2] Fen_Principale › Paramètres : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R3] Fen_Principale › Paramètres : si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // - [Composant_Parametres/Est_Parametre_Valide/R1] Fen_Principale › Paramètres : si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Composant_Parametres/Parametre_Ecrit/R1] Fen_Principale › Paramètres : si taille(sFamille) = 0 OU taille(sFamille) > 50 → le message « Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R2] Fen_Principale › Paramètres : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R3] Fen_Principale › Paramètres : si Taille(sValeur) > 255 → le message « Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R4] Fen_Principale › Paramètres : si bRetour ET PAS Est_Parametre_Valide(sFamille, sClef) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R5] Fen_Principale › Paramètres : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "B" ET sValeur <> "0" ET sValeur <> "1" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1) » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R6] Fen_Principale › Paramètres : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET PAS EstNumérique(sValeur) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R7] Fen_Principale › Paramètres : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale] » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R8] Fen_Principale › Paramètres : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min] » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R9] Fen_Principale › Paramètres : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max] » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R10] Fen_Principale › Paramètres : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET PAS DateValide(sValeur) ET sValeur <> "" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R11] Fen_Principale › Paramètres : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)] » est affiché
-    // - [Composant_Parametres/Parametre_Ecrit/R12] Fen_Principale › Paramètres : si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)] » est affiché
-    // - [Fiche_JournalDeBord/Valider/R1] Fiche_JournalDeBord › Valider : si bCreation ET Libelle_Action = "" → le message « Action obligatoire » est affiché
-    // - [SQLInterface/HAJOUTE/R2] Fiche_JournalDeBord › Valider : si :nModeSourceDeDonnees <> hModifieFichier → le message « SQLInterface Source de données [:sAlias] ouverte en lecture seule ! Modification d'enregistrement annulée ! » est affiché
-    // - [Fen_RepartitionCaveGroupement/RAD_VALIDE/R1] Fen_RepartitionCaveGroupement › Valider : si PAS FeuxTricolores.Controle_Feux(Vrai, Faux) → le traitement est interrompu
-    // - [Fen_RepartitionCaveGroupement/RAD_VALIDE/R2] Fen_RepartitionCaveGroupement › Valider : si Dialogue("Confirmez-Vous la génération des répartitions des Groupement(s)/Cave(s) sélectionnées ?") = 2 → le message « Confirmez-Vous la génération des répartitions des Groupement(s)/Cave(s) sélectionnées ? » est affiché
-    // - [Fen_RepartitionCaveGroupement/RAD_VALIDE/R3] Fen_RepartitionCaveGroupement › Valider : si HErreurBlocage() = Vrai ET OuiNon("Le verrouillage des apports a échoué", "Un autre poste doit être en train de travailler sur les apports", "Voulez vous réessayer?") <> Oui → le message « Le verrouillage des apports a échoué Un autre poste doit être en train de travailler sur les apports Voulez vous réessayer? » est affiché
-    // - [Fen_RepartitionCaveGroupement/RAD_VALIDE/R4] Fen_RepartitionCaveGroupement › Valider : si MonGroupe:bSel ET Verifier_Groupe_Sans_FrAgri(MonGroupe, monRejetRepartition, nNiveauRejet) ET PAS Procedures_Globales_ClientX.ZRechercheAvecBlocage(APPORTS..Nom, APPORTS.IDAPPORTS..Nom, nIdApport) → le message « Répartition Cave/Groupement Opération annulée » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R1] Fen_RepartitionCaveGroupement › Valider : si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R2] Fen_RepartitionCaveGroupement › Valider : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R3] Fen_RepartitionCaveGroupement › Valider : si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // - [Composant_Parametres/Est_Parametre_Valide/R1] Fen_RepartitionCaveGroupement › Valider : si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Procedures_Globales_ClientX/ZRechercheAvecBlocage/R1] Fen_RepartitionCaveGroupement › Valider : si PAS HLitRecherchePremier(sFichierHFSQL, sRubriqueID, nIdRecherche) → `ZRechercheAvecBlocage` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Procedures_Globales_ClientX/ZRechercheAvecBlocage/R1] Fen_RepartitionCaveGroupement › Valider : si PAS HLitRecherchePremier(sFichierHFSQL, sRubriqueID, nIdRecherche) → `Procedures_Globales_ClientX.ZRechercheAvecBlocage` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Surcharge_WL/HEnregistre/R1] Fen_RepartitionCaveGroupement › Valider : si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → le message « [22] » est affiché
-    // - [clREJETSIMPORTS/RejetFin/R1] Fen_RepartitionCaveGroupement › Valider : si TableauOccurrence(:ttabelements) > 0 → `monRejetRepartition:RejetFin` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+  async create(input: Partial<JournalDeBord>): Promise<JournalDeBord> {
+    // Règles d'origine relevées sur les écrans :
+    // - [PAR-R7] Ligne de journal de bord › Valider : si bCreation ET Libelle_Action = "" → « Action obligatoire » : traduite.
+    // - [COM-R278] Ligne de journal de bord › Valider : si :nModeSourceDeDonnees <> hModifieFichier → « SQLInterface Source
+    //   de données [:sAlias] ouverte en lecture seule ! … ». À reprendre : mode d'ouverture de la source de données de
+    //   l'écran (SQLInterface, mécanique WinDev), inconnu de l'API ; aucun équivalent sans inventer une règle.
+    // - Contrôles de lecture et d'écriture d'un paramètre (Composant_Parametres) : aucune opération du lot ne lit ni
+    //   n'écrit de paramètre (le réglage AUTORISATION_MDP_TEMPORAIRES du verrouillage est un réglage d'exploitation lu par
+    //   core/config/env.ts, pas un paramètre de SYS_PARAMS_VALEURS). Ces règles ne sont donc pas recopiées ici (DEC-13) :
+    //   - [COM-R3] portée par le socle : socle/domain/rules/parametre-famille-clef.ts, testée : socle/domain/rules/parametre-famille-clef.spec.ts
+    //   - [COM-R4] portée par le socle : socle/domain/rules/parametre-famille-clef.ts, testée : socle/domain/rules/parametre-famille-clef.spec.ts
+    //   - [COM-R5] portée par le socle : socle/domain/rules/parametre-famille-clef.ts, testée : socle/domain/rules/parametre-famille-clef.spec.ts
+    //   - [COM-R7] portée par le socle : socle/domain/rules/parametre-famille-clef.ts, testée : socle/domain/rules/parametre-famille-clef.spec.ts
+    //   - [COM-R127] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    //   - [COM-R128] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    //   - [COM-R129] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    //   - [COM-R130] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts et socle/public/ecriture-parametre.spec.ts
+    //   - [COM-R131] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts et socle/public/ecriture-parametre.spec.ts
+    //   - [COM-R132] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    //   - [COM-R133] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    //   - [COM-R134] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    //   - [COM-R135] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    //   - [COM-R136] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    //   - [COM-R137] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    //   - [COM-R138] portée par le socle : socle/domain/rules/parametre-ecriture.ts (appliquée par socle/public/ecriture-parametre.ts), testée : socle/domain/rules/parametre-ecriture.spec.ts
+    // - Répartition Cave-groupement › Valider : règles du traitement de répartition des apports (il journalise par le port
+    //   « journal » du socle, DEC-13), sans condition ni message dans docs/specs ou docs/origine de ce lot ; portées par le
+    //   lot L15 Apports, où elles sont citées (apports/application/apports.service.ts), à coder et tester par ce lot :
+    //   - [APP-R46] autre lot (L15) : FeuxTricolores.Controle_Feux(Vrai, Faux) ; citée dans apports/application/apports.service.ts
+    //   - [APP-R47] autre lot (L15) : Dialogue de confirmation de la génération des répartitions ; citée dans apports/application/apports.service.ts
+    //   - [APP-R48] autre lot (L15) : HErreurBlocage / verrouillage des apports ; citée dans apports/application/apports.service.ts
+    //   - [APP-R49] autre lot (L15) : Verifier_Groupe_Sans_FrAgri et ZRechercheAvecBlocage ; citée dans apports/application/apports.service.ts
+    //   - [COM-R11] autre lot (L15) : WL.Henregistre(Fichier) ; citée dans apports/application/apports.service.ts
+    //   - [COM-R12] autre lot (L15) : Procedures_Globales_ClientX.ZRechercheAvecBlocage ; citée dans apports/application/apports.service.ts
+    //   - [COM-R41] autre lot (L15, aussi citée par L5) : RejetFin de la classe de rejet ; citée dans apports/application/apports.service.ts
+    //     et apporteurs/application/cccavet4.service.ts
+    verifierActionObligatoire(true, input.Libelle_Action);
     return this.repository.create(input);
   }
 
   async update(id: string, input: Partial<JournalDeBord>): Promise<JournalDeBord> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [Fiche_JournalDeBord/Valider/R1] Fiche_JournalDeBord › Valider : si bCreation ET Libelle_Action = "" → le message « Action obligatoire » est affiché
-    // - [SQLInterface/HAJOUTE/R2] Fiche_JournalDeBord › Valider : si :nModeSourceDeDonnees <> hModifieFichier → le message « SQLInterface Source de données [:sAlias] ouverte en lecture seule ! Modification d'enregistrement annulée ! » est affiché
+    // Règles d'origine relevées sur les écrans :
+    // - [PAR-R7] ne vaut qu'en création (bCreation) : une modification n'est pas contrôlée.
+    // - [COM-R278] : même « À reprendre » qu'en création (mode d'ouverture de la source de données de l'écran).
     const row = await this.repository.update(id, input);
     if (!row) throw new BusinessError('not_found', `JOURNAL_DE_BORD ${id} introuvable`);
     return row;
   }
 
   async remove(id: string): Promise<void> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [Gestion_Niveau_Securite/Demande_Autorisation/R1] Fen_Principale › Purger le journal de bord : si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // - [Ecrans/Affiche_Menu_Par_Module/R1] Fen_Principale › Purger le journal de bord : si nID_Module < 0 OU nID_Module > 5 → le message « N° de module [nID_Module] incorrect dans fonction WCP2_Ecran:Affiche_Menu_Par_Module » est affiché
-    // - [Gestion_Granit/Ouvrir_Application/R1] Fen_Principale › Purger le journal de bord : si Gestion_Granit.bGranitActif ET PAS CMP_Securite.S__OuvrirUneApplication(LaRaisonSociale, CodeApplication, NumeroDeVersion, DateVersion) → le message « Abandon du programme [CMP_Securite.S__RaisonEchec()] » est affiché
-    // - [Gestion_Granit/Ouvrir_Application/R2] Fen_Principale › Purger le journal de bord : si Gestion_Granit.bGranitActif ET PAS CMP_Securite.S__UserLogin() → le message « Le nombre de poste connecté dépasse le nombre de poste autorisé par votre licence » est affiché
-    // - [clSelection/Selectionner/R1] Fen_Principale › Purger le journal de bord : si PAS (Ouvre(FEN_selection, objet, bConstruitListe, bCompteNombre, bFocusPremierChamp)) → `maSelection:Selectionner` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règles d'origine relevées sur les écrans :
+    // - [COM-R6] Ecran Principal › Purger le journal de bord : Demande_Autorisation → « Accès protégé niveau
+    //   [nNiveauDemande] refusé. ». À reprendre : Menu.Menu_Purger_Journal_De_Bord est absent de docs/origine (DEC-11 :
+    //   seul son appel à Demande_Autorisation est cité dans docs/origine/procedures.md l. 135) ;
+    //   le niveau demandé et les lignes purgées sont inconnus, et la purge n'est pas la suppression d'une ligne.
+    //   Le mécanisme (AutorisationPort) est prêt : la purge sera une opération dédiée une fois la procédure fournie.
+    // - Enchaînement de l'écran principal avant la purge, sans rapport avec une ligne du journal (aucune condition de
+    //   ces règles ne porte sur JOURNAL_DE_BORD ou SYS_CompteurJDB) :
+    //   - [COM-R220] autre lot (L0 Socle, écran principal) : WCP2_Ecran:Affiche_Menu_Par_Module (n° de module hors 0..5) ;
+    //     citée dans apporteurs/application/cccavet4.service.ts (L5).
+    //   - [COM-R221] autre lot (L0 Socle, écran principal) : CMP_Securite.S__OuvrirUneApplication (Gestion_Granit) ;
+    //     citée dans apporteurs/application/cccavet4.service.ts (L5).
+    //   - [COM-R111] autre lot (L0 Socle, composant Sélection, DEC-10) : maSelection:Selectionner (Ouvre(Sélection, …)) ;
+    //     citée dans apporteurs/application/cccavet4.service.ts (L5).
+    //   - [COM-R222] hors périmètre (DECISIONS.md, « Périmètre du lot L0 » : règle de licence).
     if (!(await this.repository.remove(id))) throw new BusinessError('not_found', `JOURNAL_DE_BORD ${id} introuvable`);
   }
 }

@@ -1,44 +1,50 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FEN_Verrouiller_MDP (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Verrouillage du mot de passe » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L12 — Utilisateurs et droits] FEN_Verrouiller_MDP (« Verrouillage du mot de passe »)", () => {
+test.describe("Utilisateurs et droits › Verrouillage du mot de passe", { tag: ["@page-verrouillage-du-mot-de-passe"] }, () => {
   test("Verrouiller — cas nominal", async ({ page }) => {
     await page.goto("/#/verrouillage-du-mot-de-passe");
-    const ecran = page.locator("[data-ecran=\"FEN_Verrouiller_MDP\"]");
+    const ecran = page.locator("[data-page=\"verrouillage-du-mot-de-passe\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Verrouiller").click();
+    await ecran.getByRole("button", { name: "Verrouiller", exact: true }).click();
+    // Demande_Autorisation (Gestion_Niveau_Securite.wdg) pose la question « Mot de passe : » ; « Annuler »
+    // (CAS 2) rend faux, et renouveller_verrou ferme alors l'écran (SINON Ferme()).
+    await page.getByRole("dialog").getByRole("button", { name: "Annuler", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
+    // Message d'erreur attendu.
   });
 
-  test("Verrouiller — règle Gestion_Niveau_Securite/Demande_Autorisation/R1 : Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> \"\" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Verrouiller — règle COM-R6", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/verrouillage-du-mot-de-passe");
-    const ecran = page.locator("[data-ecran=\"FEN_Verrouiller_MDP\"]");
+    const ecran = page.locator("[data-page=\"verrouillage-du-mot-de-passe\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Verrouiller").click();
-    // Message calculé à l'origine : Accès protégé niveau [nNiveauDemande] refusé..
+    await ecran.getByRole("button", { name: "Verrouiller", exact: true }).click();
+    // Message attendu : Accès protégé niveau … refusé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Terminer — cas nominal", async ({ page }) => {
+  test("Terminer — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/verrouillage-du-mot-de-passe");
-    const ecran = page.locator("[data-ecran=\"FEN_Verrouiller_MDP\"]");
+    const ecran = page.locator("[data-page=\"verrouillage-du-mot-de-passe\"]");
     await expect(ecran.first()).toBeVisible();
-    // BTN_terminer est sur le plan 2 de la fenêtre d'origine : Verrouiller l'affiche d'abord.
-    await ecran.getByTestId("Verrouiller").first().click();
-    await ecran.getByTestId("BTN_terminer").click();
+    // « Terminer » est affiché avec le verrouillage en cours ; « Verrouiller » d'abord ouvrirait la
+    // demande de mot de passe, qui le masque.
+    await ecran.getByRole("button", { name: "Terminer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Renouveler le verrouillage — cas nominal", async ({ page }) => {
+  test("Renouveler le verrouillage — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/verrouillage-du-mot-de-passe");
-    const ecran = page.locator("[data-ecran=\"FEN_Verrouiller_MDP\"]");
+    const ecran = page.locator("[data-page=\"verrouillage-du-mot-de-passe\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_renouveller").click();
+    await ecran.getByRole("button", { name: "Renouveler le verrouillage", exact: true }).click();
+    // renouveller_verrou repose la question « Mot de passe : » ; « Annuler » ferme l'écran (SINON Ferme()).
+    await page.getByRole("dialog").getByRole("button", { name: "Annuler", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
+    // Message d'erreur attendu.
   });
 });
