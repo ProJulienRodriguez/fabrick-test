@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { fermer, ouvrir } from '../../../shared/router';
 import { MessagesEcran, type MessageDocumente } from '../../../shared/ui';
 import { couleurFeu, type ElementFeuEcran } from '../model/apurement';
+import './declarations-de-recolte-et-sv8.css';
 
 /**
  * Déclaration de récolte / SV8, saisie en masse (page `#/declaration-de-recolte-sv8`, lot L10), fenêtre d'origine sur
@@ -130,7 +131,7 @@ export default function DeclarationDeRecolteSv8() {
               <Icone nom="refresh" />
               Actualiser
             </Bouton>
-            <MenuDeroulant libelle="Plus d'actions" open>
+            <MenuDeroulant libelle="Plus d'actions" className="dr-menu" open>
               <a
                 className="btn"
                

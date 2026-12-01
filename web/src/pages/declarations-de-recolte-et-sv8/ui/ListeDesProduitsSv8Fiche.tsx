@@ -124,7 +124,7 @@ interface PropsFiche {
   fiches: readonly Sv8Produit[];
 }
 
-function FicheProduit({ mode, fiches }: Readonly<PropsFiche>) {
+function FicheProduitSv8({ mode, fiches }: Readonly<PropsFiche>) {
   const port = useGateway(sv8ProduitGateway);
   const portZones = useGateway(sv8ZoneViticoleProduitGateway);
   const [modeCourant, setModeCourant] = useState<ModeProduitSv8>(mode);
@@ -464,7 +464,7 @@ export default function ListeDesProduitsSv8Fiche() {
   return (
     <Dialogue titre="Fiche produit SV8" onFermer={() => fermer()} actions={null}>
       <Message texte={erreur} ton="erreur" />
-      {fiches && <FicheProduit mode={mode} fiches={fiches} />}
+      {fiches && <FicheProduitSv8 mode={mode} fiches={fiches} />}
     </Dialogue>
   );
 }

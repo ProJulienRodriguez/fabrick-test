@@ -14,13 +14,60 @@ opérations ajoutées pour l'écran **Apurement SV8** (`apurement-sv8`, `#/apure
 
 ## `GET /api/alcool_obtenu/apurement-sv8?idSiteTravail=` — lecture de l'apurement SV8
 
-Équivalent d'`Initialiser_Ecran` → `Charger_Objet` (lecture seule, campagne en cours lue par le serveur ; 0 = tous les
-sites). Réponse `200` : `{ lignes, apporteurs, transferts, apports }`, triés comme à l'origine (lignes par site puis
-M/L/V, apporteurs par raison sociale, transferts par type, destination, origine). Les données viennent du port
-`DonneesApurementSv8Port` ; les apports (L15) et transferts (L1) n'ayant pas encore de surface publique, la doublure
-branchée rend des listes vides (l'écran s'ouvre sans ligne, comme l'origine sans apport ni transfert).
-À reprendre : calculs de `Charger_DonnesGlobales`, `clApurementSV8_DetailMLVSite.Charger` et `CalculerApporteurs` dès
-que ces surfaces existent. `400` si `idSiteTravail` n'est pas un entier positif ou nul.
+Équivalent d'`Initialiser_Ecran` → `Charger_Objet` → `Charger_DonnesGlobales` (lecture seule, campagne en cours lue
+par le serveur ; 0 = tous les sites). Sans campagne en cours : réponse vide. Calculs : `domain/rules/calculs-apurement-sv8.ts`.
+
+- **Sélection** : apports de la campagne non annulés, du type d'apport du paramètre `Apports[ApurementSV8]` /
+  `TypeApport` ; « ID_REPARTION = 0 ou fictif » d'un côté, apports de groupement de l'autre ; transferts de la campagne
+  du même type (TypeMLV lu sur le produit). Un site choisi limite aux transferts qui en partent ou y arrivent, aux
+  apports des sites concernés et aux apports liés à ces transferts.
+- **Réponse `200`** : `{ lignes, apporteurs, transferts, apports, messages? }`, triés comme à l'origine (lignes par site
+  puis M/L/V, apporteurs par raison sociale, transferts par type, destination, origine ; apports par site, produit, date).
+  - `lignes` : trois lignes M, L, V par site ayant un apport ou un transfert. Champs du corps de `controler-apurement-sv8`
+    (dont `controleTransfertsIn/Out` = `Ctrl_transfertIn/Out`, `controleAlcoolObtenu` = `Ctrl_AlcoolObtenuOK`, -1 à 2),
+    plus `KgApport`, `VolApport`, `AlcpApport`, `AlcpApportAnalyse`, `AlcpApportNonAnalyse`, `KgTransfertIn/Out`,
+    `HLTransfertIn/Out`, `AlcpTransfertIn/Out`, `NbTrsIn/Out`, `DegreMoyen` (`CalculTotal`), `DegreObtenu`,
+    `DegreObtenuNonarrondi`, `DoitEtreAffecte` (ligne ALCOOL_OBTENU, 0 / faux si absente).
+    **Déduction à relire** : `clApurementSV8_DetailMLVSite.Charger` est absente de l'espace ; les agrégats d'apports
+    (poids, volume, ALCP analysé ou non, nombres sans degré, non analysés, groupements, répartis sans degré) sont déduits
+    des noms des colonnes.
+  - `apporteurs` : apporteurs du SV8 de la campagne (ALCLIV ≠ 0) ou des apports sélectionnés ; `rSV8` (somme ALCLIV,
+    `Req_Somme_SV8` déduite), totaux de `calculer_totaux` (`rALCP_M/L/V/total`, `rALCObtenu_M/L/V/total`, écarts) et
+    `apports` (`IDAPPORTS`, site, M/L/V, `ALCOOLOBTENUHorsTransport`). `rAffectable` suit la structure de
+    `calculer_totaux` (apport compté si obtenu hors transport > 0, répartitions toujours, moins 0,0001), mais
+    **À reprendre** : `DonneAffectable` est absente de l'espace et vaut 0 (fonction `donneAffectable`, seul endroit à
+    remplacer). Conséquence : [DEC-R19] (rouge) au lieu de [DEC-R18] (orange), même message.
+  - `transferts` : champs du transfert, `degreCible` / `degreCibleNonArrondi` (`DonneDegréNonArrondi` : ligne
+    destination, sinon ALCOOL_OBTENU du site d'origine), `apportsAffectables { superieurs, inferieurs, tous }`
+    (`RechercheApportsAffectables`, paramètre `PasCtrlDateApport`), `apportsLies` (APPORT_TRANSFERT_REPARTITION).
+    `tous` vide : l'écran affiche « Il n'y a pas d'apports affectable pour les transferts de ce site. ».
+  - `apports` : `tabApportsGlobal` avec l'apporteur et `reste` (`DonneQteReste` : volume si liquide, sinon poids, moins
+    les répartitions).
+  - `messages` : messages d'origine affichés sans arrêter la lecture — [COM-R5] « Le paramètre Apports[ApurementSV8]
+    TypeApport n'est pas défini comme un paramètre valide » (valeur vide utilisée, comme à l'origine).
+- **Erreurs** : `400` si `idSiteTravail` n'est pas un entier positif ou nul ; `400` refus de la base.
+- Les tables des autres modules (APPORTS, APPORT_TRANSFERT, SV8_VOLUME, APPORTEURS, PRODUITS, SITES_DISTILLERIES) sont
+  lues sur données reprises (DEC-04) par `DonneesApurementSv8Port` ; sans base, la doublure rend des listes vides.
+
+## `GET /api/alcool_obtenu/ajustement-sv8?idApporteurApure=&idApporteurNonApure=` — Ajustement obtenu
+
+Équivalent de `Ajuster_SV8Apporteur` → `ajustement-obtenu` → `RemplirDetail` → `CalculerValeurs`
+(procedures-3.md l. 235-272, 2882-2922). Lecture seule, tous les sites, campagne en cours. L'écran Apurement ouvre
+l'ajustement avec l'apporteur choisi d'un côté et 0 de l'autre (`rDiffObtenu_SV8 > 0` : apporteur non apuré).
+
+- **Paramètres** : `idApporteurApure`, `idApporteurNonApure` (entiers ≥ 0, 0 ou absent = aucun).
+- **Réponse `200`** : `{ apporteurApure?, apporteurNonApure?, detail: [{ nIdsite, sTypeMLV, rAffectable, rObtenuNonApure,
+  rObtenuApure, rALCPNonApure, rALCPApure, rDispo }] }`. Apporteurs : mêmes champs que `apporteurs` de la lecture de
+  l'apurement. `detail` vide si l'un des deux apporteurs manque, ou sans campagne en cours (alors sans apporteur).
+  - Lignes : apport à obtenu hors transport positif sur (site de l'apport, M/L/V) ; chaque répartition sur (site
+    destination du transfert, M/L/V de l'apport), dans l'ordre de rencontre (non apuré puis apuré).
+  - `rALCP*` : alcool de la quantité restante des apports (`Calculer_ALCPReste`) plus ALCP des répartitions ; pour les
+    apports non apurés, déduction (posé par `DonneAffectable` à l'origine).
+  - `rDispo` = Arrondi(Division(`rDiffObtenu_SV8` de l'apuré × `rObtenuApure`, `rALCObtenu_total` de l'apuré), 4), moins
+    0,0001 s'il atteint 0,0001.
+  - **À reprendre** : `rAffectable` = 0 (`DonneAffectable` absente) : toutes les lignes de l'écran sont grisées
+    (fen_ajustementobtenu_sv8.md l. 127).
+- **Erreurs** : `400` paramètre non entier ou négatif ; `400` refus de la base.
 
 ## `POST /api/alcool_obtenu/controler-apurement-sv8` — feux de l'apurement SV8
 

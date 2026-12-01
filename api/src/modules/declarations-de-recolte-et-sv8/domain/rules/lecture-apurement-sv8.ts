@@ -67,6 +67,8 @@ export interface LectureApurementSv8 {
   apporteurs: ApporteurLu[];
   transferts: TransfertLu[];
   apports: ApportLu[];
+  /** Messages affichés à l'ouverture sans arrêter le chargement (Parametre_Lit d'un paramètre non défini, [COM-R5]). */
+  messages?: string[];
 }
 
 export const LECTURE_APUREMENT_VIDE: LectureApurementSv8 = { lignes: [], apporteurs: [], transferts: [], apports: [] };
@@ -89,5 +91,6 @@ export function ordonnerLectureApurement(lecture: LectureApurementSv8): LectureA
         a.IDSITES_DISTILLERIES_ORIGINE - b.IDSITES_DISTILLERIES_ORIGINE,
     ),
     apports: [...lecture.apports],
+    ...(lecture.messages && lecture.messages.length > 0 ? { messages: [...lecture.messages] } : {}),
   };
 }

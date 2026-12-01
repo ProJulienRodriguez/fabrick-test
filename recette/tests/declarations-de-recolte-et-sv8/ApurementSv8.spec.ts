@@ -240,7 +240,10 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R20", { tag: ["@regle-DEC-R20"] }, async ({ page }) => {
+  // En attente (consigne de l'équipe) : un seul bilan [DEC-R20]/[DEC-R21]/[DEC-R22] par exécution (nOkSV8,
+  // fen_apurementsv8.md l. 434-478) ; chaque cas demande un état de données propre, sur des tables d'autres lots
+  // (APPORTS : L11 d'après DEC-38, à relire ; SV8 ; alcool obtenu). Règle couverte par controles-apurement-sv8.spec.ts.
+  test("Bouton — règle DEC-R20", { tag: ["@attend-L15", "@regle-DEC-R20"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();

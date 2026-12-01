@@ -51,6 +51,7 @@ import {
   Ligne,
   MenuDeroulant,
   Pile,
+  Point,
   Repli,
   Saisie,
   Tableau,
@@ -60,6 +61,7 @@ import { useGateway } from '../../../shared/di';
 import { fermer, navigate, ouvrir } from '../../../shared/router';
 import { Message, QuestionOuiNon, formatNombre } from '../../../shared/ui';
 import ApurSv8ModifTransfert from './ApurSv8ModifTransfert';
+import './declarations-de-recolte-et-sv8.css';
 
 /**
  * Apurement SV8 (page `#/apurement-sv8`, lot L10), fenêtre d'origine sur le modèle Modele_Traitement_Mere
@@ -180,17 +182,17 @@ function BadgesFeu({ couleur }: Readonly<{ couleur: 'rouge' | 'orange' | 'vert' 
   return (
     <Ligne>
       {couleur === 'rouge' ? (
-        <Badge ton="danger" className="dot">Erreur bloquante</Badge>
+        <Badge ton="danger"><Point />Erreur bloquante</Badge>
       ) : (
         <Badge>Pas d'erreur bloquante</Badge>
       )}
       {couleur === 'orange' ? (
-        <Badge ton="alerte" className="dot">Alerte à vérifier</Badge>
+        <Badge ton="alerte"><Point />Alerte à vérifier</Badge>
       ) : (
         <Badge>Pas d'alerte</Badge>
       )}
       {couleur === 'vert' ? (
-        <Badge ton="succes" className="dot">Conforme</Badge>
+        <Badge ton="succes"><Point />Conforme</Badge>
       ) : (
         <Badge>Non validé</Badge>
       )}
@@ -223,6 +225,12 @@ export default function ApurementSv8() {
   const [transfertsModifies, setTransfertsModifies] = useState<TransfertApurementSv8[]>([]);
   /** Modification des transferts ouverte au-dessus de l'écran (fenêtre modale d'origine). */
   const [transfertsOuverts, setTransfertsOuverts] = useState(false);
+  /**
+   * Origine (Initialiser_Ecran à l'ouverture) : la fenêtre n'est utilisable qu'une fois l'apurement lu et contrôlé ;
+   * la page ne s'annonce (`data-page`) qu'après ce premier chargement, sans quoi son message (erreur de paramètre
+   * [COM-R5]) écraserait celui d'une action lancée pendant la lecture.
+   */
+  const [prete, setPrete] = useState(false);
 
   const alcoolObtenuModifie = lignes.some((ligne) => ligne.modifie);
   const infoAlcoolObtenu = texteInfoAlcoolObtenu(elements, alcoolObtenuModifie);
@@ -301,7 +309,7 @@ export default function ApurementSv8() {
   }
 
   useEffect(() => {
-    void charger();
+    void charger().finally(() => setPrete(true));
     // Chargement à l'ouverture seulement (déclarations globales de l'origine).
   }, []);
 
@@ -529,6 +537,8 @@ export default function ApurementSv8() {
     if ((event.target as HTMLElement).closest('summary')) event.preventDefault();
   }
 
+  if (!prete) return <div aria-busy="true" />;
+
   return (
     <>
     {transfertsOuverts && (
@@ -604,7 +614,7 @@ export default function ApurementSv8() {
                           Actualiser
                         </Bouton>
                         {/* « Plus d'actions » toujours ouvert (DECISIONS.md, question du lot L0 sur « Déverrouiller les erreurs bloquantes »). */}
-                        <MenuDeroulant libelle="Plus d'actions" open onClick={garderOuvert}>
+                        <MenuDeroulant libelle="Plus d'actions" className="dr-menu" open onClick={garderOuvert}>
                           <Bouton
                            
                             aria-label={rang === 0 ? undefined : `Déverrouiller les erreurs bloquantes — ${controle.titre}`}
@@ -646,7 +656,7 @@ export default function ApurementSv8() {
               <Icone nom="up" />
               Détail trs sortie
             </a>
-            <MenuDeroulant libelle="Affecter les transferts" open onClick={garderOuvert}>
+            <MenuDeroulant libelle="Affecter les transferts" className="dr-menu" open onClick={garderOuvert}>
               <Bouton onClick={() => affecterTransferts(true, false)}>Affecter les transferts entrants</Bouton>
               <Bouton onClick={() => affecterTransferts(false, true)}>Affecter les transferts sortants</Bouton>
               <Bouton onClick={() => affecterTransferts(true, true)}>Affecter les transferts entrants et sortants</Bouton>

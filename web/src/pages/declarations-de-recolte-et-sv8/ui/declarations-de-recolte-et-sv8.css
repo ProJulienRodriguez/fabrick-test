@@ -1,0 +1,17 @@
+/* Menu « Plus d'actions » déplié à l'ouverture : sa liste prend place dans le flux
+   au lieu de recouvrir les éléments voisins (chevauchements mesurés à 1280 et 1024 px). */
+details.menu.dr-menu > .menu__list {
+  position: static;
+  min-width: 0;
+  margin-top: 4px;
+}
+
+details.menu.dr-menu .menu__list > .btn {
+  width: auto;
+  white-space: normal;
+}
+
+/* Colonne des actions du tableau des contrôles : le menu déplié reste dans la cellule. */
+[data-page='apurement-sv8'] td.table__actions {
+  width: auto;
+}

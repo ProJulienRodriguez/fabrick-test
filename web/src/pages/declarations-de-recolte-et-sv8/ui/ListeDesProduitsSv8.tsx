@@ -76,7 +76,7 @@ interface PropsLigne {
 }
 
 /** Une ligne : clic pour la choisir seule, Ctrl+clic pour l'ajouter ou la retirer, Ctrl+A pour tout choisir, double-clic pour consulter. */
-function LigneProduit({ ligne, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
+function LigneProduitSv8({ ligne, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
   const id = idProduit(ligne);
 
   function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
@@ -339,7 +339,7 @@ export default function ListeDesProduitsSv8() {
               {affichees.map((ligne) => {
                 const id = idProduit(ligne);
                 return (
-                  <LigneProduit
+                  <LigneProduitSv8
                     key={texte(ligne.IDSV8_PRODUIT)}
                     ligne={ligne}
                     choisie={id !== undefined && selection.includes(id)}

@@ -14,7 +14,7 @@ import { CampagneEnCoursPort } from './application/ports/campagne-en-cours.port'
 import { CampagneEnCoursEnMemoire, CampagneEnCoursSurBase } from './infrastructure/persistence/campagne-en-cours.adapter';
 import { LectureApurementSv8Service } from './application/lecture-apurement-sv8.service';
 import { DonneesApurementSv8Port } from './application/ports/donnees-apurement-sv8.port';
-import { DonneesApurementSv8EnMemoire } from './infrastructure/persistence/donnees-apurement-sv8.adapter';
+import { DonneesApurementSv8EnMemoire, DonneesApurementSv8SurBase } from './infrastructure/persistence/donnees-apurement-sv8.adapter';
 
 /**
  * L10 — Déclarations de récolte et SV8.
@@ -46,8 +46,9 @@ import { DonneesApurementSv8EnMemoire } from './infrastructure/persistence/donne
     LectureApurementSv8Service,
     {
       provide: DonneesApurementSv8Port,
-      // Apports (L15) et transferts (L1) : aucune surface publique encore ; doublure vide en attendant (CONTRAT.md).
-      useFactory: (): DonneesApurementSv8Port => new DonneesApurementSv8EnMemoire(),
+      // Apports (L11), transferts (L1), SV8, apporteurs, produits, sites : lecture sur données reprises (DEC-04) tant que
+      // les modules propriétaires n'exposent pas de surface publique ; sans base, doublure vide.
+      useFactory: (): DonneesApurementSv8Port => (hasDatabase() ? new DonneesApurementSv8SurBase() : new DonneesApurementSv8EnMemoire()),
     },
   ],
   // Surface publique (public/) : liaisons de l'apurement SV8, pour le lot L1.

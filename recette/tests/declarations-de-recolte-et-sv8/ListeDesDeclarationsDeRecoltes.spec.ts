@@ -116,6 +116,11 @@ test.describe("Déclarations de récolte et SV8 › Liste des déclarations de r
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [DEC-R3] porte sur 1 000 lignes sélectionnées ou plus ; « Toutes » (Sel_Campagne = 2) affiche
+    // toutes les campagnes, puis Ctrl+A choisit toute la liste (jeu d'essai : plus de 1 000 déclarations).
+    await ecran.getByLabel("Toutes", { exact: true }).check();
+    if (await ligne.isVisible()) await ligne.click();
+    if (await ligne.isVisible()) await ligne.press("ControlOrMeta+a");
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();

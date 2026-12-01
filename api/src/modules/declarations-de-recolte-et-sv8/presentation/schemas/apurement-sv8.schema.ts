@@ -45,6 +45,14 @@ export const LectureApurementSchema = z.object({
   idSiteTravail: z.preprocess((v) => (v === undefined || v === '' ? 0 : Number(v)), z.number().int().min(0)),
 });
 
+const identifiantFacultatif = z.preprocess((v) => (v === undefined || v === '' ? 0 : Number(v)), z.number().int().min(0));
+
+/** Paramètres de GET /api/alcool_obtenu/ajustement-sv8 (apporteur apuré, apporteur non apuré ; 0 = aucun). */
+export const LectureAjustementSchema = z.object({
+  idApporteurApure: identifiantFacultatif,
+  idApporteurNonApure: identifiantFacultatif,
+});
+
 /** Corps de POST /api/alcool_obtenu/controler-apurement-sv8. */
 export const ControleApurementSchema = z.object({
   idSiteTravail: entier.default(0),

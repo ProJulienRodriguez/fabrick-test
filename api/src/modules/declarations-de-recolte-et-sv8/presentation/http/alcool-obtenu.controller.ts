@@ -10,8 +10,10 @@ import {
   ControleApurementSchema,
   EnregistrementAffectationSchema,
   EnregistrementAlcoolObtenuSchema,
+  LectureAjustementSchema,
   LectureApurementSchema,
 } from '../schemas/apurement-sv8.schema';
+import type { LectureAjustementSv8 } from '../../domain/rules/ajustement-obtenu-sv8';
 
 /** /alcool_obtenu : mêmes opérations que openapi.json. */
 @Controller("alcool_obtenu")
@@ -30,6 +32,13 @@ export class AlcoolObtenuController {
   @Get('apurement-sv8')
   lireApurementSv8(@Query() query: unknown): Promise<LectureApurementSv8> {
     return this.lecture.lire(parseOrBadRequest(LectureApurementSchema, query).idSiteTravail);
+  }
+
+  /** Ajustement obtenu (RemplirDetail → CalculerValeurs), voir CONTRAT.md. Déclarée avant GET /:id. */
+  @Get('ajustement-sv8')
+  lireAjustementSv8(@Query() query: unknown): Promise<LectureAjustementSv8> {
+    const { idApporteurApure, idApporteurNonApure } = parseOrBadRequest(LectureAjustementSchema, query);
+    return this.lecture.lireAjustement(idApporteurApure, idApporteurNonApure);
   }
 
   @Get(':id')

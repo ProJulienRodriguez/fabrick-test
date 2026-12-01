@@ -127,7 +127,17 @@ export default function ListeDesDeclarationsDeRecoltes() {
     setSelection((courante) => basculerSelection(courante, id, event.ctrlKey || event.metaKey));
   }
 
+  /** Ctrl+A : toutes les lignes affichées sont choisies, comme dans la table multisélection d'origine. */
+  function toutChoisir() {
+    setSelection(affichees.map(idDe).filter((id): id is number => id !== undefined));
+  }
+
   function auClavier(event: KeyboardEvent<HTMLTableRowElement>, id: number | undefined) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      toutChoisir();
+      return;
+    }
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
     choisir(event, id);
@@ -300,7 +310,7 @@ export default function ListeDesDeclarationsDeRecoltes() {
         </BarreOutils>
         <ZoneTableau>
           <Tableau>
-            <caption>Déclarations de récolte (Ctrl+clic pour choisir plusieurs lignes ou retirer une ligne du choix)</caption>
+            <caption>Déclarations de récolte (Ctrl+clic pour choisir plusieurs lignes ou retirer une ligne du choix, Ctrl+A pour tout choisir)</caption>
             <thead>
               <tr>
                 <th scope="col" className="table__num">Identifiant de DECLARATION_RECOLTE</th>
