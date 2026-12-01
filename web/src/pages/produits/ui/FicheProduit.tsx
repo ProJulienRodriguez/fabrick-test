@@ -1,295 +1,446 @@
-import { useEffect, useState } from 'react';
-import { sysCompteurJDBGateway } from '../../../entities/sys-compteurjdb';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { famillesProduitsGateway } from '../../../entities/familles-produits';
+import { nomenclatureCeeGateway } from '../../../entities/nomenclature-cee';
+import { produitsGateway, type Produits } from '../../../entities/produits';
+import { produitsDouanesGateway, type ProduitsDouanes } from '../../../entities/produits-douanes';
+import { produitsPaiementGateway } from '../../../entities/produits-paiement';
+import { unitesStockagesGateway } from '../../../entities/unites-stockages';
+import { zoneViticoleGateway } from '../../../entities/zone-viticole';
 import { useGateway } from '../../../shared/di';
+import {
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  Case,
+  Champ,
+  Espace,
+  Etiquette,
+  Grille,
+  GrilleFormulaire,
+  GroupeBoutons,
+  Icone,
+  Libelle,
+  MenuDeroulant,
+  Pile,
+  Repli,
+  SectionFormulaire,
+} from '../../../shared/ds';
+import { fermer } from '../../../shared/router';
+import {
+  ChampListe,
+  ChampSaisie,
+  ChampZoneTexte,
+  Dialogue,
+  EnTetePage,
+  FilArianePage,
+  MentionObligatoire,
+  Message,
+  MessagesEcran,
+  formatDateHeure,
+  formatNombre,
+  type MessageDocumente,
+  type OptionListe,
+} from '../../../shared/ui';
+import {
+  MESSAGE_CHAMPS_OBLIGATOIRES,
+  TYPES_PRODUIT,
+  champsObligatoiresManquants,
+  degreProduitDouane,
+  rangVise,
+  trierParId,
+  versEnregistrement,
+  versValeurs,
+  type ValeursProduit,
+} from '../model/fiche-produit';
 
 /**
- * Écran d'origine Fiche_PRODUITS (« Fiche produit »), lot L14 — Produits.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Fiche produit (page `#/fiche-produit`, lot L14). Elle s'ouvre sur le premier produit (création si aucun) et se
+ * parcourt par Premier, Précédent, Suivant et Dernier.
+ *
+ * À reprendre : l'ouverture d'un produit précis (identifiant, mode Création, Modif ou Visu) depuis la liste des
+ * produits dépend de cette liste (autre US) : la liste ne transmet aucune valeur.
+ * À reprendre : raccourcis F5, Ctrl+M et Inser (seulement `aria-keyshortcuts`, pas de gestion du clavier).
+ * À reprendre : question sur des modifications non enregistrées lors d'un changement de fiche (code d'origine absent).
+ * À reprendre : grisage du type de produit pour une matière première (Est_Matiere_Premiere : valeur de
+ * nCategorieProduit_Matiere_Premiere absente, code de Grise_Degrise_Champ absent) ; la liste reste active.
  */
-export default function FicheProduit() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysCompteurJDB = useGateway(sysCompteurJDBGateway);
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+
+type Options = Record<string, OptionListe[]>;
+type Sens = 'premier' | 'precedent' | 'suivant' | 'dernier';
+
+const AUCUN = '—';
+// À reprendre : contenu de tTab_TypeProduitProdouane et tTab_CategorieProduitProdouane absent : identifiants présents dans PRODUITS, sans libellé.
+const MESSAGES_FICHE: MessageDocumente[] = [
+  { nature: 'Contrôle', texte: 'La famille doit être compris entre 0 et 50 caractéres', contexte: 'Ouverture · paramètre mal nommé' },
+  { nature: 'Contrôle', texte: 'La clé doit être compris entre 0 et 50 caractéres', contexte: 'Ouverture · même cas' },
+  { nature: 'Contrôle', texte: "Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide", contexte: 'Ouverture · paramètre inconnu' },
+  { nature: 'Contrôle', texte: 'La valeur doit être comprise entre 0 et 255 caractéres', contexte: 'Ouverture · valeur de paramètre trop longue' },
+  { nature: 'Contrôle', texte: 'Le paramètre [titre] doit être un booléen (0,1)', contexte: 'Ouverture · valeur relue d\'un type inattendu' },
+  { nature: 'Contrôle', texte: 'Le paramètre [titre] doit être numérique', contexte: 'Ouverture · valeur relue d\'un type inattendu' },
+  { nature: 'Contrôle', texte: 'Le paramètre [titre] doit être une date', contexte: 'Ouverture · valeur relue d\'un type inattendu' },
+];
+
+function versOptions(lignes: readonly object[], id: string, libelle: (ligne: Record<string, unknown>) => string): OptionListe[] {
+  return lignes
+    .map((brute) => brute as Record<string, unknown>)
+    .map((ligne) => ({ valeur: String(ligne[id] ?? ''), libelle: libelle(ligne) }))
+    .sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
+}
+
+const libelleDe = (ligne: Record<string, unknown>) => String(ligne.LIBELLE ?? '');
+
+function libelleOption(options: OptionListe[] | undefined, valeur: string): string {
+  return options?.find((option) => option.valeur === valeur)?.libelle ?? '';
+}
+
+/** Valeurs des listes de choix (Charge_Combo_Sur_Table), lues une fois à l'ouverture. */
+function useOptions(setErreur: (texte: string) => void) {
+  const unites = useGateway(unitesStockagesGateway);
+  const familles = useGateway(famillesProduitsGateway);
+  const paiements = useGateway(produitsPaiementGateway);
+  const zones = useGateway(zoneViticoleGateway);
+  const nomenclatures = useGateway(nomenclatureCeeGateway);
+  const douanes = useGateway(produitsDouanesGateway);
+  const produitsPort = useGateway(produitsGateway);
+  const [options, setOptions] = useState<Options>({});
+  const [produitsDouanes, setProduitsDouanes] = useState<ProduitsDouanes[]>([]);
+  const [produits, setProduits] = useState<Produits[]>([]);
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_compteurjdb", () => sysCompteurJDB.list()], ["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+    const signaler = (cause: Error) => setErreur(cause.message);
+    const sources: Array<[string, () => Promise<object[]>, string, (ligne: Record<string, unknown>) => string]> = [
+      ['unites', () => unites.list(), 'IDUNITES_STOCKAGES', libelleDe],
+      ['familles', () => familles.list(), 'IDFAMILLES_PRODUITS', libelleDe],
+      ['paiements', () => paiements.list(), 'IDPRODUITS_PAIEMENT', libelleDe],
+      ['zones', () => zones.list(), 'IDZONE_VITICOLE', libelleDe],
+      ['nomenclatures', () => nomenclatures.list(), 'IDNOMENCLATURE_CEE', libelleDe],
+      ['douanes', () => douanes.list(), 'IDPRODUITS_DOUANES', libelleDe],
+    ];
+    for (const [cle, charger, id, libelle] of sources) {
+      charger()
+        .then((lignes) => {
+          if (cle === 'douanes') setProduitsDouanes(lignes as ProduitsDouanes[]);
+          setOptions((courantes) => ({ ...courantes, [cle]: versOptions(lignes, id, libelle) }));
+        })
+        .catch(signaler);
     }
+    produitsPort
+      .list()
+      .then((lignes) => {
+        setProduits(trierParId(lignes));
+        setOptions((courantes) => ({ ...courantes, stock: versOptions(lignes, 'IDPRODUITS', libelleDe) }));
+      })
+      .catch(signaler);
   }, []);
 
-  async function premier() {
-    // À reprendre : appel Premier
-    setMessage("« Premier » : à réaliser.");
+  return { options, produitsDouanes, produits, setProduits };
+}
+
+/** InterrupteurProduit de la fiche : case dans son libellé, allumée ou éteinte. */
+function InterrupteurProduit({ id, libelle, valeur, onChange }: Readonly<{ id: string; libelle: string; valeur: boolean; onChange: (valeur: boolean) => void }>) {
+  return (
+    <Champ pleineLargeur>
+      <Libelle className="check" htmlFor={id}>
+        <Case id={id} className={valeur ? 'switch' : 'switch switch--off'} checked={valeur} onChange={(event) => onChange(event.target.checked)} /> {libelle}
+      </Libelle>
+    </Champ>
+  );
+}
+
+interface Liaison {
+  valeurs: ValeursProduit;
+  change: (nom: string, valeur: string) => void;
+}
+
+function Champs({ valeurs, change, options, degre, idsDistincts }: Readonly<Liaison & { options: Options; degre: { visible: boolean; valeur: number }; idsDistincts: { type: OptionListe[]; categorie: OptionListe[] } }>) {
+  const saisie = (nom: string) => ({ value: valeurs[nom] ?? '', onChange: (event: ChangeEvent<HTMLInputElement>) => change(nom, event.target.value) });
+  const decimal = (nom: string) => ({ ...saisie(nom), inputMode: 'decimal' as const });
+  const liste = (nom: string) => ({ value: valeurs[nom] ?? '', onChange: (event: ChangeEvent<HTMLSelectElement>) => change(nom, event.target.value) });
+  const interrupteur = (nom: string) => ({ valeur: valeurs[nom] === 'true', onChange: (valeur: boolean) => change(nom, String(valeur)) });
+  const aucun = (cle: string) => [...(options[cle] ?? [])];
+  return (
+    <GrilleFormulaire>
+      <SectionFormulaire>Identification</SectionFormulaire>
+      <ChampSaisie id="fp-code" libelle="Code" obligatoire {...saisie('CODE_PRODUIT')} />
+      <ChampSaisie id="fp-libelle" libelle="Libellé" obligatoire {...saisie('LIBELLE')} />
+      <ChampListe id="fp-famille" libelle="Famille" obligatoire optionVide="" options={aucun('familles')} {...liste('IDFAMILLES_PRODUITS')} />
+      <ChampListe id="fp-mlv" libelle="Type de produit" optionVide="" options={TYPES_PRODUIT.map((type) => ({ valeur: type.valeur, libelle: `${type.valeur} · ${type.libelle}` }))} {...liste('TypeMLV')} />
+      <ChampSaisie id="fp-code-apport" libelle="Code apport" aide="Renseigné pour les produits reçus en apport (M, L, V)." {...saisie('CODE_APPORT')} />
+      <InterrupteurProduit id="fp-inactif" libelle="Produit inactif" {...interrupteur('ESTINACTIF')} />
+      <SectionFormulaire>Stockage</SectionFormulaire>
+      <ChampListe id="fp-unite1" libelle="Unité de stockage" obligatoire optionVide="" options={aucun('unites')} {...liste('IDUNITES_STOCKAGES_1')} />
+      <ChampListe id="fp-unite2" libelle="Unité de stockage piquette" optionVide={AUCUN} options={aucun('unites')} {...liste('IDUNITES_STOCKAGES_2')} />
+      <ChampListe id="fp-stock" libelle="Produit de stock" optionVide={AUCUN} pleineLargeur options={aucun('stock')} {...liste('IDPRODUITS_STOCK')} />
+      <SectionFormulaire>Degrés</SectionFormulaire>
+      <ChampSaisie id="fp-deg-min" libelle="Degré d'alcool min." {...decimal('DEGRE_MIN')} />
+      <ChampSaisie id="fp-deg-max" libelle="Degré d'alcool max." {...decimal('DEGRE_MAX')} />
+      <ChampSaisie id="fp-deg-bt" libelle="Degré d'alcool bouteille" aide="En % vol., deux décimales." {...decimal('DEGRE_BOUTEILLE')} />
+      <SectionFormulaire>Conditionnement</SectionFormulaire>
+      <ChampSaisie id="fp-capacite" libelle="Capacité bouteille" aide="En litres." {...decimal('CAPACITE_BOUTEILLE')} />
+      <ChampSaisie id="fp-cond" libelle="Conditionnement" inputMode="numeric" {...saisie('CONDITIONNEMENT')} />
+      <ChampSaisie id="fp-brut" libelle="Poids brut" aide="En kg, par unité de stockage." {...decimal('POIDSBRUT')} />
+      <ChampSaisie id="fp-net" libelle="Poids net" {...decimal('POIDSNET')} />
+      <SectionFormulaire>Douane</SectionFormulaire>
+      <ChampListe id="fp-douane" libelle="Produit douane" obligatoire optionVide={AUCUN} options={aucun('douanes')} {...liste('IDPRODUITS_DOUANES')} />
+      {degre.visible && <ChampSaisie id="fp-deg-douane" libelle="Degré produit douane" aide="Repris du produit douane choisi, en % vol." readOnly value={formatNombre(degre.valeur, 2)} />}
+      <ChampListe id="fp-type-douane" libelle="Type" optionVide={AUCUN} options={idsDistincts.type} {...liste('IDTYPEPRODUITPRODOUANE')} />
+      <ChampListe id="fp-cat-douane" libelle="Catégorie" optionVide={AUCUN} options={idsDistincts.categorie} {...liste('IDCATEGORIEPRODUITPRODOUANE')} />
+      <ChampListe id="fp-cee" libelle="Nomenclature CEE" optionVide={AUCUN} options={aucun('nomenclatures')} {...liste('IDNOMENCLATURE_CEE')} />
+      <ChampListe id="fp-zone" libelle="Zone viticole" optionVide={AUCUN} options={aucun('zones')} {...liste('IDZONE_VITICOLE')} />
+      <InterrupteurProduit id="fp-fiscalise" libelle="Produit fiscalisé" {...interrupteur('FISCALISE')} />
+      <SectionFormulaire>Paiement et présentation commerciale</SectionFormulaire>
+      <ChampListe id="fp-paiement" libelle="Produit de paiement" optionVide={AUCUN} options={aucun('paiements')} {...liste('IDPRODUITS_PAIEMENT')} />
+      <ChampSaisie id="fp-marque" libelle="Marque commerciale" {...saisie('MARQUE_COMMERCIALE')} />
+      <ChampZoneTexte id="fp-description" libelle="Description commerciale" pleineLargeur value={valeurs.DESCRIPTION_COMMERCIALE ?? ''} onChange={(event) => change('DESCRIPTION_COMMERCIALE', event.target.value)} />
+      <SectionFormulaire>Export des sorties FranceAgriMer</SectionFormulaire>
+      <InterrupteurProduit id="fp-export" libelle="Inclure le produit dans l'exportation des sorties" {...interrupteur('EXPORT_SORTIE')} />
+      <ChampSaisie id="fp-export-libelle" libelle="Libellé produit exportation des sorties fichier FranceAgriMer" pleineLargeur {...saisie('EXPORT_LIBELLE')} />
+    </GrilleFormulaire>
+  );
+}
+
+/** Identifiants distincts présents dans PRODUITS, affichés comme codes (listes en mémoire d'origine absentes). */
+function idsDistincts(produits: readonly Produits[], propriete: 'IDTYPEPRODUITPRODOUANE' | 'IDCATEGORIEPRODUITPRODOUANE'): OptionListe[] {
+  const ids = new Set<number>();
+  for (const produit of produits) if (produit[propriete]) ids.add(produit[propriete]);
+  return [...ids].sort((a, b) => a - b).map((id) => ({ valeur: String(id), libelle: String(id) }));
+}
+
+export default function FicheProduit() {
+  const port = useGateway(produitsGateway);
+  const [erreur, setErreur] = useState('');
+  const [info, setInfo] = useState('');
+  const { options, produitsDouanes, produits, setProduits } = useOptions(setErreur);
+  const [courant, setCourant] = useState<Produits | undefined>();
+  const [rang, setRang] = useState(0);
+  const [valeurs, setValeurs] = useState<ValeursProduit>(() => versValeurs());
+  const [modifie, setModifie] = useState(false);
+  const [questionFermeture, setQuestionFermeture] = useState(false);
+  const [ouvert, setOuvert] = useState(false);
+
+  // Ouverture : première fiche de la liste ; sans produit, la fiche reste vierge (création).
+  useEffect(() => {
+    if (ouvert || produits.length === 0) return;
+    setOuvert(true);
+    afficher(produits[0], 0);
+  }, [produits, ouvert]);
+
+  function afficher(produit: Produits | undefined, nouveauRang: number) {
+    setCourant(produit);
+    setRang(nouveauRang);
+    setValeurs(versValeurs(produit));
+    setModifie(false);
   }
 
-  async function precedent() {
-    // À reprendre : appel Precedent
-    setMessage("« Precedent » : à réaliser.");
+  function change(nom: string, valeur: string) {
+    setValeurs((actuelles) => ({ ...actuelles, [nom]: valeur }));
+    setModifie(true);
   }
 
-  async function imprimer() {
-    // À reprendre : dialogue info
-    // À reprendre : appel RADImprime
-    setMessage("« Imprimer » : à réaliser.");
+  function parcourir(sens: Sens) {
+    setErreur('');
+    setInfo('');
+    if (produits.length === 0) return;
+    const vise = rangVise(sens, rang, produits.length);
+    afficher(produits[vise], vise);
   }
 
-  async function suivant() {
-    // À reprendre : appel Suivant
-    setMessage("« Suivant » : à réaliser.");
+  /** Validation : champs obligatoires, puis écriture par le port ; renvoie vrai si la fiche est enregistrée. */
+  async function enregistrer(): Promise<boolean> {
+    setErreur('');
+    setInfo('');
+    // Règle d'origine : Controle_Fiche_Local (l. 762-766), champs obligatoires.
+    if (champsObligatoiresManquants(valeurs).length > 0) {
+      setErreur(MESSAGE_CHAMPS_OBLIGATOIRES);
+      return false;
+    }
+    try {
+      const corps = versEnregistrement(valeurs);
+      const ligne = courant?.IDPRODUITS === undefined ? await port.create(corps) : await port.update(String(courant.IDPRODUITS), corps);
+      const suite = courant?.IDPRODUITS === undefined ? [...produits, ligne] : produits.map((p) => (p.IDPRODUITS === ligne.IDPRODUITS ? ligne : p));
+      const tries = trierParId(suite);
+      setProduits(tries);
+      setCourant(ligne);
+      setRang(Math.max(tries.findIndex((p) => p.IDPRODUITS === ligne.IDPRODUITS), 0));
+      setModifie(false);
+      setInfo('Enregistré.');
+      return true;
+    } catch (cause) {
+      setErreur((cause as Error).message);
+      return false;
+    }
   }
 
-  async function dernier() {
-    // À reprendre : appel Dernier
-    setMessage("« Dernier » : à réaliser.");
+  async function nouveau() {
+    // Validation_Creation_Cascade : enregistrement, puis fiche vierge en création.
+    if (!(await enregistrer())) return;
+    setCourant(undefined);
+    setValeurs(versValeurs());
+    setModifie(false);
   }
 
-  async function nouveauIns() {
-    // À reprendre : appel Validation_Creation_Cascade
-    setMessage("« Nouveau (Ins.) » : à réaliser.");
+  function modifier() {
+    // Modifier → Passer_En_Modif : la fiche est déjà en modification à l'ouverture.
+    // À reprendre : règles [COM-R9], [COM-R10], [COM-R19] à [COM-R22] (verrouillage du poste, pas d'équivalent web) et
+    // message d'information (texte absent).
   }
 
-  async function fermerAction() {
-    // À reprendre : appel Annulation
-    setMessage("« Fermer » : à réaliser.");
+  function imprimer() {
+    // À reprendre : RADImprime affiche un message d'information dont le texte est absent de l'espace ; rien n'est affiché.
   }
 
-  async function okF5() {
-    // À reprendre : appel Validation
-    setMessage("« OK (F5) » : à réaliser.");
+  function fermerFiche() {
+    if (modifie) setQuestionFermeture(true);
+    else fermer();
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R1] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R2] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R3] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R4] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue info
-    // À reprendre : appel Modifier
-    setMessage("« Modifier (Ctrl+M) » : à réaliser.");
+  async function fermetureValider() {
+    setQuestionFermeture(false);
+    if (await enregistrer()) fermer();
+    else setErreur((precedent) => `Les modifications n'ont pas été enregistrées. ${precedent}`.trim());
   }
+
+  const produitDouane = useMemo(() => produitsDouanes.find((p) => String(p.IDPRODUITS_DOUANES) === valeurs.IDPRODUITS_DOUANES), [produitsDouanes, valeurs.IDPRODUITS_DOUANES]);
+  const degre = degreProduitDouane(produitDouane);
+  const types = useMemo(() => ({ type: idsDistincts(produits, 'IDTYPEPRODUITPRODOUANE'), categorie: idsDistincts(produits, 'IDCATEGORIEPRODUITPRODOUANE') }), [produits]);
+  const enCreation = courant?.IDPRODUITS === undefined;
+  const intitule = `${valeurs.CODE_PRODUIT ?? ''} · ${valeurs.LIBELLE ?? ''}`;
+  const sousTitre = [
+    valeurs.CODE_PRODUIT ? `Produit ${valeurs.CODE_PRODUIT}` : '',
+    libelleOption(options.familles, valeurs.IDFAMILLES_PRODUITS ?? ''),
+    valeurs.DEGRE_BOUTEILLE ? `${valeurs.DEGRE_BOUTEILLE} % vol.` : '',
+    valeurs.FISCALISE === 'true' ? 'fiscalisé' : '',
+    valeurs.ESTINACTIF === 'true' ? 'inactif' : 'actif',
+  ]
+    .filter((partie) => partie !== '')
+    .join(' · ');
 
   return (
-    <section className="screen" data-ecran={"Fiche_PRODUITS"}>
-      <h1>{"Fiche produit"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"* Code :"}</span>
-          <input data-testid={"CODE_PRODUIT"} value={values["CODE_PRODUIT"] ?? ''} onChange={(event) => change("CODE_PRODUIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"* Libellé :"}</span>
-          <input data-testid={"LIBELLE"} value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"* Produit douane :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDPRODUITS_DOUANES"} value={values["IDPRODUITS_DOUANES"] ?? ''} onChange={(event) => change("IDPRODUITS_DOUANES", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"* Unité de stockage :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDUNITES_STOCKAGES_1"} value={values["IDUNITES_STOCKAGES_1"] ?? ''} onChange={(event) => change("IDUNITES_STOCKAGES_1", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Unité stock. piquette :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDUNITES_STOCKAGES_2"} value={values["IDUNITES_STOCKAGES_2"] ?? ''} onChange={(event) => change("IDUNITES_STOCKAGES_2", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"* Famille :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDFAMILLES_PRODUITS"} value={values["IDFAMILLES_PRODUITS"] ?? ''} onChange={(event) => change("IDFAMILLES_PRODUITS", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Code apport :"}</span>
-          <input data-testid={"CODE_APPORT"} value={values["CODE_APPORT"] ?? ''} onChange={(event) => change("CODE_APPORT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Capacité bouteille (l) :"}</span>
-          <input data-testid={"CAPACITE_BOUTEILLE"} value={values["CAPACITE_BOUTEILLE"] ?? ''} onChange={(event) => change("CAPACITE_BOUTEILLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Degré d'alcool min. :"}</span>
-          <input data-testid={"DEGRE_MIN"} value={values["DEGRE_MIN"] ?? ''} onChange={(event) => change("DEGRE_MIN", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Degré d'alcool max. :"}</span>
-          <input data-testid={"DEGRE_MAX"} value={values["DEGRE_MAX"] ?? ''} onChange={(event) => change("DEGRE_MAX", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Degré d'alcool bouteille :"}</span>
-          <input data-testid={"DEGRE_BOUTEILLE"} value={values["DEGRE_BOUTEILLE"] ?? ''} onChange={(event) => change("DEGRE_BOUTEILLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type de produit :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"CMB_MLV"} value={values["CMB_MLV"] ?? ''} onChange={(event) => change("CMB_MLV", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Produit de paiement :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDPRODUITS_PAIEMENT"} value={values["IDPRODUITS_PAIEMENT"] ?? ''} onChange={(event) => change("IDPRODUITS_PAIEMENT", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Conditionnement :"}</span>
-          <input data-testid={"CONDITIONNEMENT"} value={values["CONDITIONNEMENT"] ?? ''} onChange={(event) => change("CONDITIONNEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Poids brut :"}</span>
-          <input data-testid={"POIDSBRUT"} value={values["POIDSBRUT"] ?? ''} onChange={(event) => change("POIDSBRUT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Poids Net :"}</span>
-          <input data-testid={"POIDSNET"} value={values["POIDSNET"] ?? ''} onChange={(event) => change("POIDSNET", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"FISCALISE"} checked={values["FISCALISE"] === 'true'} onChange={(event) => change("FISCALISE", String(event.target.checked))} />
-          {"FISCALISE"}
-        </label>
-        <label className="field">
-          <span>{"Type :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDTYPEPRODUITPRODOUANE"} value={values["IDTYPEPRODUITPRODOUANE"] ?? ''} onChange={(event) => change("IDTYPEPRODUITPRODOUANE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Catégorie :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDCATEGORIEPRODUITPRODOUANE"} value={values["IDCATEGORIEPRODUITPRODOUANE"] ?? ''} onChange={(event) => change("IDCATEGORIEPRODUITPRODOUANE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Nomenclature CEE :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDNOMENCLATURE_CEE"} value={values["IDNOMENCLATURE_CEE"] ?? ''} onChange={(event) => change("IDNOMENCLATURE_CEE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Zone viticole :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDZONE_VITICOLE"} value={values["IDZONE_VITICOLE"] ?? ''} onChange={(event) => change("IDZONE_VITICOLE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Description commerciale :"}</span>
-          <input data-testid={"DESCRIPTION_COMMERCIALE"} value={values["DESCRIPTION_COMMERCIALE"] ?? ''} onChange={(event) => change("DESCRIPTION_COMMERCIALE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Marque commerciale :"}</span>
-          <input data-testid={"MARQUE_COMMERCIALE"} value={values["MARQUE_COMMERCIALE"] ?? ''} onChange={(event) => change("MARQUE_COMMERCIALE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Produit de stock :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDPRODUITS_STOCK"} value={values["IDPRODUITS_STOCK"] ?? ''} onChange={(event) => change("IDPRODUITS_STOCK", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Degré produit douane:"}</span>
-          <input data-testid={"DEGRE_PRODUIT_DOUANE"} value={values["DEGRE_PRODUIT_DOUANE"] ?? ''} onChange={(event) => change("DEGRE_PRODUIT_DOUANE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"EXPORT_SORTIE"} checked={values["EXPORT_SORTIE"] === 'true'} onChange={(event) => change("EXPORT_SORTIE", String(event.target.checked))} />
-          {"EXPORT_SORTIE"}
-        </label>
-        <label className="field">
-          <span>{"Libellé produit exportation des sorties fichier FranceAgrimer :"}</span>
-          <input data-testid={"EXPORT_LIBELLE"} value={values["EXPORT_LIBELLE"] ?? ''} onChange={(event) => change("EXPORT_LIBELLE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"ESTINACTIF"} checked={values["ESTINACTIF"] === 'true'} onChange={(event) => change("ESTINACTIF", String(event.target.checked))} />
-          {"ESTINACTIF"}
-        </label>
-        <label className="field">
-          <span>{"FicheMere_DateMaj"}</span>
-          <input data-testid={"FicheMere_DateMaj"} value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Premier"} onClick={() => void premier()}>
-          {"Premier"}
-        </button>
-        <button type="button" data-testid={"Precedent"} onClick={() => void precedent()}>
-          {"Precedent"}
-        </button>
-        <button type="button" data-testid={"Btn_Imprimer_Fiche"} onClick={() => void imprimer()}>
-          {"Imprimer"}
-        </button>
-        <button type="button" data-testid={"Suivant"} onClick={() => void suivant()}>
-          {"Suivant"}
-        </button>
-        <button type="button" data-testid={"Dernier"} onClick={() => void dernier()}>
-          {"Dernier"}
-        </button>
-        <button type="button" data-testid={"Creation_Suivante"} onClick={() => void nouveauIns()}>
-          {"Nouveau (Ins.)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan2"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"OK"} onClick={() => void okF5()}>
-          {"OK (F5)"}
-        </button>
-        <button type="button" data-testid={"Btn_Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
+    <>
+      {questionFermeture && (
+        <Dialogue
+          // Textes provisoires : texte d'origine non fourni.
+          titre="Voulez-vous enregistrer les modifications : Fiche produit ?"
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestionFermeture(false)}
+          actions={
+            <>
+              <Bouton variante="principal" onClick={() => void fermetureValider()}>
+                Valider
+              </Bouton>
+              <Bouton
+                onClick={() => {
+                  setQuestionFermeture(false);
+                  fermer();
+                }}
+              >
+                Ne pas valider
+              </Bouton>
+              <Bouton onClick={() => setQuestionFermeture(false)}>Retourner sur la fiche</Bouton>
+            </>
+          }
+        />
+      )}
+      <div data-page="fiche-produit">
+        <FilArianePage etapes={[{ libelle: 'Accueil', route: '' }, { libelle: 'Liste des produits', route: 'liste-des-produits' }, { libelle: enCreation ? 'Fiche produit' : intitule }]} />
+        <EnTetePage
+          titre={enCreation ? 'Fiche produit' : `Produit ${intitule}`}
+          sousTitre="Produit embouteillé : stockage, degrés, conditionnement, rattachement douanier, produit de paiement et export FranceAgriMer."
+          valeur={valeurs.DEGRE_BOUTEILLE ? `${formatNombre(valeurs.DEGRE_BOUTEILLE.replace(',', '.'), 2)} % vol.` : undefined}
+        />
+        <Pile id="fiche">
+          <Carte accent>
+            <CarteEnTete>
+              <CarteTitre>{valeurs.LIBELLE || 'Fiche produit'}</CarteTitre>
+            </CarteEnTete>
+            <CarteSousTitre>{sousTitre}</CarteSousTitre>
+          </Carte>
+          <Grille colonnes="principale">
+            <Carte aria-labelledby="t-saisie">
+              <CarteEnTete>
+                <CarteTitre id="t-saisie">Fiche produit</CarteTitre>
+                <Espace />
+                <GroupeBoutons role="group" aria-label="Parcourir les fiches">
+                  <Bouton variante="fantome" taille="petit" onClick={() => parcourir('premier')}>
+                    Premier
+                  </Bouton>
+                  <Bouton variante="fantome" taille="petit" onClick={() => parcourir('precedent')}>
+                    Précédent
+                  </Bouton>
+                  <Bouton variante="fantome" taille="petit" onClick={() => parcourir('suivant')}>
+                    Suivant
+                  </Bouton>
+                  <Bouton variante="fantome" taille="petit" onClick={() => parcourir('dernier')}>
+                    Dernier
+                  </Bouton>
+                </GroupeBoutons>
+              </CarteEnTete>
+              <MentionObligatoire />
+              <Champs valeurs={valeurs} change={change} options={options} degre={degre} idsDistincts={types} />
+            </Carte>
+            <Pile aria-label="Informations sur le produit">
+              <Carte aria-labelledby="t-resume">
+                <CarteEnTete>
+                  <CarteTitre id="t-resume">En bref</CarteTitre>
+                </CarteEnTete>
+                <Grille colonnes={2}>
+                  <div>
+                    <Etiquette>Code</Etiquette>
+                    <p>{valeurs.CODE_PRODUIT}</p>
+                  </div>
+                  <div>
+                    <Etiquette>Famille</Etiquette>
+                    <p>{libelleOption(options.familles, valeurs.IDFAMILLES_PRODUITS ?? '')}</p>
+                  </div>
+                  <div>
+                    <Etiquette>Unité de stockage</Etiquette>
+                    <p>{libelleOption(options.unites, valeurs.IDUNITES_STOCKAGES_1 ?? '')}</p>
+                  </div>
+                  <div>
+                    <Etiquette>Produit douane</Etiquette>
+                    <p>{libelleOption(options.douanes, valeurs.IDPRODUITS_DOUANES ?? '')}</p>
+                  </div>
+                </Grille>
+              </Carte>
+              <Repli titre="Données techniques">
+                <ChampSaisie id="fp-datemaj" libelle="Date de mise à jour" aide="Renseignée automatiquement à l'enregistrement." readOnly value={formatDateHeure(courant?.DATEHEURE_MODIFICATION)} />
+              </Repli>
+              <MessagesEcran titre="Messages de la fiche" messages={MESSAGES_FICHE} />
+            </Pile>
+          </Grille>
+        </Pile>
+        <CartePied>
+          <Espace />
+          <Bouton variante="principal" aria-keyshortcuts="F5" onClick={() => void enregistrer()}>
+            <Icone nom="check" />
+            OK (F5)
+          </Bouton>
+          <Bouton aria-keyshortcuts="Control+M" onClick={modifier}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </Bouton>
+          <Bouton aria-keyshortcuts="Insert" onClick={() => void nouveau()}>
+            <Icone nom="plus" />
+            Nouveau (Ins.)
+          </Bouton>
+          <MenuDeroulant libelle="Plus d'actions" open>
+            <Bouton onClick={imprimer}>
+              <Icone nom="print" />
+              Imprimer la fiche
+            </Bouton>
+          </MenuDeroulant>
+          <Bouton onClick={fermerFiche}>
+            <Icone nom="x" />
+            Fermer
+          </Bouton>
+        </CartePied>
+        <Message texte={erreur} ton="erreur" />
+        <Message texte={erreur === '' ? info : ''} ton="succes" />
       </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+    </>
   );
 }
