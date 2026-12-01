@@ -1,11 +1,17 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { parseOrBadRequest } from '../../../../core/validation';
 import type { DrmCompteursAlcoolMensuel } from '../../domain/drm-compteurs-alcool-mensuel';
 import { type ControleDrm, DrmCompteursAlcoolMensuelService } from '../../application/drm-compteurs-alcool-mensuel.service';
-import { DepotDrmService, type LectureDepotDrm } from '../../application/depot-drm.service';
+import { DepotDrmService, type LectureDepotDrm, type QuestionValidationDepot } from '../../application/depot-drm.service';
 import { DrmCompteursAlcoolMensuelInputSchema } from '../schemas/drm-compteurs-alcool-mensuel.schema';
 import { GenerationDrmService, type ResultatDrm } from '../../application/generation-drm.service';
-import { DemandeDrmSchema, DemandeGenerationDrmSchema, DevalidationDepotDrmSchema, ValidationDepotDrmSchema } from '../schemas/drm.schema';
+import {
+  DemandeDrmSchema,
+  DemandeGenerationDrmSchema,
+  DevalidationDepotDrmSchema,
+  QuestionValidationDepotDrmSchema,
+  ValidationDepotDrmSchema,
+} from '../schemas/drm.schema';
 
 /**
  * /drm_compteurs_alcool_mensuel : opérations d'openapi.json, plus les actions de l'édition de la DRM
@@ -28,6 +34,13 @@ export class DrmCompteursAlcoolMensuelController {
   @Get('depot-drm')
   lireDepot(): Promise<LectureDepotDrm> {
     return this.depot.lire();
+  }
+
+  /** Contrôles [DR-R1] à [DR-R3] de « Valider (Entrée) » et question [DR-R4], sans écriture. */
+  @Get('valider-depot-drm/question')
+  questionValidationDepot(@Query() query: unknown): Promise<QuestionValidationDepot> {
+    const demande = parseOrBadRequest(QuestionValidationDepotDrmSchema, query);
+    return this.depot.questionValidation(demande.moisAValider === undefined ? {} : { moisAValider: demande.moisAValider });
   }
 
   @Post('valider-depot-drm')

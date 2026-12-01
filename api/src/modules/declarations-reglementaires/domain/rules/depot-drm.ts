@@ -77,10 +77,15 @@ export function verifierMoisNonFutur(moisAValider: string, aujourdHui: Date): vo
   if (valeurNumerique(moisAValider) > valeurNumerique(moisCourant)) {
     throw new BusinessError(
       'invalid',
-      `Mois de régie actuel ${nomDuMois(aujourdHui.getMonth() + 1)} ${aujourdHui.getFullYear()}\n` +
+      `Mois de régie actuel ${libelleMoisRegie(aujourdHui)}\n` +
         `Validation dépôt DRM pour le mois de ${libelleDuMois(moisAValider)} non autorisé !`,
     );
   }
+}
+
+/** Mois de régie actuel de [DR-R3] (NuméroDeMoisVersLettre(dDate..mois) + " " + dDate..annee), affiché par l'écran. */
+export function libelleMoisRegie(aujourdHui: Date): string {
+  return `${nomDuMois(aujourdHui.getMonth() + 1)} ${aujourdHui.getFullYear()}`;
 }
 
 /** [DR-R4] Question de confirmation de la validation. */

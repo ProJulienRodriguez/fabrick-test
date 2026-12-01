@@ -6,70 +6,70 @@ import { expect, test } from '@playwright/test';
  * traçabilité de la fabrique).
  */
 test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] }, () => {
-  test("Mise à jour des données Gamma — cas nominal", { tag: ["@hors-perimetre", "@a-traduire"] }, async ({ page }) => {
+  test("Mise à jour des données Gamma — cas nominal", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Mise_à_jour_des_données_Gamma").click();
+    await ecran.getByRole("button", { name: "Mise à jour des données Gamma" }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   // Enregistrer_la_saisie est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Enregistrer la saisie — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
+  test.fixme("Enregistrer la saisie — cas nominal", async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Enregistrer_la_saisie").click();
+    await ecran.getByRole("button", { name: "Enregistrer la saisie" }).click();
     // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
   // Enregistrer_la_saisie est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Enregistrer la saisie — règle COM-R253", { tag: ["@depend-appelant", "@regle-COM-R253", "@a-traduire"] }, async ({ page }) => {
+  test.fixme("Enregistrer la saisie — règle COM-R253", { tag: ["@depend-appelant", "@regle-COM-R253"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Enregistrer_la_saisie").click();
+    await ecran.getByRole("button", { name: "Enregistrer la saisie" }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Ouvrir un fichier — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
+  test("Ouvrir un fichier — cas nominal", async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Ouvrir_un_fichier").click();
+    await ecran.getByRole("button", { name: "Ouvrir un fichier" }).click();
     // Message d'information attendu.
     // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Ouvrir un fichier — règle COM-R254", { tag: ["@depend-appelant", "@regle-COM-R254", "@a-traduire"] }, async ({ page }) => {
+  test("Ouvrir un fichier — règle COM-R254", { tag: ["@depend-appelant", "@regle-COM-R254"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Ouvrir_un_fichier").click();
+    await ecran.getByRole("button", { name: "Ouvrir un fichier" }).click();
     await expect(page.getByText("Le fichier à ouvrir n'est pas un fichier DTI+", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ouvrir un fichier — règle COM-R256", { tag: ["@depend-appelant", "@regle-COM-R256", "@a-traduire"] }, async ({ page }) => {
+  test("Ouvrir un fichier — règle COM-R256", { tag: ["@depend-appelant", "@regle-COM-R256"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Ouvrir_un_fichier").click();
+    await ecran.getByRole("button", { name: "Ouvrir un fichier" }).click();
     await expect(page.getByText("Type de document inconnu", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 

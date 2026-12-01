@@ -55,7 +55,13 @@ test.describe("Déclarations réglementaires › Validation du dépôt de la DRM
     await expect(page.getByText("Mois invalide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle DR-R3", { tag: ["@regle-DR-R3"] }, async ({ page }) => {
+  // Non vérifiable de bout en bout (consigne de l'équipe, option b) : jeu d'essai commun à 202501 (socle.sql l. 119)
+  // et date de recette au 2025-10-06, donc le mois proposé (dernier mois validé + 1 = 202502) n'est jamais après le
+  // mois de régie 202510 ; hors première clôture le calendrier est caché. Règle couverte par depot-drm.spec.ts l. 54
+  // et depot-drm.service.spec.ts l. 59 et l. 72. Évolution prévue : jeu d'essai séparé avec DRMDEPOTAAAAMM vide,
+  // 202511 choisi au calendrier, puis Valider → « Mois de régie actuel octobre 2025 / Validation dépôt DRM pour le
+  // mois de novembre 2025 non autorisé ! ».
+  test("Valider (Entrée) — règle DR-R3", { tag: ["@regle-DR-R3", "@jeu-essai"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
     const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
@@ -209,7 +215,7 @@ test.describe("Déclarations réglementaires › Validation du dépôt de la DRM
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Dévalider — cas nominal", { tag: ["@depend-appelant"] }, async ({ page }) => {
+  test("Dévalider — cas nominal", { tag: ["@attend-L19", "@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
     const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
@@ -241,7 +247,7 @@ test.describe("Déclarations réglementaires › Validation du dépôt de la DRM
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Dévalider — règle COM-R6", { tag: ["@attend-connexion", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
+  test("Dévalider — règle COM-R6", { tag: ["@attend-L19", "@attend-connexion", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
     const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
@@ -251,7 +257,7 @@ test.describe("Déclarations réglementaires › Validation du dépôt de la DRM
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Dévalider — règle DR-R6", { tag: ["@regle-DR-R6"] }, async ({ page }) => {
+  test("Dévalider — règle DR-R6", { tag: ["@attend-L19", "@regle-DR-R6"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
     const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
@@ -260,7 +266,7 @@ test.describe("Déclarations réglementaires › Validation du dépôt de la DRM
     await expect(page.getByText("Mois invalide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Dévalider — règle DR-R7", { tag: ["@regle-DR-R7"] }, async ({ page }) => {
+  test("Dévalider — règle DR-R7", { tag: ["@attend-L19", "@regle-DR-R7"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
     const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
@@ -269,7 +275,7 @@ test.describe("Déclarations réglementaires › Validation du dépôt de la DRM
     await expect(page.getByText("Mois invalide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Dévalider — règle DR-R8", { tag: ["@regle-DR-R8"] }, async ({ page }) => {
+  test("Dévalider — règle DR-R8", { tag: ["@attend-L19", "@regle-DR-R8"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
     const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();

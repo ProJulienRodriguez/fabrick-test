@@ -112,4 +112,55 @@ export interface EtatDepotDrm {
   libelleMoisAValider: string;
   /** Mois proposé à l'ouverture de l'édition de la DRM (dernier dépôt + 1 ; vide sans dépôt). */
   prochainMoisDrm: string;
+  /** Mois de régie actuel du serveur (« mois année »), celui que compare [DR-R3]. */
+  libelleMoisRegie?: string;
+}
+
+/** Corps de `POST /drm_compteurs_alcool_mensuel/valider-depot-drm` (CONTRAT-LOT.md, « Valider (Entrée) »). */
+export interface CorpsValiderDepotDrm {
+  /** Mois choisi au calendrier (AAAAMM) : pris en compte à la première clôture seulement. */
+  moisAValider?: string;
+  /** Réponse « Oui » à la question de confirmation ([DR-R4]). */
+  confirme?: true;
+}
+
+/** Réponse de `GET /drm_compteurs_alcool_mensuel/valider-depot-drm/question` : contrôles passés, question [DR-R4] à poser. */
+export interface QuestionValidationDepotDrm {
+  moisAValider: string;
+  question: string;
+}
+
+/** Corps de `POST /drm_compteurs_alcool_mensuel/devalider-depot-drm` (CONTRAT-LOT.md, « Dévalider »). */
+export interface CorpsDevaliderDepotDrm {
+  /** Mot de passe de niveau 3 ([DR-R5], [COM-R6]). */
+  motDePasse?: string;
+  /** Réponse « Oui » à la question de confirmation ([DR-R8]). */
+  confirme?: true;
+}
+
+/**
+ * Issue de la validation ou de la dévalidation du dépôt : faite (état relu), ou question à poser
+ * (409 `confirmation_requise` ou `autorisation_requise`, message d'origine pour texte).
+ */
+export type IssueDepotDrm =
+  | { statut: 'fait'; etat: EtatDepotDrm }
+  | { statut: 'confirmation_requise'; question: string }
+  | { statut: 'autorisation_requise'; question: string };
+
+/** Question de la demande d'autorisation (409 `autorisation_requise`, [DR-R5] / [COM-R6]). */
+const QUESTION_MOT_DE_PASSE = 'Mot de passe :';
+/** Débuts des questions d'origine de la validation ([DR-R4]) et de la dévalidation ([DR-R8]). */
+const QUESTIONS_CONFIRMATION = [
+  'Confirmez-vous la validation du dépôt de DRM',
+  'Confirmez-vous la dévalidation du dépôt de DRM',
+] as const;
+
+/**
+ * Question reconnue dans le message d'une réponse 409 du contrat (CONTRAT-LOT.md, « Conventions ») : le client
+ * HTTP du socle ne transmet que le message, sans statut ni `code`. `null` : erreur à afficher telle quelle.
+ */
+export function questionDepotDrm(message: string): Exclude<IssueDepotDrm, { statut: 'fait' }> | null {
+  if (message.startsWith(QUESTION_MOT_DE_PASSE)) return { statut: 'autorisation_requise', question: message };
+  if (QUESTIONS_CONFIRMATION.some((debut) => message.startsWith(debut))) return { statut: 'confirmation_requise', question: message };
+  return null;
 }

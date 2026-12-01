@@ -1,9 +1,13 @@
 import { token } from '../../../shared/di';
 import type {
   CorpsControleDrm,
+  CorpsDevaliderDepotDrm,
   CorpsGenererDrm,
+  CorpsValiderDepotDrm,
   DrmCompteursAlcoolMensuel,
   EtatDepotDrm,
+  IssueDepotDrm,
+  QuestionValidationDepotDrm,
   ReponseControleDrm,
   ReponseGenererDrm,
 } from '../model/drm-compteurs-alcool-mensuel';
@@ -20,6 +24,15 @@ export interface DrmCompteursAlcoolMensuelGateway {
   genererDrm(corps: CorpsGenererDrm): Promise<ReponseGenererDrm>;
   /** État du dépôt de la DRM (mois proposé à l'ouverture de l'édition). */
   lireDepotDrm(): Promise<EtatDepotDrm>;
+  /**
+   * « Valider (Entrée) », avant la question : contrôles [DR-R1] à [DR-R3] sans écriture (refus 400 avec le message
+   * d'origine), puis question [DR-R4] à poser.
+   */
+  questionValidationDepotDrm(corps: Pick<CorpsValiderDepotDrm, 'moisAValider'>): Promise<QuestionValidationDepotDrm>;
+  /** « Valider (Entrée) » de la validation du dépôt ([DR-R1] à [DR-R4]) : refus 400 avec le message d'origine. */
+  validerDepotDrm(corps: CorpsValiderDepotDrm): Promise<IssueDepotDrm>;
+  /** « Dévalider » ([DR-R5] à [DR-R8], [COM-R6]) : refus 400 avec le message d'origine. */
+  devaliderDepotDrm(corps: CorpsDevaliderDepotDrm): Promise<IssueDepotDrm>;
 }
 
 export const drmCompteursAlcoolMensuelGateway = token<DrmCompteursAlcoolMensuelGateway>("drm-compteurs-alcool-mensuel");

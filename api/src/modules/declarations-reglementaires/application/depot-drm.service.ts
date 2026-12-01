@@ -10,6 +10,7 @@ import {
   etatDepotDrm,
   exigerMotDePasse,
   FAMILLE_DEPOT_DRM,
+  libelleMoisRegie,
   moisApresDevalidation,
   NIVEAU_DEVALIDATION,
   prochainMoisDrm,
@@ -25,12 +26,20 @@ import {
 export interface LectureDepotDrm extends EtatDepotDrm {
   /** Mois proposé à l'ouverture de l'édition de la DRM (dernier dépôt + 1) ; vide sans dépôt. */
   prochainMoisDrm: string;
+  /** Mois de régie actuel (RAD_VALIDE : gdate, le jour du serveur), comparé par [DR-R3] : « mois année ». */
+  libelleMoisRegie: string;
 }
 
 export interface DemandeValidationDepot {
   /** Mois choisi par le calendrier (Calendrier, visible seulement à la première clôture), AAAAMM. */
   moisAValider?: string;
   confirme?: boolean;
+}
+
+/** Question [DR-R4] à poser avant la validation, pour le mois qui sera validé. */
+export interface QuestionValidationDepot {
+  moisAValider: string;
+  question: string;
 }
 
 export interface DemandeDevalidationDepot {
@@ -62,21 +71,41 @@ export class DepotDrmService {
   /** Ouverture de l'écran : Renvoi_DernierMoisValide, puis mois à valider (mois validé + 1). */
   async lire(): Promise<LectureDepotDrm> {
     const parametre = await this.parametres.lire(FAMILLE_DEPOT_DRM, CLEF_DEPOT_DRM);
-    return { ...etatDepotDrm(parametre, this.horloge.now()), prochainMoisDrm: prochainMoisDrm(parametre) };
+    const aujourdHui = this.horloge.now();
+    return {
+      ...etatDepotDrm(parametre, aujourdHui),
+      prochainMoisDrm: prochainMoisDrm(parametre),
+      libelleMoisRegie: libelleMoisRegie(aujourdHui),
+    };
+  }
+
+  /**
+   * Contrôles de RAD_VALIDE avant la question (lecture seule, rien n'est écrit) : [DR-R1], [DR-R2], [DR-R3], puis la
+   * question [DR-R4] que l'interface pose avant d'envoyer la validation confirmée.
+   */
+  async questionValidation(demande: Pick<DemandeValidationDepot, 'moisAValider'>): Promise<QuestionValidationDepot> {
+    const moisAValider = await this.moisControle(demande.moisAValider);
+    return { moisAValider, question: questionValidationDepot(moisAValider) };
   }
 
   /** « Valider (Entrée) » : RAD_VALIDE. Rend l'état relu après l'écriture. */
   async valider(demande: DemandeValidationDepot): Promise<LectureDepotDrm> {
+    const moisAValider = await this.moisControle(demande.moisAValider);
+    exigerConfirmation(demande.confirme === true, questionValidationDepot(moisAValider)); // [DR-R4]
+    await ecrireParametre(this.parametres, FAMILLE_DEPOT_DRM, CLEF_DEPOT_DRM, moisAValider);
+    return this.lire();
+  }
+
+  /** Mois à valider de RAD_VALIDE, contrôlé par [DR-R1], [DR-R2] et [DR-R3]. */
+  private async moisControle(moisChoisi: string | undefined): Promise<string> {
     const etat = await this.lire();
-    const choisi = (demande.moisAValider ?? '').trim();
+    const choisi = (moisChoisi ?? '').trim();
     // Le mois ne change que par le calendrier, offert à la première clôture seulement (Calendrier..Visible).
     const moisAValider = etat.premiereCloture && choisi !== '' ? choisi : etat.moisAValider;
     verifierMoisDuDepot(moisAValider); // [DR-R1]
     verifierAnneeDuDepot(moisAValider); // [DR-R2]
     verifierMoisNonFutur(moisAValider, this.horloge.now()); // [DR-R3]
-    exigerConfirmation(demande.confirme === true, questionValidationDepot(moisAValider)); // [DR-R4]
-    await ecrireParametre(this.parametres, FAMILLE_DEPOT_DRM, CLEF_DEPOT_DRM, moisAValider);
-    return this.lire();
+    return moisAValider;
   }
 
   /** « Dévalider » : Demande_Autorisation(3), puis RAD_DEVALIDE. Rend l'état relu (inchangé à la première clôture). */

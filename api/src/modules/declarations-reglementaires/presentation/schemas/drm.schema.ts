@@ -26,6 +26,11 @@ export const ValidationDepotDrmSchema = z.object({
   confirme: champInterrupteur.optional(),
 });
 
+/** Chaîne de requête de GET valider-depot-drm/question (mois choisi au calendrier, première clôture). */
+export const QuestionValidationDepotDrmSchema = z.object({
+  moisAValider: AAAAMM.optional(),
+});
+
 /** Corps de devalider-depot-drm. */
 export const DevalidationDepotDrmSchema = z.object({
   motDePasse: z.string().max(200).optional(),

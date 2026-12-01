@@ -31,6 +31,7 @@ describe('DepotDrmService (validation du dépôt de la DRM)', () => {
       libelleMoisValide: 'janvier 2025',
       libelleMoisAValider: 'février 2025',
       prochainMoisDrm: '202502',
+      libelleMoisRegie: 'mars 2025',
     });
   });
 
@@ -44,6 +45,28 @@ describe('DepotDrmService (validation du dépôt de la DRM)', () => {
     expect(parametres.ecritures).toHaveLength(0);
     await expect(service.valider({ confirme: true })).resolves.toMatchObject({ dernierMoisValide: '202502', moisAValider: '202503' });
     expect(parametres.ecritures).toEqual([{ famille: 'Dossier[Options]', clef: 'DRMDEPOTAAAAMM', valeur: '202502' }]);
+  });
+
+  it('[DR-R4] la question de « Valider » est rendue après les contrôles, sans rien écrire', async () => {
+    const { parametres, service } = monter('202501');
+    await expect(service.questionValidation({})).resolves.toEqual({
+      moisAValider: '202502',
+      question: 'Confirmez-vous la validation du dépôt de DRM pour le mois de février 2025 ?',
+    });
+    expect(parametres.ecritures).toHaveLength(0);
+  });
+
+  it('[DR-R3] la question de « Valider » n’est pas posée pour un mois postérieur au mois du jour', async () => {
+    const { parametres, service } = monter('202503');
+    await expect(service.questionValidation({})).rejects.toThrow(
+      new BusinessError('invalid', 'Mois de régie actuel mars 2025\nValidation dépôt DRM pour le mois de avril 2025 non autorisé !'),
+    );
+    expect(parametres.ecritures).toHaveLength(0);
+  });
+
+  it('[DR-R1] première clôture : la question n’est pas posée pour un mois choisi hors 1..12', async () => {
+    const { service } = monter('');
+    await expect(service.questionValidation({ moisAValider: '202413' })).rejects.toThrow(new BusinessError('invalid', 'Mois invalide'));
   });
 
   it('[DR-R3] « Valider » refuse un mois postérieur au mois du jour', async () => {
