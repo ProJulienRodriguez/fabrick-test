@@ -1,197 +1,385 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+// Écran construit sur sa maquette (docs/maquettes/fen_export_sorties.html) : mêmes blocs et classes, branché.
+import { useEffect, useRef, useState } from 'react';
+import { etatFragrimerEnteteGateway } from '../../../entities/etat-fragrimer-entete';
+import { sitesDistilleriesGateway } from '../../../entities/sites-distilleries';
+import {
+  Aide,
+  Badge,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  Champ,
+  ElementListe,
+  Espace,
+  FilAriane,
+  GrilleFormulaire,
+  Icone,
+  Libelle,
+  Ligne,
+  Liste,
+  ListeElements,
+  MenuDeroulant,
+  Pile,
+  Repli,
+  Saisie,
+  Tableau,
+  ZoneTableau,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, navigate } from '../../../shared/router';
+import { fermer, ouvrir } from '../../../shared/router';
+import { Message, Pagination, formatDate, formatNombre } from '../../../shared/ui';
+import {
+  MESSAGES_PARAMETRES,
+  campagneSuivante,
+  chargerExpeditions,
+  lignesCsv,
+  optionsSites,
+  saisieComplete,
+  type LigneExpedition,
+  type OptionSite,
+} from '../model/compilation-expeditions';
+import { appliquerDeblocages, clesDeverrouillees, couleurFeux, pageDeLignes, type CouleurFeuDrm, type ElementFeuDrmEcran } from '../model/drm';
 
 /**
- * Écran d'origine Compilation annuelle des expéditions d'alcool FranceAgrimer (« Compilation annuelle des expéditions d'alcool FranceAgrimer »), lot L3 — Déclarations réglementaires.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Compilation annuelle des expéditions d'alcool FranceAgrimer (page `#/compilation-annuelle-des-expeditions-d-alcool`,
+ * lot L3) : docs/origine/fen_export_sorties.md, docs/specs/fen_export_sorties.md.
+ *
+ * « Visualiser » (RAD_AFFICHE) appelle le port etat-fragrimer-entete (expeditionsAlcool), lecture demandée au lead
+ * back : période du / au ; campagne si elle n'est pas vide ; site s'il est > 0 ; type vente et export de sortie
+ * fixés par le serveur ; tri par DATE_MVT.
+ *
+ * À reprendre :
+ * - Chemin et format de la lecture expeditionsAlcool à confirmer dans CONTRAT-LOT.md une fois livrée.
+ * - Site présélectionné à l'ouverture (sFiltre_SITES_DISTILLERIES_Defaut, valeur inconnue).
+ * - Table_Securise_Export_Table (sécurisation de l'export) : corps absent de docs/origine.
+ * - Grisage de « Déverrouiller » selon Presence_Deverouillables (menu « Plus d'actions » toujours ouvert, DECISIONS.md).
+ * - Contrôles de paramètres de l'ouverture : portés par le serveur (port « paramètres », DEC-13).
+ * - RAD_VALIDE est vide à l'origine ; controles_champs (Actualiser_Feux) est vide à l'origine.
  */
+
+type TonMessage = 'erreur' | 'succes' | 'avertissement';
+
+/** Badges des feux (Gerer_Allumage_Feux) : le texte dit l'état, pas la couleur seule. */
+function BadgesFeux({ couleur }: Readonly<{ couleur: CouleurFeuDrm }>) {
+  return (
+    <>
+      {couleur === 'rouge' ? (
+        <Badge ton="danger"><span className="dot"></span>Erreur bloquante</Badge>
+      ) : (
+        <Badge>Pas d'erreur bloquante</Badge>
+      )}
+      {couleur === 'orange' ? (
+        <Badge ton="alerte"><span className="dot"></span>Alerte à vérifier</Badge>
+      ) : (
+        <Badge>Pas d'alerte</Badge>
+      )}
+      {couleur === 'vert' ? (
+        <Badge ton="succes"><span className="dot"></span>Conforme</Badge>
+      ) : (
+        <Badge>Pas encore conforme</Badge>
+      )}
+    </>
+  );
+}
+
+function LigneSortie({ ligne }: Readonly<{ ligne: LigneExpedition }>) {
+  return (
+    <tr>
+      <td>
+        <strong>{formatDate(ligne.DATE_MVT)}</strong>
+        <br />
+        <small className="muted">
+          <span>{ligne.CAMPAGNE}</span> · <span>{campagneSuivante(ligne.CAMPAGNE)}</span>
+        </small>
+      </td>
+      <td>{ligne.NUM_DAE}</td>
+      <td>
+        <span>{ligne.NOMSITES_DISTILLERIES}</span>
+        <br />
+        <small className="muted">{ligne.DIESITES_DISTILLERIES}</small>
+      </td>
+      <td>
+        <span>{ligne.NOMSOUS_ENTREPOSITAIRE}</span>
+        <br />
+        <small className="muted">{ligne.DIESOUS_ENTREPOSITAIRE}</small>
+      </td>
+      <td>
+        <strong>{ligne.CLIENT}</strong>
+        <br />
+        <small className="muted">{ligne.DESTINATAIRE}</small>
+      </td>
+      <td>{ligne.PRODUIT}</td>
+      <td className="table__num">{formatNombre(ligne.VOLUME)} hl</td>
+      <td className="table__num">{formatNombre(ligne.DEGRE)} % vol.</td>
+      <td className="table__num">
+        <strong>{formatNombre(ligne.VOLUMEAP)} hl AP</strong>
+      </td>
+    </tr>
+  );
+}
+
 export default function CompilationAnnuelleDesExpeditionsDAlcool() {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const sitesPort = useGateway(sitesDistilleriesGateway);
+  const etatsPort = useGateway(etatFragrimerEnteteGateway);
+
+  const [campagne, setCampagne] = useState('');
+  const [idSite, setIdSite] = useState('0');
+  const [dateDu, setDateDu] = useState('');
+  const [dateAu, setDateAu] = useState('');
+  const [optionsDesSites, setOptionsDesSites] = useState<OptionSite[]>(() => optionsSites([]));
+  const [lignes, setLignes] = useState<LigneExpedition[]>([]);
+  const [visualise, setVisualise] = useState(false);
+  const [periodeInvalide, setPeriodeInvalide] = useState(false);
+  // Dernière demande : la réponse d'une demande plus ancienne n'écrase pas le tableau.
+  const derniere = useRef(0);
+  const [elements] = useState<ElementFeuDrmEcran[]>([]);
+  const [clesDebloquees, setClesDebloquees] = useState<string[]>([]);
+  const [page, setPage] = useState(0);
   const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const [ton, setTon] = useState<TonMessage>('erreur');
 
+  const elementsAffiches = appliquerDeblocages(elements, clesDebloquees);
+  const couleur = couleurFeux(elementsAffiches);
+  const triees = lignes;
+  const affichees = pageDeLignes(triees, page);
+
+  /** Initialisation de IDSITES_DISTILLERIES : « Tous » puis les sites par libellé. */
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
-  }, []);
+    sitesPort
+      .list()
+      .then((sites) => setOptionsDesSites(optionsSites(sites)))
+      .catch((cause: Error) => {
+        setMessage(cause.message);
+        setTon('erreur');
+      });
+  }, [sitesPort]);
 
+  /**
+   * « Visualiser » (Visualiser → RAD_AFFICHE) : si la saisie est invalide (SaisieInvalideDétecte), retour sans lecture ;
+   * sinon lecture des expéditions par le port, tableau affiché trié par date, « Exporter » dégrisé.
+   */
   async function visualiser() {
-    // À reprendre : appel RAD_AFFICHE
-    setMessage("« Visualiser » : à réaliser.");
+    const saisie = { campagne, idSite, dateDu, dateAu };
+    if (!saisieComplete(saisie)) {
+      // À reprendre : texte du message de SaisieInvalideDétecte (fonction du poste, absent de la spécification) ;
+      // les deux dates obligatoires sont signalées comme invalides.
+      setPeriodeInvalide(true);
+      return;
+    }
+    setPeriodeInvalide(false);
+    const demande = ++derniere.current;
+    setMessage('');
+    try {
+      const lues = await chargerExpeditions(etatsPort, saisie);
+      if (demande !== derniere.current) return;
+      setLignes(lues);
+      setPage(0);
+      setVisualise(true);
+    } catch (cause) {
+      if (demande !== derniere.current) return;
+      setMessage((cause as Error).message);
+      setTon('erreur');
+    }
   }
 
-  async function exporter() {
-    setMessage("« Exporter » : à réaliser.");
+  /** « Exporter » (ExécuteFAA(faaTableVersExcel)) : équivalent web, téléchargement d'un CSV des colonnes affichées. */
+  function exporter() {
+    const contenu = lignesCsv(triees);
+    if (contenu === '') return;
+    const lien = document.createElement('a');
+    const adresse = URL.createObjectURL(new Blob([String.fromCodePoint(0xfeff), contenu],{ type: 'text/csv;charset=utf-8' }));
+    lien.href = adresse;
+    lien.download = 'expeditions-alcool.csv';
+    lien.click();
+    URL.revokeObjectURL(adresse);
   }
 
-  async function valider() {
-    // À reprendre : appel RAD_VALIDE
-    setMessage("« Valider » : à réaliser.");
+  /** « Valider » (BtnOK → RAD_VALIDE) : RAD_VALIDE vide à l'origine, aucun effet. */
+  function valider() {
+    // RAD_VALIDE vide à l'origine.
   }
 
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
+  /** « Actualiser » (Actualiser → Actualiser_Feux → controles_champs, corps vide à l'origine). */
+  function actualiser() {
+    setMessage('');
+    setTon('erreur');
   }
 
-  async function btnDetail() {
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
-  }
-
-  async function actualiser() {
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
-  }
-
-  async function deverrouillerLesErreursBloquantes() {
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
+  /** Détail des messages (maGestionFeux:AfficheDetail) : la page reçoit les éléments du feu et rend les clés débloquées. */
+  function detailFeux() {
+    ouvrir('detail-des-messages', { gestionFeux: { elements: elementsAffiches, clesDebloquees }, bValiderAnnule: false, sTitreFenetre: "Compilation annuelle des expéditions d'alcool FranceAgrimer" }, (resultat) => {
+      const retour = resultat as { gestionFeux?: { clesDebloquees?: string[] } } | undefined;
+      if (retour?.gestionFeux?.clesDebloquees) setClesDebloquees(retour.gestionFeux.clesDebloquees);
+    });
   }
 
   return (
-    <section className="screen" data-page={"compilation-annuelle-des-expeditions-d-alcool"}>
-      <h1>{"Compilation annuelle des expéditions d'alcool FranceAgrimer"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Campagne :"}</span>
-          <input value={values["Sai_campagne"] ?? ''} onChange={(event) => change("Sai_campagne", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Période du :"}</span>
-          <input value={values["Sai_Date_Du"] ?? ''} onChange={(event) => change("Sai_Date_Du", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"au"}</span>
-          <input value={values["Sai_Date_Au"] ?? ''} onChange={(event) => change("Sai_Date_Au", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CAMPAGNE"}</span>
-          <input value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"DATE"}</span>
-          <input value={values["DATE_MVT"] ?? ''} onChange={(event) => change("DATE_MVT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"DISTILLERIE"}</span>
-          <input value={values["NOMSITES_DISTILLERIES"] ?? ''} onChange={(event) => change("NOMSITES_DISTILLERIES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° DIE SOUS ENTREPROSITAIRE"}</span>
-          <input value={values["DIESOUS_ENTREPOSITAIRE"] ?? ''} onChange={(event) => change("DIESOUS_ENTREPOSITAIRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"DISTILLERIE SOUS ENTREPOSITAIRE"}</span>
-          <input value={values["NOMSOUS_ENTREPOSITAIRE"] ?? ''} onChange={(event) => change("NOMSOUS_ENTREPOSITAIRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NUMERO DAE"}</span>
-          <input value={values["NUM_DAE"] ?? ''} onChange={(event) => change("NUM_DAE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"STE COM° ou Acheteur"}</span>
-          <input value={values["CLIENT"] ?? ''} onChange={(event) => change("CLIENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"PRODUIT"}</span>
-          <input value={values["PRODUIT"] ?? ''} onChange={(event) => change("PRODUIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"VOLUME EN HL à 20°"}</span>
-          <input value={values["VOLUME"] ?? ''} onChange={(event) => change("VOLUME", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"DEGRE"}</span>
-          <input value={values["DEGRE"] ?? ''} onChange={(event) => change("DEGRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"VOLUME EN HLAP"}</span>
-          <input value={values["VOLUMEAP"] ?? ''} onChange={(event) => change("VOLUMEAP", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Req_Table_OPERATIONS_LIGNES.IDDESTINATAIRE CLIENTS.IDCLIENTS.RAISON_SOCIALE"}</span>
-          <input value={values["DESTINATAIRE"] ?? ''} onChange={(event) => change("DESTINATAIRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CAMPAGNE_1"}</span>
-          <input value={values["CAMPAGNE_1"] ?? ''} onChange={(event) => change("CAMPAGNE_1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° DIE"}</span>
-          <input value={values["DIESITES_DISTILLERIES"] ?? ''} onChange={(event) => change("DIESITES_DISTILLERIES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Site apporteur :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select value={values["IDSITES_DISTILLERIES"] ?? ''} onChange={(event) => change("IDSITES_DISTILLERIES", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" onClick={() => void visualiser()}>
-          {"Visualiser"}
-        </button>
-        <button type="button" onClick={() => void exporter()}>
-          {"Exporter"}
-        </button>
-        <button type="button" onClick={() => void valider()}>
-          {"Valider"}
-        </button>
-        <button type="button" onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" onClick={() => void btnDetail()}>
-          {"Détail des messages"}
-        </button>
-        <button type="button" onClick={() => void actualiser()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" onClick={() => void deverrouillerLesErreursBloquantes()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
+    <div data-page="compilation-annuelle-des-expeditions-d-alcool">
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <a href="#/etats-france-agrimer">Etats France Agrimer</a>
+        <span aria-current="page">Compilation annuelle des expéditions d'alcool</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Compilation annuelle des expéditions d'alcool FranceAgrimer</h1>
+          <p className="page-subtitle">Sorties d'alcool d'une campagne et d'une période, par site apporteur et sous-entrepositaire, à visualiser puis exporter pour la déclaration FranceAgriMer.</p>
+        </div>
       </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+      <Pile>
+        <Carte id="criteres" aria-labelledby="t-criteres">
+          <CarteEnTete>
+            <CarteTitre id="t-criteres">Critères de la compilation</CarteTitre>
+          </CarteEnTete>
+          <Aide>Les champs marqués * sont obligatoires.</Aide>
+          <GrilleFormulaire>
+            <Champ>
+              <Libelle htmlFor="exs-campagne">Campagne :</Libelle>
+              <Saisie id="exs-campagne" aria-describedby="exs-campagne-aide" value={campagne} onChange={(event) => setCampagne(event.target.value)} />
+              <Aide id="exs-campagne-aide">Campagne de la compilation ; sans valeur, toutes les campagnes de la période.</Aide>
+            </Champ>
+            <Champ>
+              <Libelle htmlFor="exs-site">Site apporteur :</Libelle>
+              <Liste id="exs-site" value={idSite} onChange={(event) => setIdSite(event.target.value)}>
+                {optionsDesSites.map((option) => (
+                  <option key={option.valeur} value={option.valeur}>{option.libelle}</option>
+                ))}
+              </Liste>
+            </Champ>
+            <Champ>
+              <Libelle obligatoire htmlFor="exs-du">Période du :</Libelle>
+              <Saisie id="exs-du" type="date" aria-required="true" aria-invalid={periodeInvalide && dateDu === '' ? true : undefined} aria-describedby="exs-periode-aide" value={dateDu} onChange={(event) => setDateDu(event.target.value)} />
+            </Champ>
+            <Champ>
+              <Libelle obligatoire htmlFor="exs-au">au</Libelle>
+              <Saisie id="exs-au" type="date" aria-required="true" aria-invalid={periodeInvalide && dateAu === '' ? true : undefined} aria-describedby="exs-periode-aide" value={dateAu} onChange={(event) => setDateAu(event.target.value)} />
+            </Champ>
+            <Aide className="field--full" id="exs-periode-aide">Format JJ/MM/AAAA ; dates de mouvement comprises entre ces deux dates.</Aide>
+          </GrilleFormulaire>
+          <Ligne>
+            <Espace />
+            <Bouton aria-describedby="t-criteres" onClick={() => void visualiser()}>
+              <Icone nom="search" />
+              Visualiser
+            </Bouton>
+          </Ligne>
+        </Carte>
+
+        <Carte id="etat-controles" aria-labelledby="t-controles">
+          <CarteEnTete>
+            <CarteTitre id="t-controles">État des contrôles</CarteTitre>
+            <CarteSousTitre>Feux des règles métier de la compilation</CarteSousTitre>
+          </CarteEnTete>
+          <Ligne>
+            <BadgesFeux couleur={couleur} />
+            <Espace />
+            <a
+              className="btn btn--ghost btn--small"
+              href="#/detail-des-messages"
+              aria-describedby="t-controles"
+              onClick={(event) => {
+                event.preventDefault();
+                detailFeux();
+              }}
+            >
+              <Icone nom="info" />
+              Détail des messages
+            </a>
+            <Bouton variante="fantome" taille="petit" aria-describedby="t-controles" onClick={() => actualiser()}>
+              <Icone nom="refresh" />
+              Actualiser
+            </Bouton>
+            <MenuDeroulant libelle="Plus d'actions" open>
+              <a
+                className="btn"
+                href="#etat-controles"
+                aria-describedby="t-controles"
+                onClick={(event) => {
+                  event.preventDefault();
+                  setClesDebloquees(clesDeverrouillees(elements));
+                }}
+              >
+                <Icone nom="lock" />
+                Déverrouiller les erreurs bloquantes
+              </a>
+            </MenuDeroulant>
+          </Ligne>
+        </Carte>
+
+        <Carte id="expeditions" aria-labelledby="t-expeditions">
+          <CarteEnTete>
+            <CarteTitre id="t-expeditions">Expéditions d'alcool de la période</CarteTitre>
+            <Badge>{`${formatNombre(lignes.length)} sorties affichées`}</Badge>
+          </CarteEnTete>
+          <ZoneTableau>
+            <Tableau>
+              <caption>{`Sorties d'alcool${campagne.trim() ? ` de la campagne ${campagne.trim()}` : ''}${dateDu && dateAu ? `, du ${formatDate(dateDu)} au ${formatDate(dateAu)}` : ''}`}</caption>
+              <thead>
+                <tr>
+                  <th scope="col" aria-sort="ascending"><span>Date</span><br /><small><span>Campagne</span> · <span>Campagne 1</span></small></th>
+                  <th scope="col">Numéro DAE</th>
+                  <th scope="col"><span>Distillerie</span><br /><small>N° DIE</small></th>
+                  <th scope="col"><span>Distillerie sous-entrepositaire</span><br /><small>N° DIE sous-entrepositaire</small></th>
+                  <th scope="col"><span>Sté com. ou acheteur</span><br /><small>Destinataire</small></th>
+                  <th scope="col">Produit</th>
+                  <th scope="col" className="table__num">Volume en hl à 20°</th>
+                  <th scope="col" className="table__num">Degré</th>
+                  <th scope="col" className="table__num">Volume en hl AP</th>
+                </tr>
+              </thead>
+              <tbody>
+                {affichees.lignes.length === 0 ? (
+                  <tr>
+                    <td colSpan={9}>Aucune sortie affichée</td>
+                  </tr>
+                ) : (
+                  affichees.lignes.map((ligne, indice) => <LigneSortie key={`${ligne.NUM_DAE}-${ligne.DATE_MVT}-${indice}`} ligne={ligne} />)
+                )}
+              </tbody>
+            </Tableau>
+          </ZoneTableau>
+          {triees.length > affichees.lignes.length && (
+            <Pagination debut={affichees.debut} fin={affichees.fin} total={triees.length} onPrecedent={() => setPage((p) => Math.max(0, p - 1))} onSuivant={() => setPage((p) => p + 1)} />
+          )}
+        </Carte>
+
+        <Repli titre="Messages des paramètres à l'ouverture">
+          <ListeElements>
+            {MESSAGES_PARAMETRES.map((m) => (
+              <ElementListe key={m.texte}>
+                <Badge ton="danger">Erreur</Badge>
+                <span className="list__main">
+                  <strong>{m.texte}</strong>
+                  <small>{m.contexte}</small>
+                </span>
+              </ElementListe>
+            ))}
+          </ListeElements>
+        </Repli>
+      </Pile>
+
+      <Message texte={message} ton={ton} />
+
+      <CartePied>
+        <span className="muted">Sorties affichées</span>
+        <strong className="amount">{formatNombre(lignes.length)}</strong>
+        <Espace />
+        <Bouton variante="principal" disabled={!visualise} onClick={() => exporter()}>
+          <Icone nom="download" />
+          Exporter
+        </Bouton>
+        <Bouton onClick={() => valider()}>
+          <Icone nom="check" />
+          Valider
+        </Bouton>
+        <Bouton onClick={() => fermer()}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+    </div>
   );
 }
