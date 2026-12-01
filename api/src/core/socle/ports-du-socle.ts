@@ -438,9 +438,22 @@ export class NumerotationNonBranchee extends NumerotationPort {
 }
 
 /**
+ * Définitions déclarées d'office dans la doublure (sans valeur) : couples lus par des tests de modules déjà livrés qui
+ * ne les déclarent pas, lus comme sans valeur depuis que la doublure applique [COM-R5] comme la base.
+ * - « Dossier[Préférences] » EmailingSMTPExpediteur : courriers-et-liens, envoi-emailing.service.spec.ts ([COM-R3] [COM-R4]).
+ * - « FAMILLE_ESSAI » AUTRE : couple FICTIF de connexion, parametre-de-session.service.spec.ts (valeur absente → null).
+ */
+export const DEFINITIONS_DE_LA_DOUBLURE: ReadonlyArray<readonly [famille: string, clef: string]> = [
+  ['Dossier[Préférences]', 'EmailingSMTPExpediteur'],
+  ['FAMILLE_ESSAI', 'AUTRE'],
+];
+
+/**
  * Paramètres en mémoire (famille, clé → valeur ; définitions sans valeur en second) : doublure des tests.
  * La valeur ne dépend pas de l'utilisateur (règle de choix À reprendre, DEC-11) ; chaque lecture est
- * retenue dans `lectures`, pour vérifier l'identifiant de session transmis.
+ * retenue dans `lectures`, pour vérifier l'identifiant de session transmis. `lire` applique les contrôles de
+ * Parametre_Lit comme ParametresSurBase ([COM-R3] [COM-R4] [COM-R5]) ; sont définis les couples fournis et
+ * DEFINITIONS_DE_LA_DOUBLURE.
  */
 export class ParametresEnMemoire extends ParametresPort {
   readonly lectures: Array<{ famille: string; clef: string; login: string | undefined }> = [];
@@ -461,6 +474,7 @@ export class ParametresEnMemoire extends ParametresPort {
     identifiants: ReadonlyArray<[idDefinition: number, famille: string, clef: string]> = [],
   ) {
     super();
+    for (const [famille, clef] of DEFINITIONS_DE_LA_DOUBLURE) this.definitions.set(cleDeParametre(famille, clef), undefined);
     for (const [famille, clef, valeur] of valeurs) {
       this.valeurs.set(cleDeParametre(famille, clef), valeur);
       this.definitions.set(cleDeParametre(famille, clef), undefined);
@@ -479,8 +493,15 @@ export class ParametresEnMemoire extends ParametresPort {
     return trouvee ? { ...trouvee } : undefined;
   }
 
+  /**
+   * Parametre_Lit en mémoire : [COM-R3] [COM-R4] longueurs, puis [COM-R5] couple défini (même résultat que `estDefini`,
+   * [COM-R7]), avec les messages d'origine de ParametresSurBase ; lecture non silencieuse comme sur la base
+   * (bSilencieuxSiParamNonDefini non exposé). Valeur enregistrée, sinon undefined.
+   */
   async lire(famille: string, clef: string, login?: string): Promise<string | undefined> {
     this.lectures.push({ famille, clef, login });
+    verifierFamilleEtClefLues(famille, clef);
+    verifierParametreLuDefini(famille, clef, await this.estDefini(famille, clef));
     return this.valeurs.get(cleDeParametre(famille, clef));
   }
 

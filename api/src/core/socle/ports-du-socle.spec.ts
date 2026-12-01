@@ -3,6 +3,7 @@ import { database } from '../persistence/database';
 import { MESSAGES_REFUS_BASE } from '../persistence/refus-base';
 import { FixedClock } from '../time/clock';
 import {
+  DEFINITIONS_DE_LA_DOUBLURE,
   MESSAGE_ECRITURE_PARAMETRES_NON_BRANCHEE,
   JournalEnMemoire,
   JournalSurBase,
@@ -55,7 +56,7 @@ describe('ports « paramètres » et « numérotation »', () => {
   it('doublures en mémoire', async () => {
     const parametres = new ParametresEnMemoire([['FAMILLE', 'CLEF', 'valeur']]);
     expect(await parametres.lire('FAMILLE', 'CLEF')).toBe('valeur');
-    expect(await parametres.lire('FAMILLE', 'AUTRE')).toBeUndefined();
+    await expect(parametres.lire('FAMILLE', 'AUTRE')).rejects.toMatchObject({ category: 'invalid' });
     const numerotation = new NumerotationEnMemoire();
     expect([await numerotation.suivant('A'), await numerotation.suivant('A'), await numerotation.suivant('B')]).toEqual(['1', '2', '1']);
   });
@@ -157,6 +158,63 @@ describe('Parametre_Lit sur la base (ParametresSurBase.lire)', () => {
   });
 });
 
+describe('Parametre_Lit en mémoire (ParametresEnMemoire.lire), mêmes contrôles que sur la base', () => {
+  const F50 = 'F'.repeat(50);
+  const C50 = 'C'.repeat(50);
+  const doublure = () => new ParametresEnMemoire([[F50, C50, 'valeur'], ['FAMILLE', C50, 'v']], [['FAMILLE', 'SANS']]);
+
+  it('[COM-R3] famille vide ou de plus de 50 caractères : refus avec le message d’origine ; 50 caractères acceptés', async () => {
+    await expect(doublure().lire('', 'CLEF')).rejects.toMatchObject({ category: 'invalid', message: 'La famille doit être compris entre 0 et 50 caractéres' });
+    await expect(doublure().lire('F'.repeat(51), C50)).rejects.toMatchObject({
+      category: 'invalid',
+      message: 'La famille doit être compris entre 0 et 50 caractéres',
+    });
+    expect(await doublure().lire(F50, C50)).toBe('valeur');
+  });
+
+  it('[COM-R4] clé vide ou de plus de 50 caractères : refus avec le message d’origine ; 50 caractères acceptés', async () => {
+    await expect(doublure().lire('FAMILLE', '')).rejects.toMatchObject({ category: 'invalid', message: 'La clé doit être compris entre 0 et 50 caractéres' });
+    await expect(doublure().lire('FAMILLE', 'C'.repeat(51))).rejects.toMatchObject({
+      category: 'invalid',
+      message: 'La clé doit être compris entre 0 et 50 caractéres',
+    });
+    expect(await doublure().lire('FAMILLE', C50)).toBe('v');
+  });
+
+  it('[COM-R5] couple absent des définitions : refus avec le message d’origine ; définition sans valeur lue sans valeur', async () => {
+    await expect(doublure().lire('Dossier[Options]', 'INCONNU')).rejects.toMatchObject({
+      category: 'invalid',
+      message: "Le paramètre Dossier[Options] INCONNU n'est pas défini comme un paramètre valide",
+    });
+    expect(await doublure().lire('FAMILLE', 'SANS')).toBeUndefined();
+  });
+
+  it('[COM-R3] [COM-R4] [COM-R5] mêmes refus et mêmes messages que ParametresSurBase', async () => {
+    requete.mockReset().mockResolvedValue({ rows: [] });
+    const cas: Array<[string, string]> = [
+      ['', 'CLEF'],
+      ['F'.repeat(51), 'CLEF'],
+      ['FAMILLE', ''],
+      ['FAMILLE', 'C'.repeat(51)],
+      ['FAMILLE', 'INCONNU'],
+    ];
+    for (const [famille, clef] of cas) {
+      const surBase = await new ParametresSurBase().lire(famille, clef).catch((erreur: unknown) => erreur);
+      const enMemoire = await new ParametresEnMemoire().lire(famille, clef).catch((erreur: unknown) => erreur);
+      expect(enMemoire).toBeInstanceOf(BusinessError);
+      expect(enMemoire).toMatchObject({ category: (surBase as BusinessError).category, message: (surBase as BusinessError).message });
+    }
+  });
+
+  it('définitions déclarées d’office pour les modules livrés : lues sans valeur, définies', async () => {
+    const parametres = new ParametresEnMemoire();
+    for (const [famille, clef] of DEFINITIONS_DE_LA_DOUBLURE) {
+      expect(await parametres.estDefini(famille, clef)).toBe(true);
+      expect(await parametres.lire(famille, clef)).toBeUndefined();
+    }
+  });
+});
+
 describe('Est_Parametre_Valide (port « paramètres », estDefini)', () => {
   beforeEach(() => requete.mockReset());
 
@@ -166,6 +224,18 @@ describe('Est_Parametre_Valide (port « paramètres », estDefini)', () => {
     expect(await parametres.estDefini('FAMILLE', 'CLEF')).toBe(true);
     expect(await parametres.estDefini('FAMILLE', 'AUTRE')).toBe(false);
     expect(requete).toHaveBeenCalledWith(expect.stringContaining('FROM "SYS_PARAMS_DEFINITIONS"'), ['FAMILLE', 'AUTRE']);
+  });
+
+  it('[COM-R7] en mémoire : même résultat que sur la base, défini si (Famille, Clef) figure dans les définitions', async () => {
+    requete.mockResolvedValueOnce({ rowCount: 1 }).mockResolvedValueOnce({ rowCount: 0 });
+    const surBase = new ParametresSurBase();
+    const enMemoire = new ParametresEnMemoire([['FAMILLE', 'CLEF', 'valeur']]);
+    expect([await enMemoire.estDefini('FAMILLE', 'CLEF'), await enMemoire.estDefini('FAMILLE', 'AUTRE')]).toEqual([
+      await surBase.estDefini('FAMILLE', 'CLEF'),
+      await surBase.estDefini('FAMILLE', 'AUTRE'),
+    ]);
+    expect(await enMemoire.estDefini('FAMILLE', 'AUTRE')).toBe(false);
+    await expect(enMemoire.lire('FAMILLE', 'AUTRE')).rejects.toMatchObject({ category: 'invalid' });
   });
 
   it('traduit un refus de la base en erreur de saisie', async () => {

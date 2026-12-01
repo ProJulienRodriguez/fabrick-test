@@ -12,6 +12,19 @@ VALUES
   (1601, 'CUVE-E2', 'Cuve d''essai 2 (inactive)', 1, TRUE, TIMESTAMP '2025-03-01 08:05:00')
 ON CONFLICT DO NOTHING;
 
+-- CUVES (suite) : 1 050 cuves fictives du site 1 (1602 à 2651, codes « CV-n » uniques par site, non référencées par
+-- d'autres tables). Les scénarios de la liste tournent en parallèle sur la même base :
+--  - « Supprimer (Suppr) — cas nominal » supprime la dernière ligne (tri par identifiant : 2651) ;
+--  - « Modifier (Ctrl+M) — règle STO-R3 » choisit toutes les lignes (Ctrl+A) et a besoin d'au moins 1 000 lignes
+--    pour que la question des 1 000 fiches soit posée, même après une suppression ;
+--  - Modifier, Consulter, Garder, Tout Voir et la fiche ont besoin d'au moins une ligne.
+INSERT INTO "CUVES" ("IDCUVES", "CODE", "LIBELLE", "IDSITES_DISTILLERIES", "EST_INACTIF", "DATEHEURE_MODIFICATION")
+SELECT n, 'CV-' || n, 'Cuve d''essai ' || n, 1, FALSE, TIMESTAMP '2025-03-01 08:10:00'
+FROM generate_series(1602, 2651) AS n
+ON CONFLICT DO NOTHING;
+
+SELECT setval(pg_get_serial_sequence('"CUVES"', 'IDCUVES'), (SELECT MAX("IDCUVES") FROM "CUVES"));
+
 -- DEPOTS : deux dépôts fictifs (propriétaire et géolocalisation fictifs).
 INSERT INTO "DEPOTS" ("IDDEPOTS", "CODE", "LIBELLE", "NOMPROPRIETAIRE", "GEOLOCALISATION", "OBSERVATION", "DATEHEURE_MODIFICATION")
 VALUES
