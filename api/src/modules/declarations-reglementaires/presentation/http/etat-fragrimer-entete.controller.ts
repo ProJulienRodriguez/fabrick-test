@@ -4,7 +4,7 @@ import type { EtatFragrimerEntete } from '../../domain/etat-fragrimer-entete';
 import { EtatFragrimerEnteteService } from '../../application/etat-fragrimer-entete.service';
 import { EtatFragrimerEnteteInputSchema } from '../schemas/etat-fragrimer-entete.schema';
 
-/** /etat_fragrimer_entete : mêmes opérations que openapi.json. */
+/** /etat_fragrimer_entete : opérations d'openapi.json, plus les cas d'usage `creer` et `:id/modifier` (CONTRAT.md). */
 @Controller("etat_fragrimer_entete")
 export class EtatFragrimerEnteteController {
   constructor(private readonly service: EtatFragrimerEnteteService) {}
@@ -22,6 +22,19 @@ export class EtatFragrimerEnteteController {
   @Post()
   create(@Body() body: unknown): Promise<EtatFragrimerEntete> {
     return this.service.create(parseOrBadRequest(EtatFragrimerEnteteInputSchema, body) as Partial<EtatFragrimerEntete>);
+  }
+
+  /** « Nouveau » puis « OK (F5) » de la fiche : règles de création (CONTRAT.md). */
+  @Post('creer')
+  creer(@Body() body: unknown): Promise<EtatFragrimerEntete> {
+    return this.service.creer(parseOrBadRequest(EtatFragrimerEnteteInputSchema, body) as Partial<EtatFragrimerEntete>);
+  }
+
+  /** « Modifier » puis « OK (F5) » de la fiche : règles de modification (CONTRAT.md). */
+  @Post(':id/modifier')
+  @HttpCode(200)
+  modifier(@Param('id') id: string, @Body() body: unknown): Promise<EtatFragrimerEntete> {
+    return this.service.modifier(id, parseOrBadRequest(EtatFragrimerEnteteInputSchema, body) as Partial<EtatFragrimerEntete>);
   }
 
   @Put(':id')

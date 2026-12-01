@@ -1,292 +1,292 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_DRMDepot (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Validation du dépôt de la DRM » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L3 — Déclarations réglementaires] Fen_DRMDepot (« Validation du dépôt de la DRM »)", () => {
+test.describe("Déclarations réglementaires › Validation du dépôt de la DRM", { tag: ["@page-validation-du-depot-de-la-drm"] }, () => {
   test("Sortir (Echap) — cas nominal", async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("QUITT").click();
+    await ecran.getByRole("button", { name: "Sortir (Echap)", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Valider (Entrée) — cas nominal", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — cas nominal", { tag: ["@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisValide").isVisible()) await ecran.getByTestId("Sai_MoisValide").fill("1");
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
+    if (await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).isVisible()) await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : ouinon (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'erreur attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : modification SYS_PARAMS_VALEURS.
     // Écriture attendue : création SYS_PARAMS_VALEURS.
   });
 
-  test("Valider (Entrée) — règle Fen_DRMDepot/RAD_VALIDE/R1 : (1 <= Droite(sAAAAMM_A_Valider, 2) <= 12) = Faux", async ({ page }) => {
+  test("Valider (Entrée) — règle DR-R1", { tag: ["@regle-DR-R1"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await expect(page.getByText("Mois invalide", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await expect(page.getByText("Mois invalide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Fen_DRMDepot/RAD_VALIDE/R2 : (1980 <= Gauche(sAAAAMM_A_Valider, 4) <= 2100) = Faux", async ({ page }) => {
+  test("Valider (Entrée) — règle DR-R2", { tag: ["@regle-DR-R2"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await expect(page.getByText("Mois invalide", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await expect(page.getByText("Mois invalide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Fen_DRMDepot/RAD_VALIDE/R3 : val(sAAAAMM_A_Valider) > val(sAAAAMM_Now)", async ({ page }) => {
+  test("Valider (Entrée) — règle DR-R3", { tag: ["@regle-DR-R3"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    // Message calculé à l'origine : Mois de régie actuel [NuméroDeMoisVersLettre(dDate..mois)] [dDate..annee] Validation dépôt DRM pour le mois de [Sai_MoisAValider] non autorisé !.
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    // Message attendu : Mois de régie actuel … … Validation dépôt DRM pour le mois de … non autorisé !.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Fen_DRMDepot/RAD_VALIDE/R4 : ouinon(oui, \"Confirmez-vous la validation du dépôt de DRM pour le mois de \" + Sai_MoisAValider + \" ?\") = Faux", async ({ page }) => {
+  test("Valider (Entrée) — règle DR-R4", { tag: ["@regle-DR-R4"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisValide").isVisible()) await ecran.getByTestId("Sai_MoisValide").fill("1");
-    // Sai_MoisAValider laissé vide : la règle doit se déclencher.
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Confirmez-vous la validation du dépôt de DRM pour le mois de [Sai_MoisAValider] ?.
+    if (await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).isVisible()) await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).fill("1");
+    // « Mois de dépôt DRM à valider : » laissé vide : la règle doit se déclencher.
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Confirmez-vous la validation du dépôt de DRM pour le mois de … ?.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R1 : taille(sFamille) = 0 OU taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R127", { tag: ["@depend-appelant", "@regle-COM-R127"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres.
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Famille : … Clé : … La famille doit être compris entre 0 et 50 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R128", { tag: ["@depend-appelant", "@regle-COM-R128"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres.
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Famille : … Clé : … La clé doit être compris entre 0 et 50 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R3 : Taille(sValeur) > 255", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R129", { tag: ["@depend-appelant", "@regle-COM-R129"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres.
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Famille : … Clé : … Valeur : … La valeur doit être comprise entre 0 et 255 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R4 : bRetour ET PAS Est_Parametre_Valide(sFamille, sClef)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R130", { tag: ["@depend-appelant", "@regle-COM-R130"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R5 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"B\" ET sValeur <> \"0\" ET sValeur <> \"1\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R131", { tag: ["@depend-appelant", "@regle-COM-R131"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1).
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … doit être un booléen (0,1).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R6 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET PAS EstNumérique(sValeur)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R132", { tag: ["@depend-appelant", "@regle-COM-R132"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique.
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … doit être numérique.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R7 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R133", { tag: ["@depend-appelant", "@regle-COM-R133"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale].
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme nombre de décimale(s) : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R8 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> \"\" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R134", { tag: ["@depend-appelant", "@regle-COM-R134"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min].
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne minimum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R9 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> \"\" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R135", { tag: ["@depend-appelant", "@regle-COM-R135"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max].
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne maximum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R10 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"D\" ET PAS DateValide(sValeur) ET sValeur <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R136", { tag: ["@depend-appelant", "@regle-COM-R136"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date.
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … doit être une date.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R11 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"D\" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> \"\" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R137", { tag: ["@depend-appelant", "@regle-COM-R137"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)].
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne minimum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider (Entrée) — règle Composant_Parametres/Parametre_Ecrit/R12 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"D\" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> \"\" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider (Entrée) — règle COM-R138", { tag: ["@depend-appelant", "@regle-COM-R138"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Validation").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)].
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Valider (Entrée)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne maximum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Dévalider — cas nominal", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Dévalider — cas nominal", { tag: ["@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisValide").isVisible()) await ecran.getByTestId("Sai_MoisValide").fill("1");
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
+    if (await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).isVisible()) await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Btn_Devalider").click();
-    await page.getByTestId("BTN_Oui").click();
+    await ecran.getByRole("button", { name: "Dévalider", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : ouinon (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'erreur attendu.
     // Écriture attendue : modification SYS_PARAMS_VALEURS.
     // Écriture attendue : création SYS_PARAMS_VALEURS.
   });
 
-  test("Dévalider — règle Fen_DRMDepot/Btn_Devalider.Clic/R1 : Gestion_Niveau_Securite.Demande_Autorisation(3) = Faux", async ({ page }) => {
+  test("Dévalider — règle DR-R5", { tag: ["@regle-DR-R5"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisValide").isVisible()) await ecran.getByTestId("Sai_MoisValide").fill("1");
-    await ecran.getByTestId("Btn_Devalider").click();
+    if (await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).isVisible()) await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Dévalider", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Dévalider — règle Gestion_Niveau_Securite/Demande_Autorisation/R1 : Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> \"\" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Dévalider — règle COM-R6", { tag: ["@attend-connexion", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisValide").isVisible()) await ecran.getByTestId("Sai_MoisValide").fill("1");
-    await ecran.getByTestId("Btn_Devalider").click();
-    // Message calculé à l'origine : Accès protégé niveau [nNiveauDemande] refusé..
+    if (await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).isVisible()) await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Dévalider", exact: true }).click();
+    // Message attendu : Accès protégé niveau … refusé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Dévalider — règle Fen_DRMDepot/RAD_DEVALIDE/R1 : (1 <= Droite(sAAAAMM_Valide, 2) <= 12) = Faux", async ({ page }) => {
+  test("Dévalider — règle DR-R6", { tag: ["@regle-DR-R6"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisValide").isVisible()) await ecran.getByTestId("Sai_MoisValide").fill("1");
-    await ecran.getByTestId("Btn_Devalider").click();
-    await expect(page.getByText("Mois invalide", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).isVisible()) await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Dévalider", exact: true }).click();
+    await expect(page.getByText("Mois invalide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Dévalider — règle Fen_DRMDepot/RAD_DEVALIDE/R2 : (1980 <= Gauche(sAAAAMM_Valide, 4) <= 2100) = Faux", async ({ page }) => {
+  test("Dévalider — règle DR-R7", { tag: ["@regle-DR-R7"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Sai_MoisValide").isVisible()) await ecran.getByTestId("Sai_MoisValide").fill("1");
-    await ecran.getByTestId("Btn_Devalider").click();
-    await expect(page.getByText("Mois invalide", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).isVisible()) await ecran.getByLabel("Dernier mois de dépôt DRM validé :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Dévalider", exact: true }).click();
+    await expect(page.getByText("Mois invalide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Dévalider — règle Fen_DRMDepot/RAD_DEVALIDE/R3 : ouinon(non, \"Confirmez-vous la dévalidation du dépôt de DRM du mois de \" + Sai_MoisValide + \" ?\") = Faux", async ({ page }) => {
+  test("Dévalider — règle DR-R8", { tag: ["@regle-DR-R8"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    // Sai_MoisValide laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_MoisAValider").isVisible()) await ecran.getByTestId("Sai_MoisAValider").fill("1");
-    await ecran.getByTestId("Btn_Devalider").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Confirmez-vous la dévalidation du dépôt de DRM du mois de [Sai_MoisValide] ?.
+    // « Dernier mois de dépôt DRM validé : » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).isVisible()) await ecran.getByLabel("Mois de dépôt DRM à valider :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Dévalider", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Confirmez-vous la dévalidation du dépôt de DRM du mois de … ?.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  // Btn_Calendrier est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Btn_Calendrier — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
+  test.fixme("Calendrier — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
     await page.goto("/#/validation-du-depot-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"Fen_DRMDepot\"]");
+    const ecran = page.locator("[data-page=\"validation-du-depot-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Calendrier").click();
-    await expect(page.locator("[data-ecran=\"Fen_Selection_AAAAMM\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Calendrier", exact: true }).click();
+    await expect(page.locator("[data-page=\"selection-de-mois-et-annee\"]").first()).toBeVisible();
   });
 });

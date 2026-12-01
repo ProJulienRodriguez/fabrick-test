@@ -24,10 +24,29 @@ import { DrmCompteursAlcoolMensuelService } from './application/drm-compteurs-al
 import { DrmCompteursAlcoolMensuelRepository } from './application/ports/drm-compteurs-alcool-mensuel.repository';
 import { InMemoryDrmCompteursAlcoolMensuelRepository, PgDrmCompteursAlcoolMensuelRepository } from './infrastructure/persistence/drm-compteurs-alcool-mensuel.repository';
 import { DrmCompteursAlcoolMensuelController } from './presentation/http/drm-compteurs-alcool-mensuel.controller';
+import { FOURNISSEURS_DU_SOCLE } from '../../core/socle/fournisseurs';
+import { DepotDrmService } from './application/depot-drm.service';
+import { ReferentielsLusPort } from './application/ports/referentiels-lus.port';
+import { ReferentielsLusEnMemoire, ReferentielsLusSurBase } from './infrastructure/persistence/referentiels-lus.adapter';
+import { GenerationDrmService } from './application/generation-drm.service';
+import { ActualisationOperationsDrmPort, CompteursMensuelsDrmPort, LecturesDrmPort, StockAuDrmPort } from './application/ports/donnees-drm.port';
+import {
+  ActualisationOperationsDrmEnMemoire,
+  ActualisationOperationsDrmNonBranchee,
+  CompteursMensuelsDrmSurBase,
+  CompteursMensuelsDrmSurDepot,
+  LecturesDrmEnMemoire,
+  LecturesDrmSurBase,
+  StockAuDrmEnMemoire,
+  StockAuDrmNonBranche,
+} from './infrastructure/persistence/donnees-drm.adapter';
+
+/** Sans base : opérations en mémoire (aucune), partagées par les lectures et le stock au. */
+const lecturesEnMemoire = new LecturesDrmEnMemoire();
 
 /**
  * L3 — Déclarations réglementaires.
- * Écrans d'origine : FEN_DRM_Edition, Fen_DRMDepot, Fen_Export_Sorties, Fiche_ETAT_FRAGRIMER_ENTETE, Table_ETAT_FRAGRIMER_ENTETE, ComposantDTI.Fen_Principale.
+ * Écrans d'origine : Edition de la DRM, Validation du dépôt de la DRM, Compilation annuelle des expéditions d'alcool FranceAgrimer, États FranceAgriMer, Etats France Agrimer, DTI +.
  */
 @Module({
   controllers: [EtatFragrimerEnteteController, EtatFragrimerDetailController, EtatFragrimerProduitsController, EtatFragrimerApporteursController, EtatFragrimerApportsController, DrmCompteursAlcoolMensuelController],
@@ -67,7 +86,30 @@ import { DrmCompteursAlcoolMensuelController } from './presentation/http/drm-com
       provide: DrmCompteursAlcoolMensuelRepository,
       // Base (database/schema.sql) si DATABASE_URL est défini, en mémoire sinon.
       useFactory: (): DrmCompteursAlcoolMensuelRepository => (hasDatabase() ? new PgDrmCompteursAlcoolMensuelRepository() : new InMemoryDrmCompteursAlcoolMensuelRepository()),
-    }
+    },
+    DepotDrmService,
+    {
+      provide: ReferentielsLusPort,
+      // SITES_DISTILLERIES et APPORT_TYPE lus sur la base (DEC-04) ; sans base, aucun site ni type d'apport connu.
+      useFactory: (): ReferentielsLusPort => (hasDatabase() ? new ReferentielsLusSurBase() : new ReferentielsLusEnMemoire()),
+    },
+    GenerationDrmService,
+    // Génération de la DRM : lectures sur la base (DEC-04) ; stock au et actualisation des opérations en attente de la
+    // surface public/ d'operations-de-cave (501 avec base) ; sans base, doublures en mémoire sans donnée.
+    { provide: LecturesDrmPort, useFactory: (): LecturesDrmPort => (hasDatabase() ? new LecturesDrmSurBase() : lecturesEnMemoire) },
+    { provide: StockAuDrmPort, useFactory: (): StockAuDrmPort => (hasDatabase() ? new StockAuDrmNonBranche() : new StockAuDrmEnMemoire(lecturesEnMemoire)) },
+    {
+      provide: ActualisationOperationsDrmPort,
+      useFactory: (): ActualisationOperationsDrmPort => (hasDatabase() ? new ActualisationOperationsDrmNonBranchee() : new ActualisationOperationsDrmEnMemoire()),
+    },
+    {
+      provide: CompteursMensuelsDrmPort,
+      inject: [DrmCompteursAlcoolMensuelRepository],
+      useFactory: (depot: DrmCompteursAlcoolMensuelRepository): CompteursMensuelsDrmPort =>
+        hasDatabase() ? new CompteursMensuelsDrmSurBase() : new CompteursMensuelsDrmSurDepot(depot),
+    },
+    // Ports du socle : paramètres (DRMDEPOTAAAAMM, TypeApport), autorisation de niveau ([COM-R6]), horloge.
+    ...FOURNISSEURS_DU_SOCLE,
   ],
 })
 export class DeclarationsReglementairesModule {}

@@ -1,36 +1,37 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FEN_DRM_Edition (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Edition de la DRM » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L3 — Déclarations réglementaires] FEN_DRM_Edition (« Edition de la DRM »)", () => {
-  test("Actualiser (F5) — cas nominal", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+test.describe("Déclarations réglementaires › Edition de la DRM", { tag: ["@page-edition-de-la-drm"] }, () => {
+  test("Actualiser (F5) — cas nominal", { tag: ["@attend-L2", "@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").last();
+    const ligne = ecran.locator("tbody tr").last();
     if (await ligne.isVisible()) await ligne.click();
-    // Cmb_Mois : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Detaillee : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Int_Masquer_Unite").isVisible()) await ecran.getByTestId("Int_Masquer_Unite").check();
-    // IDSITES_DISTILLERIES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // IDSOUS_ENTREPOSITAIRES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Masquer").isVisible()) await ecran.getByTestId("Int_Masquer").check();
-    // Combo_format : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("DU_DAA").isVisible()) await ecran.getByTestId("DU_DAA").fill("Essai");
-    if (await ecran.getByTestId("au_DAA").isVisible()) await ecran.getByTestId("au_DAA").fill("Essai");
-    if (await ecran.getByTestId("SaiAnnee").isVisible()) await ecran.getByTestId("SaiAnnee").fill("1");
+    // « Mois : » : choisir une valeur dans la liste.
+    // « Non détaillée » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre :", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre :", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Masquer unité", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer unité", exact: true }).check();
+    // « Site apporteur : » : choisir une valeur dans la liste.
+    // « Sous entrepositaire : » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Masquer", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer", exact: true }).check();
+    // « Format d'impression : » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre (DAA/DSA/DCA) du :", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre (DAA/DSA/DCA) du :", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("au :", { exact: true }).isVisible()) await ecran.getByLabel("au :", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Année :", { exact: true }).isVisible()) await ecran.getByLabel("Année :", { exact: true }).fill("1");
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Btn_Actualise").click();
+    await ecran.getByRole("button", { name: "Actualiser (F5)", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : modification OPERATIONS_ENTETES.
     // Écriture attendue : modification OPERATIONS_LIGNES.
     // Écriture attendue : suppression DRM_COMPTEURS_ALCOOL_MENSUEL.
@@ -38,103 +39,103 @@ test.describe("[L3 — Déclarations réglementaires] FEN_DRM_Edition (« Editio
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Actualiser (F5) — règle Cl_DRM_ENTETE/Controle_DRM/R1 : taille(:m_AAAAMM) <> 6", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser (F5) — règle COM-R273", { tag: ["@depend-appelant", "@regle-COM-R273"] }, async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur :", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur :", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Actualise").click();
-    await expect(page.getByText("Année mois de DRM non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser (F5)", exact: true }).click();
+    await expect(page.getByText("Année mois de DRM non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser (F5) — règle Cl_DRM_ENTETE/Controle_DRM/R2 : :m_IDSITES_DISTILLERIES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser (F5) — règle COM-R274", { tag: ["@depend-appelant", "@regle-COM-R274"] }, async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Cmb_Mois : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Detaillee : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Int_Masquer_Unite").isVisible()) await ecran.getByTestId("Int_Masquer_Unite").check();
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
-    // IDSOUS_ENTREPOSITAIRES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Masquer").isVisible()) await ecran.getByTestId("Int_Masquer").check();
-    // Combo_format : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("DU_DAA").isVisible()) await ecran.getByTestId("DU_DAA").fill("Essai");
-    if (await ecran.getByTestId("au_DAA").isVisible()) await ecran.getByTestId("au_DAA").fill("Essai");
-    if (await ecran.getByTestId("SaiAnnee").isVisible()) await ecran.getByTestId("SaiAnnee").fill("1");
-    await ecran.getByTestId("Btn_Actualise").click();
-    await expect(page.getByText("Site de distillerie non saisi", { exact: false }).first()).toBeVisible();
+    // « Mois : » : choisir une valeur dans la liste.
+    // « Non détaillée » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre :", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre :", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Masquer unité", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer unité", exact: true }).check();
+    // « Site apporteur : » laissé vide : la règle doit se déclencher.
+    // « Sous entrepositaire : » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Masquer", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer", exact: true }).check();
+    // « Format d'impression : » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre (DAA/DSA/DCA) du :", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre (DAA/DSA/DCA) du :", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("au :", { exact: true }).isVisible()) await ecran.getByLabel("au :", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Année :", { exact: true }).isVisible()) await ecran.getByLabel("Année :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Actualiser (F5)", exact: true }).click();
+    await expect(page.getByText("Site de distillerie non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser (F5) — règle Cl_DRM_ENTETE/Controle_DRM/R3 : PAS (:m_IDSITES_DISTILLERIES = 0) ET :MonSITE_DISTILLERIE.IDVITI_RECETTES_DOUANES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser (F5) — règle COM-R275", { tag: ["@depend-appelant", "@regle-COM-R275"] }, async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Cmb_Mois : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Detaillee : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Int_Masquer_Unite").isVisible()) await ecran.getByTestId("Int_Masquer_Unite").check();
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
-    // IDSOUS_ENTREPOSITAIRES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Masquer").isVisible()) await ecran.getByTestId("Int_Masquer").check();
-    // Combo_format : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("DU_DAA").isVisible()) await ecran.getByTestId("DU_DAA").fill("Essai");
-    if (await ecran.getByTestId("au_DAA").isVisible()) await ecran.getByTestId("au_DAA").fill("Essai");
-    if (await ecran.getByTestId("SaiAnnee").isVisible()) await ecran.getByTestId("SaiAnnee").fill("1");
-    await ecran.getByTestId("Btn_Actualise").click();
-    await expect(page.getByText("Site de distillerie sans recette douane", { exact: false }).first()).toBeVisible();
+    // « Mois : » : choisir une valeur dans la liste.
+    // « Non détaillée » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre :", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre :", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Masquer unité", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer unité", exact: true }).check();
+    // « Site apporteur : » laissé vide : la règle doit se déclencher.
+    // « Sous entrepositaire : » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Masquer", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer", exact: true }).check();
+    // « Format d'impression : » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre (DAA/DSA/DCA) du :", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre (DAA/DSA/DCA) du :", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("au :", { exact: true }).isVisible()) await ecran.getByLabel("au :", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Année :", { exact: true }).isVisible()) await ecran.getByLabel("Année :", { exact: true }).fill("1");
+    await ecran.getByRole("button", { name: "Actualiser (F5)", exact: true }).click();
+    await expect(page.getByText("Site de distillerie sans recette douane", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser (F5) — règle Cl_DRM_ENTETE/Controle_DRM/R4 : :m_DRM_DEPOSEE", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser (F5) — règle COM-R276", { tag: ["@depend-appelant", "@regle-COM-R276"] }, async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur :", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur :", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_Actualise").click();
-    // Message calculé à l'origine : D.R.M de [sMois] [gauche(:m_AAAAMM, 4)] déjà déposée.
+    await ecran.getByRole("button", { name: "Actualiser (F5)", exact: true }).click();
+    // Message attendu : D.R.M de … … déjà déposée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Editer — cas nominal", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Editer — cas nominal", { tag: ["@attend-L2", "@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").last();
+    const ligne = ecran.locator("tbody tr").last();
     if (await ligne.isVisible()) await ligne.click();
-    // Cmb_Mois : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Sel_Detaillee : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Int_Masquer_Unite").isVisible()) await ecran.getByTestId("Int_Masquer_Unite").check();
-    // IDSITES_DISTILLERIES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // IDSOUS_ENTREPOSITAIRES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Int_Masquer").isVisible()) await ecran.getByTestId("Int_Masquer").check();
-    // Combo_format : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("DU_DAA").isVisible()) await ecran.getByTestId("DU_DAA").fill("Essai");
-    if (await ecran.getByTestId("au_DAA").isVisible()) await ecran.getByTestId("au_DAA").fill("Essai");
-    if (await ecran.getByTestId("SaiAnnee").isVisible()) await ecran.getByTestId("SaiAnnee").fill("1");
+    // « Mois : » : choisir une valeur dans la liste.
+    // « Non détaillée » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre :", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre :", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Masquer unité", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer unité", exact: true }).check();
+    // « Site apporteur : » : choisir une valeur dans la liste.
+    // « Sous entrepositaire : » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Masquer", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer", exact: true }).check();
+    // « Format d'impression : » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre (DAA/DSA/DCA) du :", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre (DAA/DSA/DCA) du :", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("au :", { exact: true }).isVisible()) await ecran.getByLabel("au :", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Année :", { exact: true }).isVisible()) await ecran.getByLabel("Année :", { exact: true }).fill("1");
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Éditer la DRM", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : modification OPERATIONS_ENTETES.
     // Écriture attendue : modification OPERATIONS_LIGNES.
     // Écriture attendue : suppression DRM_COMPTEURS_ALCOOL_MENSUEL.
@@ -144,41 +145,41 @@ test.describe("[L3 — Déclarations réglementaires] FEN_DRM_Edition (« Editio
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/edition-de-la-drm");
-    const ecran = page.locator("[data-ecran=\"FEN_DRM_Edition\"]");
+    const ecran = page.locator("[data-page=\"edition-de-la-drm\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS_DOUANES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 });

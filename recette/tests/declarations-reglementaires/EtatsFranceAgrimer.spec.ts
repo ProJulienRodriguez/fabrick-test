@@ -1,523 +1,524 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Table_ETAT_FRAGRIMER_ENTETE (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Etats France Agrimer » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L3 — Déclarations réglementaires] Table_ETAT_FRAGRIMER_ENTETE (« Etats France Agrimer »)", () => {
+test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: ["@page-etats-france-agrimer"] }, () => {
   test("Nouveau (Inser) — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_ETAT_FRAGRIMER_ENTETE\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
+    await expect(page.locator("[data-page=\"etats-france-agrimer-fiche\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
   });
 
-  test("Nouveau (Inser) — règle Table_ETAT_FRAGRIMER_ENTETE/Ouvre_Fiche/R1 : sModeOuverture ~~ \"creation\" ET PAS BDD.Controle_Avant_Modifications(sNomFic, \"\", 1)", async ({ page }) => {
+  test("Nouveau (Inser) — règle DR-R9", { tag: ["@regle-DR-R9"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Table_ETAT_FRAGRIMER_ENTETE/Ouvre_Fiche/R2 : sModeOuverture ~~ \"creation\" ET (Composant_Parametres.Parametre_Lit(\"Apports[ApurementSV8]\", \"TypeApport\") <= 0 _OU_ PAS HLitRecherchePremier(APPORT_TYPE, IDAPPORT_TYPE, nIdTypeApport))", async ({ page }) => {
+  test("Nouveau (Inser) — règle DR-R10", { tag: ["@regle-DR-R10"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    await expect(page.getByText("Le type d'apport pour les états France Agrimer n'est pas paramétré (Dans Etats France Agrimer / paramètres / préférences)", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    await expect(page.getByText("Le type d'apport pour les états France Agrimer n'est pas paramétré (Dans Etats France Agrimer / paramètres / préférences)", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle BDD/Controle_Avant_Modifications/R3 : sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R1", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R1"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement).
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Transfert N° … La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle BDD/Controle_Avant_Modifications/R4 : sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R2", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R2"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé).
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Transfert N° … La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Gestion_Niveau_Securite/Demande_Autorisation/R1 : Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> \"\" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R6", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Accès protégé niveau [nNiveauDemande] refusé..
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Accès protégé niveau … refusé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Modifier").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_ETAT_FRAGRIMER_ENTETE\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
+    await expect(page.locator("[data-page=\"etats-france-agrimer-fiche\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
   });
 
   test("Supprimer (Suppr) — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").last();
+    const ligne = ecran.locator("tbody tr").last();
     if (await ligne.isVisible()) await ligne.click();
-    // Combo_tTab_TypeEtatFrAgrimer : liste à choisir (valeurs à reprendre de l'écran d'origine).
+    // « Type d'état » : choisir une valeur dans la liste.
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Supprimer").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
+    // Message d'information attendu.
     // Écriture attendue : suppression sNomFic.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Table_ETAT_FRAGRIMER_ENTETE/Supprimer/R1 : TableSelectOccurrence(sTable) = 0", async ({ page }) => {
+  test("Supprimer (Suppr) — règle DR-R11", { tag: ["@regle-DR-R11"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Supprimer").click();
-    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
+    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Table_ETAT_FRAGRIMER_ENTETE/Supprimer/R2 : PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue(\"%1\", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement(\"BDD.Controle_Avant_Modifications\", trtProcédureProjet, sNomFic, sFiltre, 3)", async ({ page }) => {
+  test("Supprimer (Suppr) — règle DR-R12", { tag: ["@regle-DR-R12"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Supprimer").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Imprimer (Ctrl+P) — cas nominal", { tag: ["@attend-L0", "@attend-L20", "@attend-L9"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Combo_tTab_TypeEtatFrAgrimer : liste à choisir (valeurs à reprendre de l'écran d'origine).
+    // « Type d'état » : choisir une valeur dans la liste.
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Imprimer").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Ouvre Composant_Jauge.FEN_jauge à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Ouvre FEN_jauge_Libre à l'origine : remplacé par les dialogues communs, rien à attendre.
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
     // Dialogue attendu : avertissement (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
     // Dialogue attendu : Avertissement (à vérifier).
     // Écriture attendue : modification EMAILING_ENTETE.
     // Écriture attendue : modification SYS_PARAMS_VALEURS.
     // Écriture attendue : création SYS_PARAMS_VALEURS.
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition/R1 : PAS (sReference = \"EN_OP_001\") ET PAS (sReference = \"EN_OP_002\") ET PAS (sReference = \"EN_OP_003\") ET PAS (sReference = \"PD_OP_001\") ET PAS (sReference = \"PD_OP_002\") ET PAS (sReference = \"PD_OP_003\") ET PAS (sReference = \"PD_OP_004\") ET PAS (sReference = \"PD_OP_005\") ET PAS (sReference = \"SO_OP_001\") ET PAS (sReference = \"SO_OP_002\") ET PAS (sReference = \"SO_OP_003\") ET PAS (sReference = \"AP-TR-001\") ET bApercu ET maSelection_etat:sSelectionSQLTotale <> \"\" ET maSelection_etat:bEtatFichier ET HFiltre(maSelection_etat:sTable, maSelection_etat:sSelectionSQLTotale) = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R190", { tag: ["@depend-appelant", "@regle-COM-R190"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : [HErreur].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Remplir_Selection_Impression/R1 : PAS (bOk)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R192", { tag: ["@depend-appelant", "@regle-COM-R192"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Référence : [sReference] inconnue !.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Référence : … inconnue !.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Controle_MDP_Utilisateur_RGPD/R1 : Variables.bRGP_ACTIF _ET_ Composant_RGPD.Renvoi_Protection_Active(sValEdition) ET PAS Composant_RGPD.Demande_Saisie_MDP_Utilisateur(SOCIETE.Raison_sociale, sMDP_ADMIN_Crypte)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R201", { tag: ["@depend-appelant", "@regle-COM-R201"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    await expect(page.getByText("Mot de passe RGPD incorrect", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    await expect(page.getByText("Mot de passe RGPD incorrect", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition_CasParticulier_ApresSelection/R1 : sReference = \"CO-FA-02\" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET Dialogue(\"Confirmez-vous le passage de %1 préfactures en factures ? Total H.T= %2 € Total T.V.A= %3 € Total T.T.C= %4 €\", nTotal, NumériqueVersChaîne(mTotal_HT, \",2fS\"), NumériqueVersChaîne(mTotal_TVA, \",2fS\"), NumériqueVersChaîne(mTotal_TTC, \",2fS\")) = 2", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R202", { tag: ["@depend-appelant", "@regle-COM-R202"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Confirmez-vous le passage de [nTotal] préfactures en factures ? Total H.T= [NumériqueVersChaîne(mTotal_HT, ",2fS")] € Total T.V.A= [NumériqueVersChaîne(mTotal_TVA, ",2fS")] € Total T.T.C= [NumériqueVersChaîne(mTotal_TTC, ",2fS")] €.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Confirmez-vous le passage de … préfactures en factures ? Total H.T= … € Total T.V.A= … € Total T.T.C= … €.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition_CasParticulier_ApresSelection/R2 : sReference = \"CO-FA-02\" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:nNiveau = 2", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R203", { tag: ["@depend-appelant", "@regle-COM-R203"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] [tabCl_Prefacture_Entete[nIndex]:maGestionFeux:tabElements[nCompteur]:sMessage].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Préfacture N ° …:NUM_PREFACTURE] …:maGestionFeux:tabElements…:sMessage].
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition_CasParticulier_ApresSelection/R3 : sReference = \"CO-FA-02\" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET tabCl_Prefacture_Entete[nIndex]:maGestionFeux:Controle_Feux(Vrai) ET tabCl_Prefacture_Entete[nIndex]:Est_Facture()", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R204", { tag: ["@depend-appelant", "@regle-COM-R204"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Préfacture N ° [tabCl_Prefacture_Entete[nIndex]:NUM_PREFACTURE] déjà facturée.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Préfacture N ° …:NUM_PREFACTURE] déjà facturée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition_CasParticulier_ApresSelection/R4 : sReference = \"CO-FA-02\" ET HNbEnr(Req_PREFACTURES_ENTETES) > 0 ET PAS (MonRejet:Get_Nombre_Rejets() = 0)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R205", { tag: ["@depend-appelant", "@regle-COM-R205"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    await expect(page.getByText("Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé.", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    await expect(page.getByText("Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition_CasParticulier_ApresSelection/R5 : sReference = \"CO-FA-02\" ET PAS (HNbEnr(Req_PREFACTURES_ENTETES) > 0)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R206", { tag: ["@depend-appelant", "@regle-COM-R206"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    await expect(page.getByText("Aucune Préfacture ne correspond à la sélection", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    await expect(page.getByText("Aucune Préfacture ne correspond à la sélection", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R1 : taille(sFamille) = 0 OU taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R127", { tag: ["@depend-appelant", "@regle-COM-R127"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Famille : … Clé : … La famille doit être compris entre 0 et 50 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R128", { tag: ["@depend-appelant", "@regle-COM-R128"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Famille : … Clé : … La clé doit être compris entre 0 et 50 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R3 : Taille(sValeur) > 255", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R129", { tag: ["@depend-appelant", "@regle-COM-R129"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Famille : … Clé : … Valeur : … La valeur doit être comprise entre 0 et 255 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R4 : bRetour ET PAS Est_Parametre_Valide(sFamille, sClef)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R130", { tag: ["@depend-appelant", "@regle-COM-R130"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R5 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"B\" ET sValeur <> \"0\" ET sValeur <> \"1\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R131", { tag: ["@depend-appelant", "@regle-COM-R131"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1).
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le paramètre … doit être un booléen (0,1).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R6 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET PAS EstNumérique(sValeur)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R132", { tag: ["@depend-appelant", "@regle-COM-R132"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le paramètre … doit être numérique.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R7 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R133", { tag: ["@depend-appelant", "@regle-COM-R133"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le paramètre … a comme nombre de décimale(s) : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R8 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> \"\" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R134", { tag: ["@depend-appelant", "@regle-COM-R134"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne minimum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R9 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> \"\" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R135", { tag: ["@depend-appelant", "@regle-COM-R135"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne maximum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R10 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"D\" ET PAS DateValide(sValeur) ET sValeur <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R136", { tag: ["@depend-appelant", "@regle-COM-R136"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le paramètre … doit être une date.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R11 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"D\" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> \"\" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R137", { tag: ["@depend-appelant", "@regle-COM-R137"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne minimum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Composant_Parametres/Parametre_Ecrit/R12 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"D\" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> \"\" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R138", { tag: ["@depend-appelant", "@regle-COM-R138"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne maximum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Utilitaires/Verifications_Adresse_Email/R2 : PAS (fic_VerifAdresses_Email:Get_Valeur_Rubrique(sChampEmailLocal) ~~ \"\") _ET_ EmailVérifieAdresse(sValeurAVerifier) <> emailAdresseValide ET nTypeSortie = 2", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R208", { tag: ["@depend-appelant", "@regle-COM-R208"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : [sLibelle] E-Mail : [sValeurAVerifier].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : … E-Mail : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition_Individuelle_PDF/R1 : SelectionRecue:Est_Envoie_Email() ET fRépertoireExiste(sRepertoire) ET PAS fRepSupprime(sRepertoire, frRécursif)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R209", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R209"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le répertoire : [sRepertoire] est en cours d'utilisation. génération annulée.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le répertoire : … est en cours d'utilisation. génération annulée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition_Individuelle_PDF/R2 : SelectionRecue:Est_Envoie_Email() ET sRepertoire <> \"\" ET PAS fRepCrée(sRepertoire)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R210", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R210"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : [sModule] Création du répertoire : [sRepertoire] échouée ! [ErreurInfo(errMessage)].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : … Création du répertoire : … échouée ! ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition_Individuelle_PDF/R3 : Composant_Parametres.Parametre_Lit(\"Dossier[Préférences]\", \"GenPDFAussiPourSansMail\") ET fRépertoireExiste(sRepertoire + \"_SM\") ET PAS fRepSupprime(sRepertoire + \"_SM\", frRécursif)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R211", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R211"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : Le répertoire : [sRepertoire]_SM est en cours d'utilisation. génération annulée.
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : Le répertoire : …_SM est en cours d'utilisation. génération annulée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Lance_Edition_Individuelle_PDF/R4 : Composant_Parametres.Parametre_Lit(\"Dossier[Préférences]\", \"GenPDFAussiPourSansMail\") ET sRepertoire <> \"\" ET PAS fRepCrée(sRepertoire + \"_SM\")", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R212", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R212"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : [sModule] Création du répertoire : [sRepertoire]_SM échouée ! [ErreurInfo(errMessage)].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : … Création du répertoire : …_SM échouée ! ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Traite_EditionIndividuellePDF/R1 : nTotalListe > 0 ET sTableMail DANS APPORTEURS..Nom ET SelectionRecue:Est_Envoie_Email() ET PAS (fOuvre(ComplèteRep(sRepertoireLocal) + \"Detail_Mailing.txt\", foLectureEcriture + foCréation) <> -1)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R213", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R213"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : [sModule] Création du fichier détail de mailing échoué [ErreurInfo(errMessage)].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : … Création du fichier détail de mailing échoué ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle Etats/Traite_EditionIndividuellePDF/R2 : nTotalListe > 0 ET SelectionRecue:bEtatFichier ET HFiltre(SelectionRecue:sTable, sFiltreIndividuel) = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R214", { tag: ["@depend-appelant", "@regle-COM-R214"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
-    // Message calculé à l'origine : [HErreur].
+    await ecran.getByRole("link", { name: "Imprimer (Ctrl+P)", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Garder (Ctrl+G) — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnGarder").click();
+    await ecran.getByRole("button", { name: "Garder (Ctrl+G)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).last().click();
     await expect(ecran.first()).toBeHidden();
   });
 
   test("Consulter — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Consulte").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Consulter", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_ETAT_FRAGRIMER_ENTETE\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
+    await expect(page.locator("[data-page=\"etats-france-agrimer-fiche\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
   });
 
   test("Tout Voir — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnToutVoir").click();
+    await ecran.getByRole("button", { name: "Tout Voir", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
@@ -525,11 +526,11 @@ test.describe("[L3 — Déclarations réglementaires] Table_ETAT_FRAGRIMER_ENTET
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Sélectionner — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
-    const ecran = page.locator("[data-ecran=\"Table_ETAT_FRAGRIMER_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDETAT_FRAGRIMER_ENTETE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Sélectionner", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });
