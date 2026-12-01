@@ -1,216 +1,414 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { emailingEnteteGateway, type EmailingEntete } from '../../../entities/emailing-entete';
 import { useGateway } from '../../../shared/di';
 import { fermer, navigate } from '../../../shared/router';
+import {
+  BarreOutils,
+  Badge,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteTitre,
+  CelluleTitre,
+  Espace,
+  GroupePuces,
+  Icone,
+  MenuDeroulant,
+  Montant,
+  Point,
+  PuceFiltre,
+  Saisie,
+  Tableau,
+  ZoneTableau,
+} from '../../../shared/ds';
+import { BoutonSelectionner, Dialogue, FilArianePage, Message, MessagesEcran, QuestionOuiNon, formatDate, formatNombre, type MessageDocumente } from '../../../shared/ui';
+import {
+  MESSAGE_AUCUNE_LIGNE,
+  MESSAGE_SUPPRESSION_REFUSEE,
+  QUESTION_SUPPRESSION,
+  SEUIL_SELECTION_LONGUE,
+  basculerSelection,
+  demandeConfirmationSelectionLongue,
+  filtrerEnvois,
+  questionSelectionLongue,
+  selectionDansLOrdre,
+  tonStatut,
+  trierEnvois,
+  type FiltreStatut,
+} from '../model/liste-envois-courriels';
 
 /**
- * Écran d'origine Liste des envois de courriels (« Liste des envois de courriels »), lot L9 — Courriers et liens.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Écran d'origine Liste des envois de courriels (`liste-des-envois-de-courriels`), lot L9 — Courriers et liens.
+ * Sources : docs/maquettes/table_emailing_entete.html, docs/origine/table_emailing_entete.md
+ * (Ouvre_Fiche, Supprimer, Garder, ToutVoir, BtnOK).
+ *
+ * Règle d'origine : [COU-R1] BDD.Controle_Avant_Modifications(EMAILING_ENTETE, …, 1) renvoie toujours Vrai pour
+ *   cette table (docs/origine/procedures.md : seules PARTS_HISTORIQUE_MVT, APPORT_TRANSFERT et PREFACTURES sont
+ *   contrôlées) : « Nouveau » ouvre la fiche.
+ * Règle d'origine : [COU-R5] le contrôle (…, 3) est Vrai pour cette table : la suppression continue.
+ * [COM-R1], [COM-R2], [COM-R6] : hors périmètre (DECISIONS.md).
+ * [COM-R3], [COM-R4], [COM-R5], [COM-R7] : lecture des paramètres par le socle (DEC-13), pas faite par l'écran.
+ * [COM-R8] : fenêtres MDI, sans objet (DEC-30). [COM-R9], [COM-R10] : contrôle de version du serveur (DEC-26).
+ * À reprendre : mode et sélection non transmis à la fiche (page sans paramètres).
+ * Page ouverte par son adresse, jamais en sélection : « Sélectionner » est masqué.
  */
+
+const FICHE = 'fiche-envoi-de-courriel';
+const OUVERTURE_EN_SELECTION = false;
+
+type ModeFiche = 'Modif' | 'Visu';
+type Ton = 'info' | 'succes' | 'erreur';
+
+const FILTRES: Array<{ valeur: FiltreStatut; libelle: string }> = [
+  { valeur: 'tous', libelle: 'Tous' },
+  { valeur: 'envoyes', libelle: 'Envoyés' },
+  { valeur: 'attente', libelle: 'En attente' },
+  { valeur: 'erreur', libelle: 'En erreur' },
+];
+
+const MESSAGES: MessageDocumente[] = [
+  { nature: 'Erreur', texte: MESSAGE_AUCUNE_LIGNE, contexte: 'Modifier (Ctrl+M), Consulter, Supprimer (Suppr) · aucune ligne choisie' },
+  { nature: 'Question', texte: questionSelectionLongue(SEUIL_SELECTION_LONGUE), contexte: 'Modifier (Ctrl+M), Consulter · 1 000 lignes choisies ou plus' },
+  { nature: 'Question', texte: QUESTION_SUPPRESSION, contexte: 'Supprimer (Suppr)' },
+  { nature: 'Information', texte: MESSAGE_SUPPRESSION_REFUSEE, contexte: 'Supprimer (Suppr) · refus de la base' },
+];
+
+function idDe(ligne: EmailingEntete): number | undefined {
+  return ligne.IDEMAILING_ENTETE === undefined ? undefined : Number(ligne.IDEMAILING_ENTETE);
+}
+
+function ligneAccuse(demande: boolean | undefined) {
+  return demande ? (
+    <Badge ton="info">
+      <Point />
+      Accusé demandé
+    </Badge>
+  ) : (
+    <Badge>Pas d'accusé demandé</Badge>
+  );
+}
+
+function celluleStatut(statut: string | undefined) {
+  const ton = tonStatut(statut);
+  if (!statut) return <Badge ton="alerte">En attente</Badge>;
+  return (
+    <Badge ton={ton}>
+      <Point />
+      {statut}
+    </Badge>
+  );
+}
+
 export default function ListeDesEnvoisDeCourriels() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const envois = useGateway(emailingEnteteGateway);
+  const [lignes, setLignes] = useState<EmailingEntete[]>([]);
+  const [selection, setSelection] = useState<number[]>([]);
+  const [gardees, setGardees] = useState<number[] | null>(null);
+  const [saisieRecherche, setSaisieRecherche] = useState('');
+  const [recherche, setRecherche] = useState('');
+  const [statut, setStatut] = useState<FiltreStatut>('tous');
+  const [questionLongue, setQuestionLongue] = useState<ModeFiche | null>(null);
+  const [suppression, setSuppression] = useState<number[] | null>(null);
+  const [avis, setAvis] = useState<{ texte: string; ton: Ton } | null>(null);
+  const [prete, setPrete] = useState(false);
+  const [premiere, setPremiere] = useState(true);
+
+  const gardees_ = gardees === null ? lignes : lignes.filter((ligne) => gardees.includes(Number(ligne.IDEMAILING_ENTETE)));
+  const affichees = filtrerEnvois(gardees_, recherche, statut);
+  const choisies = selectionDansLOrdre(affichees, selection, idDe);
+
+  async function charger() {
+    try {
+      const trouvees = trierEnvois(await envois.list());
+      setLignes(trouvees);
+      // Déduction : comme une table WinDev, la première ligne est choisie à l'ouverture.
+      if (premiere && trouvees.length > 0) {
+        const id = idDe(trouvees[0]);
+        if (id !== undefined) setSelection([id]);
+      }
+      setPremiere(false);
+    } catch (cause) {
+      setAvis({ texte: (cause as Error).message, ton: 'erreur' });
+    } finally {
+      setPrete(true);
+    }
+  }
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
+    void charger();
   }, []);
 
-  async function nouveauInser() {
-    // Règle d'origine : [COU-R1] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [COM-R1] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [COM-R2] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R6] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    navigate("fiche-envoi-de-courriel");
+  function choisir(event: { ctrlKey: boolean; metaKey: boolean }, id: number | undefined) {
+    if (id === undefined) return;
+    setSelection((courante) => basculerSelection(courante, id, event.ctrlKey || event.metaKey));
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [COU-R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [COU-R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    navigate("fiche-envoi-de-courriel");
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>, id: number | undefined) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    choisir(event, id);
   }
 
-  async function supprimerSuppr() {
-    // Règle d'origine : [COU-R4] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [COU-R5] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [COM-R9] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R10] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
+  function nouveau(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    navigate(FICHE);
   }
 
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
+  /** Règles d'origine : [COU-R2] aucune ligne → message ; [COU-R3] 1000 lignes ou plus → question. */
+  function ouvrirSelection(mode: ModeFiche) {
+    if (choisies.length === 0) {
+      setAvis({ texte: MESSAGE_AUCUNE_LIGNE, ton: 'erreur' });
+      return;
+    }
+    if (demandeConfirmationSelectionLongue(choisies.length)) {
+      setQuestionLongue(mode);
+      return;
+    }
+    navigate(FICHE);
   }
 
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
+  function modifier(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Modif');
   }
 
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
+  function consulter(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Visu');
   }
 
-  async function consulter() {
-    // Règle d'origine : [COU-R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [COU-R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    navigate("fiche-envoi-de-courriel");
+  /** Règle d'origine : [COU-R4] liste vide : rien ; aucune ligne choisie : message ; sinon question. */
+  function supprimer() {
+    if (affichees.length === 0) return;
+    if (choisies.length === 0) {
+      setAvis({ texte: MESSAGE_AUCUNE_LIGNE, ton: 'erreur' });
+      return;
+    }
+    setAvis(null);
+    setSuppression(choisies);
   }
 
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
+  /** Règle d'origine : [COU-R5] suppression ligne par ligne ; au premier refus, message et arrêt ; liste relue. */
+  async function confirmerSuppression() {
+    const ids = suppression ?? [];
+    setSuppression(null);
+    for (const id of ids) {
+      try {
+        await envois.remove(String(id));
+      } catch (cause) {
+        setAvis({ texte: `${MESSAGE_SUPPRESSION_REFUSEE} ${(cause as Error).message}`, ton: 'erreur' });
+        await charger();
+        return;
+      }
+    }
+    setSelection([]);
+    await charger();
+    setAvis({ texte: 'Enregistré.', ton: 'succes' });
   }
 
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+  function imprimer() {
+    window.print();
   }
+
+  /** Origine (Garder) : seules les lignes choisies restent affichées jusqu'à « Tout Voir ». */
+  function garder() {
+    if (choisies.length === 0) return;
+    setGardees(choisies);
+  }
+
+  /** Origine (ToutVoir) : filtre levé, recherche vidée, liste relue. */
+  function toutVoir() {
+    setGardees(null);
+    setSaisieRecherche('');
+    setRecherche('');
+    setStatut('tous');
+    void charger();
+  }
+
+  function selectionner() {
+    if (choisies.length === 0) return;
+    fermer(choisies.join('|'));
+  }
+
+  if (!prete) return <div aria-busy="true" />;
+
+  const titreQuestion = questionLongue === 'Visu' ? 'Consulter' : 'Modifier (Ctrl+M)';
 
   return (
-    <section className="screen" data-page={"liste-des-envois-de-courriels"}>
-      <h1>{"Liste des envois de courriels"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Identifiant de EMAILING_ENTETE"}</span>
-          <input value={values["IDEMAILING_ENTETE"] ?? ''} onChange={(event) => change("IDEMAILING_ENTETE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date"}</span>
-          <input value={values["DATE"] ?? ''} onChange={(event) => change("DATE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Heure"}</span>
-          <input value={values["HEURE"] ?? ''} onChange={(event) => change("HEURE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Libellé"}</span>
-          <input value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Objet du mail"}</span>
-          <input value={values["OBJETDUMAIL"] ?? ''} onChange={(event) => change("OBJETDUMAIL", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Corps du mail"}</span>
-          <input value={values["CORPSDUMAIL"] ?? ''} onChange={(event) => change("CORPSDUMAIL", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={values["DEMANDEACCUSEDELECTURE"] === 'true'} onChange={(event) => change("DEMANDEACCUSEDELECTURE", String(event.target.checked))} />
-          {"Demande accusé de lecture"}
-        </label>
-        <label className="field">
-          <span>{"Statut"}</span>
-          <input value={values["STATUTENVOI"] ?? ''} onChange={(event) => change("STATUTENVOI", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <div data-page="liste-des-envois-de-courriels">
+      <FilArianePage etapes={[{ libelle: 'Accueil', route: 'ecran-principal' }, { libelle: 'Liste des envois de courriels' }]} />
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des envois de courriels</h1>
+          <p className="page-subtitle">Envois groupés de courriels aux apporteurs et à leurs contacts : date et heure, objet, corps du message, accusé de lecture et statut d'envoi.</p>
+        </div>
+      </div>
+      {avis && <Message texte={avis.texte} ton={avis.ton} />}
+      <Carte data-page="liste-des-envois-de-courriels" aria-labelledby="t-liste">
+        <CarteEnTete>
+          <Icone nom="transfer" grande />
+          <CarteTitre id="t-liste">Envois de courriels</CarteTitre>
+          <Badge>{`${formatNombre(affichees.length)} envois affichés`}</Badge>
+        </CarteEnTete>
+        <BarreOutils role="search" aria-label="Rechercher et filtrer les envois">
+          <Saisie
+            className="search"
+            type="search"
+            id="em-recherche"
+            aria-label="Rechercher un envoi par libellé ou objet"
+            placeholder="Libellé ou objet du courriel"
+            value={saisieRecherche}
+            onChange={(event) => setSaisieRecherche(event.target.value)}
+          />
+          <GroupePuces role="group" aria-label="Filtrer par statut d'envoi">
+            {FILTRES.map((filtre) => (
+              <PuceFiltre key={filtre.valeur} actif={statut === filtre.valeur} onClick={() => setStatut(filtre.valeur)}>
+                {filtre.libelle}
+              </PuceFiltre>
+            ))}
+          </GroupePuces>
+          <Bouton variante="fantome" taille="petit" onClick={() => setRecherche(saisieRecherche)}>
+            <Icone nom="search" />
+            Rechercher
+          </Bouton>
+        </BarreOutils>
+        <BarreOutils>
+          <a className="btn btn--small" href={`#/${FICHE}`} aria-keyshortcuts="Insert" onClick={nouveau}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href={`#/${FICHE}`} aria-keyshortcuts="Control+M" onClick={modifier}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href={`#/${FICHE}`} onClick={consulter}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          {/* Menu de la maquette déplié à l'ouverture : ses entrées restent des boutons directs (DECISIONS.md, L0). */}
+          <MenuDeroulant libelle="Plus d'actions" open>
+            <Bouton aria-keyshortcuts="Control+P" onClick={imprimer}>
+              <Icone nom="print" />
+              Imprimer (Ctrl+P)
+            </Bouton>
+            <Bouton aria-keyshortcuts="Control+G" onClick={garder}>
+              <Icone nom="filter" />
+              Garder (Ctrl+G)
+            </Bouton>
+          </MenuDeroulant>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>Envois de courriels, du plus récent au plus ancien (Ctrl+clic pour choisir plusieurs lignes ou retirer une ligne du choix)</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col">
+                  <span>Libellé</span>
+                  <br />
+                  <small>
+                    <span>Date</span> · <span>Heure</span>
+                  </small>
+                </th>
+                <th scope="col">
+                  <span>Objet du courriel</span>
+                  <br />
+                  <small>Corps du courriel (début)</small>
+                </th>
+                <th scope="col">
+                  Accusé de lecture
+                </th>
+                <th scope="col">
+                  Statut
+                </th>
+                <th scope="col" className="table__num">
+                  Identifiant
+                </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
+              {affichees.map((ligne) => {
+                const id = idDe(ligne);
+                const choisie = id !== undefined && selection.includes(id);
+                return (
+                  <tr key={id} className={choisie ? 'is-selected' : undefined} aria-selected={choisie} tabIndex={0} onClick={(event) => choisir(event, id)} onKeyDown={(event) => auClavier(event, id)}>
+                    <td>
+                      <CelluleTitre>
+                        <Icone nom="transfer" />
+                        <span>
+                          <strong>{ligne.LIBELLE ?? ''}</strong>
+                          <small>
+                            <span>{formatDate(ligne.DATE)}</span> · <span>{ligne.HEURE ?? ''}</span>
+                          </small>
+                        </span>
+                      </CelluleTitre>
+                    </td>
+                    <td>
+                      <span>{ligne.OBJETDUMAIL ?? ''}</span>
+                      <br />
+                      <small className="muted">
+                        {ligne.CORPSDUMAIL ?? ''}
+                      </small>
+                    </td>
+                    <td>{ligneAccuse(ligne.DEMANDEACCUSEDELECTURE)}</td>
+                    <td>{celluleStatut(ligne.STATUTENVOI)}</td>
+                    <td className="table__num muted">
+                      {id ?? ''}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+      </Carte>
+      <MessagesEcran titre="Messages de la liste" messages={MESSAGES} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>{`${formatNombre(affichees.length)} envois`}</Montant>
+        <Espace />
+        <BoutonSelectionner visible={OUVERTURE_EN_SELECTION} onClick={selectionner} />
+        <Bouton onClick={() => fermer()}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      {questionLongue && (
+        <Dialogue
+          titre={titreQuestion}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestionLongue(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setQuestionLongue(null)}>
+                Ne pas passer
+              </Bouton>
+              <Bouton
+                variante="principal"
+                onClick={() => {
+                  setQuestionLongue(null);
+                  navigate(FICHE);
+                }}
+              >
+                Passer
+              </Bouton>
+            </>
+          }
+        >
+          <Message texte={questionSelectionLongue(choisies.length)} ton="info" />
+        </Dialogue>
+      )}
+      {suppression && <QuestionOuiNon danger question={QUESTION_SUPPRESSION} onNon={() => setSuppression(null)} onOui={() => void confirmerSuppression()} />}
+    </div>
   );
 }

@@ -17,6 +17,7 @@ import { EnvoiEmailingService } from './application/envoi-emailing.service';
 import { CourrielPort } from './application/ports/courriel.port';
 import { CourrielNonBranche } from './infrastructure/courriel/courriel.adaptateurs';
 import { EnvoiEmailingController } from './presentation/http/envoi-emailing.controller';
+import { AmorcageJeuEssaiRecette, JEU_ESSAI_EN_MEMOIRE } from './infrastructure/recette/amorcage-jeu-essai';
 
 /**
  * L9 — Courriers et liens.
@@ -43,6 +44,13 @@ import { EnvoiEmailingController } from './presentation/http/envoi-emailing.cont
       // Base (database/schema.sql) si DATABASE_URL est défini, en mémoire sinon.
       useFactory: (): EmailingEnteteRepository => (hasDatabase() ? new PgEmailingEnteteRepository() : new InMemoryEmailingEnteteRepository()),
     },
+    {
+      // Jeu d'essai des envois amorcé en mémoire seulement (API sans base) ; avec une base, rien n'est amorcé :
+      // c'est database/jeu-essai/courriers-et-liens.sql qui est chargé. Même mécanisme que dialogues-communs.
+      provide: JEU_ESSAI_EN_MEMOIRE,
+      useFactory: (): boolean => !hasDatabase(),
+    },
+    AmorcageJeuEssaiRecette,
     EmailEditonService,
     {
       provide: EmailEditonRepository,

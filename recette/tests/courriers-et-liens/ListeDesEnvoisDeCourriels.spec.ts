@@ -103,6 +103,9 @@ test.describe("Courriers et liens › Liste des envois de courriels", { tag: ["@
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [COU-R2] porte sur une table sans ligne sélectionnée ; Ctrl+clic sur la ligne choisie la retire
+    // du choix (table multisélection d'origine, TableSelectOccurrence = 0).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -147,6 +150,9 @@ test.describe("Courriers et liens › Liste des envois de courriels", { tag: ["@
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [COU-R4] porte sur une table sans ligne sélectionnée ; Ctrl+clic sur la ligne choisie la retire
+    // du choix (table multisélection d'origine, TableSelectOccurrence = 0).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
