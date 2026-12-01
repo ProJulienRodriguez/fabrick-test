@@ -49,6 +49,10 @@ import { Message, MessagesEcran, formatDate, formatNombre, type MessageDocumente
  *   La date de clôture n'est pas transmise : RAD_AFFICHE ne s'en sert pas. Les erreurs de l'API sont affichées telles quelles.
  * « Valider » (RAD_VALIDE) : procédure vide à l'origine, rien n'est fait. Feux : controles_champs est vide.
  * [COM-R3] [COM-R4] : hors périmètre (DECISIONS.md, périmètre du lot L11).
+ * À reprendre : `GET /export-ag` figure encore dans « Non couvert » de CONTRAT-LOT.md et n'est pas dans la liste des routes ;
+ * tant que le back ne l'expose pas, l'écran affiche l'erreur de l'API (rien n'est simulé dans le navigateur).
+ * À reprendre : les noms des champs des contacts 2 et 3 (`…contact2`, `…contact3`, « c » minuscule dans la structure d'origine)
+ * sont à confirmer avec la réponse réelle du back.
  */
 
 const PAGE = 'exportation-des-parts-sociales-invitation-ag';
@@ -198,7 +202,8 @@ export default function ExportationDesPartsSocialesInvitationAg() {
   const [saisieRecherche, setSaisieRecherche] = useState('');
   const [recherche, setRecherche] = useState('');
 
-  /** Ouverture (l. 75-77) : campagne en cours et date de clôture d'ouverture, données par le serveur. */
+  /** Ouverture (l. 75-77) : campagne en cours et date de clôture d'ouverture, données par le serveur.
+   * [COM-R5] paramètre non défini : message de l'API affiché tel quel. */
   async function initialiser() {
     try {
       const reponse = await mouvementsPort.exportAg();
@@ -213,7 +218,8 @@ export default function ExportationDesPartsSocialesInvitationAg() {
     void initialiser();
   }, []);
 
-  /** Visualiser (RAD_AFFICHE) : lecture calculée pour la campagne saisie ; message de l'API tel quel. */
+  /** Visualiser (RAD_AFFICHE) : lecture calculée pour la campagne saisie ; message de l'API tel quel.
+   * [COM-R5] paramètre non défini : erreur de l'API affichée dans `.message`. */
   async function visualiser() {
     setMessage('');
     setDetail(null);
