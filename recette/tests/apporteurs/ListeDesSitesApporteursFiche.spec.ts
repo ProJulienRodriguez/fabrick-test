@@ -1,272 +1,291 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fiche_SITES_DISTILLERIES (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Fiche site apporteur » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L5 — Apporteurs] Fiche_SITES_DISTILLERIES (« Fiche site apporteur »)", () => {
+test.describe("Apporteurs › Fiche site apporteur", { tag: ["@page-liste-des-sites-apporteurs-fiche"] }, () => {
   test("Ajouter — cas nominal", { tag: ["@attend-L6"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Ajouter_SOUS_ENTREPOSITAIRES").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Ajouter", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_SOUS_ENTREPOSITAIRES\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"liste-des-sous-entrepositaires-fiche\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
-  test("Ajouter — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R3", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Ajouter_SOUS_ENTREPOSITAIRES").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Ajouter", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R4", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Ajouter_SOUS_ENTREPOSITAIRES").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Ajouter", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Ajouter_SOUS_ENTREPOSITAIRES").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("link", { name: "Ajouter", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Modifier — cas nominal", { tag: ["@attend-L6"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Modifier_SOUS_ENTREPOSITAIRES").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Modifier", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_SOUS_ENTREPOSITAIRES\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"liste-des-sous-entrepositaires-fiche\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
-  test("Enlever — cas nominal", async ({ page }) => {
+  test("Enlever — cas nominal", { tag: ["@attend-L18"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").last();
+    // Complété : ouverte en création, la fiche n'a aucun sous-entrepositaire (MAJ_SOUS_ENTREPOSITAIRES : site > 0) et
+    // Supprimer_Selection ne fait rien sans ligne choisie. La fiche est refermée, puis le site d'essai SITE-ESSAI-100
+    // (jeu d'essai apporteurs.sql, trois sous-entrepositaires) est ouvert en modification.
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).nth(0).click();
+    const liste = page.locator("[data-page=\"liste-des-sites-apporteurs\"]");
+    await liste.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").filter({ hasText: "SITE-ESSAI-100" }).click();
+    await liste.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    await expect(ecran.first()).toBeVisible();
+    await expect(ecran.locator("tbody tr").first()).toBeVisible();
+    const ligne = ecran.locator("tbody tr").last();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("CODE_SITE").isVisible()) await ecran.getByTestId("CODE_SITE").fill("Essai");
-    if (await ecran.getByTestId("CODE_APPORT").isVisible()) await ecran.getByTestId("CODE_APPORT").fill("Essai");
-    if (await ecran.getByTestId("NOM_SITE").isVisible()) await ecran.getByTestId("NOM_SITE").fill("Essai");
-    if (await ecran.getByTestId("ADRESSE1").isVisible()) await ecran.getByTestId("ADRESSE1").fill("Essai");
-    if (await ecran.getByTestId("ADRESSE2").isVisible()) await ecran.getByTestId("ADRESSE2").fill("Essai");
-    if (await ecran.getByTestId("TELEPHONE1").isVisible()) await ecran.getByTestId("TELEPHONE1").fill("Essai");
-    if (await ecran.getByTestId("TELEPHONE2").isVisible()) await ecran.getByTestId("TELEPHONE2").fill("Essai");
-    if (await ecran.getByTestId("TELEPHONEPORTABLE").isVisible()) await ecran.getByTestId("TELEPHONEPORTABLE").fill("Essai");
-    if (await ecran.getByTestId("TELECOPIE").isVisible()) await ecran.getByTestId("TELECOPIE").fill("Essai");
-    if (await ecran.getByTestId("ADRESSEEMAIL").isVisible()) await ecran.getByTestId("ADRESSEEMAIL").fill("Essai");
-    if (await ecran.getByTestId("ADRESSESITE").isVisible()) await ecran.getByTestId("ADRESSESITE").fill("Essai");
-    // COMBO_ZCODESPOSTAUX : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_CODEPOSTAL").isVisible()) await ecran.getByTestId("SAI_CODEPOSTAL").fill("Essai");
-    if (await ecran.getByTestId("GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("SAV").isVisible()) await ecran.getByTestId("SAV").fill("Essai");
-    if (await ecran.getByTestId("GRPSAV").isVisible()) await ecran.getByTestId("GRPSAV").fill("Essai");
-    if (await ecran.getByTestId("INSE").isVisible()) await ecran.getByTestId("INSE").fill("Essai");
-    if (await ecran.getByTestId("APE").isVisible()) await ecran.getByTestId("APE").fill("Essai");
-    if (await ecran.getByTestId("PPMCVI").isVisible()) await ecran.getByTestId("PPMCVI").fill("Essai");
-    if (await ecran.getByTestId("NUM_TVA").isVisible()) await ecran.getByTestId("NUM_TVA").fill("Essai");
-    if (await ecran.getByTestId("NUM_SIRET").isVisible()) await ecran.getByTestId("NUM_SIRET").fill("Essai");
-    // IDVITI_RECETTES_DOUANES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // IDDISTILLERIE_APPORTEUSE : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // IDBANQUES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Code", { exact: true }).isVisible()) await ecran.getByLabel("Code", { exact: true }).fill("Essai");
+    if (await ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Code apport" }) }).locator("tbody tr").isVisible()) await ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Code apport" }) }).locator("tbody tr").fill("Essai");
+    if (await ecran.getByLabel("Nom du site", { exact: true }).isVisible()) await ecran.getByLabel("Nom du site", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Adresse", { exact: true }).isVisible()) await ecran.getByLabel("Adresse", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Complément d'adresse", { exact: true }).isVisible()) await ecran.getByLabel("Complément d'adresse", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Téléphone 1", { exact: true }).isVisible()) await ecran.getByLabel("Téléphone 1", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Téléphone 2", { exact: true }).isVisible()) await ecran.getByLabel("Téléphone 2", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Téléphone portable", { exact: true }).isVisible()) await ecran.getByLabel("Téléphone portable", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Télécopie", { exact: true }).isVisible()) await ecran.getByLabel("Télécopie", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Adresse électronique", { exact: true }).isVisible()) await ecran.getByLabel("Adresse électronique", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Site internet", { exact: true }).isVisible()) await ecran.getByLabel("Site internet", { exact: true }).fill("Essai");
+    // « Ville » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Code postal", { exact: true }).isVisible()) await ecran.getByLabel("Code postal", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Génération des relogements en entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération des relogements en entrée", exact: true }).check();
+    if (await ecran.getByLabel("Code FranceAgriMer", { exact: true }).isVisible()) await ecran.getByLabel("Code FranceAgriMer", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° de groupe FranceAgriMer", { exact: true }).isVisible()) await ecran.getByLabel("N° de groupe FranceAgriMer", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Code INSEE", { exact: true }).isVisible()) await ecran.getByLabel("Code INSEE", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Code APE", { exact: true }).isVisible()) await ecran.getByLabel("Code APE", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Code PPMCVI", { exact: true }).isVisible()) await ecran.getByLabel("Code PPMCVI", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de TVA", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de TVA", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de SIRET", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de SIRET", { exact: true }).fill("Essai");
+    // « Recette douane » : choisir une valeur dans la liste.
+    // « Distillerie apporteuse » : choisir une valeur dans la liste.
+    // « Banque » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Btn_EnleverSOUS_ENTREPOSITAIRES").click();
-    await page.getByTestId("BTN_Oui").click();
+    await ecran.getByRole("button", { name: "Enlever", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Dialogue attendu : OuiNon (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
+    // Question à l'utilisateur attendue.
+    // Message d'erreur attendu.
     // Écriture attendue : suppression SOUS_ENTREPOSITAIRES.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Enlever — règle Fiche_SITES_DISTILLERIES/Supprimer_Selection/R1 : OuiNon(\"Supprimer ce sous entrepositaire ?\") <> Oui", async ({ page }) => {
+  test("Enlever — règle APP2-R50", { tag: ["@regle-APP2-R50"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    // Complété : ouverte en création, la fiche n'a aucun sous-entrepositaire (MAJ_SOUS_ENTREPOSITAIRES : site > 0) et
+    // Supprimer_Selection ne pose la question [APP2-R50] qu'avec une ligne choisie. La fiche est refermée, puis le site
+    // d'essai SITE-ESSAI-100 (jeu d'essai apporteurs.sql, trois sous-entrepositaires) est ouvert en modification.
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).nth(0).click();
+    const liste = page.locator("[data-page=\"liste-des-sites-apporteurs\"]");
+    await liste.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").filter({ hasText: "SITE-ESSAI-100" }).click();
+    await liste.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    await expect(ecran.first()).toBeVisible();
+    await expect(ecran.locator("tbody tr").first()).toBeVisible();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_EnleverSOUS_ENTREPOSITAIRES").click();
+    await ecran.getByRole("button", { name: "Enlever", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("IMG_Logo — cas nominal", async ({ page }) => {
+  test("Logo du site : aucun logo chargé, choisir une imageAucun logo chargé — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("IMG_Logo").click();
+    await ecran.getByRole("button", { name: "Logo du site : aucun logo chargé, choisir une image", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Ajouter — cas nominal (2)", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BtnAjouterImage").click();
+    await ecran.getByRole("button", { name: "Ajouter un logo", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Enlever — cas nominal (2)", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnEnleverImage").click();
+    await ecran.getByRole("button", { name: "Enlever le logo", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Consulter — cas nominal", { tag: ["@attend-L6"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Consulte").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Consulter", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_SOUS_ENTREPOSITAIRES\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"liste-des-sous-entrepositaires-fiche\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
   test("Premier — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Premier").click();
+    await ecran.getByRole("button", { name: "Premier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Precedent — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Precedent").click();
+    await ecran.getByRole("button", { name: "Précédent", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Imprimer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Imprimer_Fiche").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Imprimer", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Suivant — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Suivant").click();
+    await ecran.getByRole("button", { name: "Suivant", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Dernier — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Dernier").click();
+    await ecran.getByRole("button", { name: "Dernier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Nouveau (Ins.) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Creation_Suivante").click();
+    await ecran.getByRole("button", { name: "Nouveau (Ins.)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan2").click();
-    await expect(ecran.first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).nth(0).click();
+    await expect(ecran.first()).toBeHidden();
   });
 
   test("OK (F5) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OK").click();
+    await ecran.getByRole("button", { name: "OK (F5)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-sites-apporteurs");
-    await page.locator("[data-ecran=\"Table_SITES_DISTILLERIES\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_SITES_DISTILLERIES\"]");
+    await page.locator("[data-page=\"liste-des-sites-apporteurs\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-sites-apporteurs-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Modifier").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 });

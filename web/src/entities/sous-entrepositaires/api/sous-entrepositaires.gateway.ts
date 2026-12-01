@@ -7,6 +7,10 @@ export interface SousEntrepositairesGateway {
   create(input: Record<string, unknown>): Promise<SousEntrepositaires>;
   update(id: string, input: Record<string, unknown>): Promise<SousEntrepositaires>;
   remove(id: string): Promise<void>;
+  /** Sous-entrepositaires d'un site apporteur (MAJ_SOUS_ENTREPOSITAIRES de la fiche site apporteur). */
+  duSite(idSite: number): Promise<SousEntrepositaires[]>;
+  /** Supprime le sous-entrepositaire [APP2-R50], la question « Supprimer ce sous entrepositaire ? » ayant reçu Oui. */
+  supprimer(id: string): Promise<void>;
 }
 
 export const sousEntrepositairesGateway = token<SousEntrepositairesGateway>("sous-entrepositaires");

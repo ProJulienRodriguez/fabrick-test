@@ -1,247 +1,254 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Table_APPORTEURS (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Liste des apporteurs » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L5 — Apporteurs] Table_APPORTEURS (« Liste des apporteurs »)", () => {
+test.describe("Apporteurs › Liste des apporteurs", { tag: ["@page-liste-des-apporteurs"] }, () => {
   test("Sélection rapide — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Selection_Rapide").click();
-    await expect(page.locator("[data-ecran=\"Fen_SR_Apporteurs\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Sélection rapide", exact: true }).click();
+    await expect(page.locator("[data-page=\"selection-rapide\"]").first()).toBeVisible();
   });
 
   test("Mise à jour rapide — cas nominal", { tag: ["@attend-L17"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Rapide").click();
-    await expect(page.locator("[data-ecran=\"Fen_MAJ\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("link", { name: "Mise à jour rapide", exact: true }).click();
+    await expect(page.locator("[data-page=\"mise-a-jour-rapide\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
   });
 
-  test("Mise à jour rapide — règle Gestion_Niveau_Securite/Demande_Autorisation/R1 : Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> \"\" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Mise à jour rapide — règle COM-R6", { tag: ["@attend-connexion", "@attend-L19", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Rapide").click();
-    // Message calculé à l'origine : Accès protégé niveau [nNiveauDemande] refusé..
+    await ecran.getByRole("link", { name: "Mise à jour rapide", exact: true }).click();
+    // Message attendu : Accès protégé niveau … refusé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Nouveau (Inser) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_APPORTEURS\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"fiche-apporteur\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
-  test("Nouveau (Inser) — règle Table_APPORTEURS/Ouvre_Fiche/R1 : sModeOuverture = \"Création\" ET PAS BDD.Controle_Avant_Modifications(sNomFic, \"\", 1)", async ({ page }) => {
+  test("Nouveau (Inser) — règle APP2-R12", { tag: ["@regle-APP2-R12"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    // Sel_Actif : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    await ecran.getByTestId("Nouveau").click();
+    // « Actif » : choisir une valeur dans la liste.
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle BDD/Controle_Avant_Modifications/R3 : sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R1", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R1"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    // Sel_Actif : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement).
+    // « Actif » : choisir une valeur dans la liste.
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Transfert N° … La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle BDD/Controle_Avant_Modifications/R4 : sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R2", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R2"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    // Sel_Actif : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé).
+    // « Actif » : choisir une valeur dans la liste.
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Transfert N° … La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R3", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R4", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R5", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
+  test("Modifier (Ctrl+M) — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Modifier").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_APPORTEURS\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"fiche-apporteur\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
-  test("Modifier (Ctrl+M) — règle Table_APPORTEURS/Ouvre_Fiche/R2 : (sModeOuverture = \"Modif\" OU sModeOuverture = \"Visu\") ET TableSelectOccurrence(sTable) = 0", async ({ page }) => {
+  test("Modifier (Ctrl+M) — règle APP2-R13", { tag: ["@regle-APP2-R13"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Modifier").click();
-    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).first()).toBeVisible();
+    // [APP2-R13] aucune ligne sélectionnée : Ctrl+clic sur la case « Apporteur » retire la ligne choisie de la sélection.
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
+    await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — règle Table_APPORTEURS/Ouvre_Fiche/R3 : (sModeOuverture = \"Modif\" OU sModeOuverture = \"Visu\") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue(\"Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.\", nNombreLigne) = 2", async ({ page }) => {
+  test("Modifier (Ctrl+M) — règle APP2-R14", { tag: ["@attend-L10", "@regle-APP2-R14"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel_Actif : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    await ecran.getByTestId("Modifier").click();
-    // Message calculé à l'origine : Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue..
+    // [APP2-R14] 1 000 lignes sélectionnées ou plus : Ctrl+A choisit toute la liste (jeu d'essai : plus de 1 000 apporteurs actifs).
+    if (await ligne.isVisible()) await ligne.press("ControlOrMeta+a");
+    // « Actif » : choisir une valeur dans la liste.
+    await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — cas nominal", async ({ page }) => {
+  test("Supprimer (Suppr) — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").last();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).last();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel_Actif : liste à choisir (valeurs à reprendre de l'écran d'origine).
+    // « Actif » : choisir une valeur dans la liste.
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Supprimer").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
+    // Message d'information attendu.
     // Écriture attendue : suppression sNomFic.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Table_APPORTEURS/Supprimer/R1 : TableSelectOccurrence(sTable) = 0", async ({ page }) => {
+  test("Supprimer (Suppr) — règle APP2-R15", { tag: ["@regle-APP2-R15"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Supprimer").click();
-    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).first()).toBeVisible();
+    // [APP2-R15] aucune ligne sélectionnée : Ctrl+clic sur la case « Apporteur » retire la ligne choisie de la sélection.
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
+    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Table_APPORTEURS/Supprimer/R2 : PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue(\"%1\", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement(\"BDD.Controle_Avant_Modifications\", trtProcédureProjet, sNomFic, sFiltre, 3)", async ({ page }) => {
+  test("Supprimer (Suppr) — règle APP2-R16", { tag: ["@regle-APP2-R16"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sel_Actif : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    await ecran.getByTestId("Supprimer").click();
+    // « Actif » : choisir une valeur dans la liste.
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Imprimer (Ctrl+P) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
+    await ecran.getByRole("button", { name: "Imprimer (Ctrl+P)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Garder (Ctrl+G) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnGarder").click();
+    await ecran.getByRole("button", { name: "Garder (Ctrl+G)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Consulter — cas nominal", async ({ page }) => {
+  test("Consulter — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Consulte").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Consulter", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_APPORTEURS\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"fiche-apporteur\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
   test("Tout Voir — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnToutVoir").click();
+    await ecran.getByRole("button", { name: "Tout Voir", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
@@ -249,11 +256,11 @@ test.describe("[L5 — Apporteurs] Table_APPORTEURS (« Liste des apporteurs »)
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Sélectionner — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apporteurs");
-    const ecran = page.locator("[data-ecran=\"Table_APPORTEURS\"]");
+    const ecran = page.locator("[data-page=\"liste-des-apporteurs\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.getByLabel("Apporteur", { exact: true }).first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Sélectionner", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });

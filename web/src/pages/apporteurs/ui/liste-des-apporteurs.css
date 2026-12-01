@@ -1,0 +1,20 @@
+/* Menu « Plus d'actions » déplié à l'ouverture : sa liste prend place dans la barre d'outils
+   au lieu de recouvrir les liens du tableau (chevauchement mesuré à 1024 px). */
+details.menu.ap-menu > .menu__list {
+  position: static;
+  flex-direction: row;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin-top: 4px;
+}
+
+details.menu.ap-menu .menu__list > .btn {
+  width: auto;
+}
+
+/* Liste des apporteurs : première colonne (code, raison sociale, nom et prénom) d'une largeur minimale
+   lisible sur écran moyen ; la zone du tableau défile horizontalement au besoin. */
+[data-page='liste-des-apporteurs'] table > thead > tr > th:first-child,
+[data-page='liste-des-apporteurs'] table > tbody > tr > td:first-child {
+  min-width: 20rem;
+}

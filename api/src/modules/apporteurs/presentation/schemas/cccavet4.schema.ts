@@ -31,3 +31,16 @@ export const Cccavet4InputSchema = z.object({
   "IDPAYS": field.optional(),
   "AdresseSpecifique": field.optional(),
 });
+
+/** Corps de `maj-rib` et de `cle-bban` : IBAN saisi (code pays et BBAN). */
+export const IbanSaisiSchema = z.object({
+  "T4IBANCodePays": field.optional(),
+  "T4IBANBBAN": field.optional(),
+});
+
+/** Corps de `cle-rib` : R.I.B. saisi (code banque, code guichet, numéro de compte). */
+export const RibSaisiSchema = z.object({
+  "T4RIBBANQ": field.optional(),
+  "T4RIBGUI": field.optional(),
+  "T4RIBCPTE": field.optional(),
+});

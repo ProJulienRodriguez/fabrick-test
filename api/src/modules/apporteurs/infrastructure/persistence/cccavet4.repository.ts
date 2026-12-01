@@ -3,6 +3,9 @@ import { PgRepository } from '../../../../core/persistence/pg-repository';
 import type { Cccavet4 } from '../../domain/cccavet4';
 import type { Cccavet4Repository } from '../../application/ports/cccavet4.repository';
 
+/** Liaisons « lien vide HFSQL (0) → NULL » de CCCAVET4 dans database/schema.sql. */
+const LIAISONS_CCCAVET4 = ["IDAPPORTEURS", "IDPAYS"] as const;
+
 /** Adaptateur PostgreSQL : table CCCAVET4 de database/schema.sql. */
 export class PgCccavet4Repository extends PgRepository<Cccavet4> implements Cccavet4Repository {
   constructor() {
@@ -37,6 +40,7 @@ export class PgCccavet4Repository extends PgRepository<Cccavet4> implements Ccca
         AdresseSpecifique: colonne("AdresseSpecifique"),
       },
       key: { property: "IDCCCAVET4", generated: true },
+      liaisons: LIAISONS_CCCAVET4,
     });
   }
 }
@@ -44,6 +48,6 @@ export class PgCccavet4Repository extends PgRepository<Cccavet4> implements Ccca
 /** Adaptateur en mémoire : démarrage sans base (DATABASE_URL absent), tests. */
 export class InMemoryCccavet4Repository extends InMemoryRepository<Cccavet4> implements Cccavet4Repository {
   constructor() {
-    super("IDCCCAVET4");
+    super("IDCCCAVET4", { liaisons: LIAISONS_CCCAVET4 });
   }
 }

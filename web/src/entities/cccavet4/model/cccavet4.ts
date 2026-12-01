@@ -26,3 +26,19 @@ export interface Cccavet4 {
   IDPAYS?: number;
   AdresseSpecifique?: boolean;
 }
+
+/** R.I.B. tiré du BBAN (`POST /cccavet4/maj-rib`) : vide hors IBAN français de 23 caractères. */
+export interface RibDuBban {
+  T4RIBBANQ: string;
+  T4RIBGUI: string;
+  T4RIBCPTE: string;
+  T4RIBCLE: string;
+}
+
+/** Page de lignes (`GET /cccavet4/page`). */
+export interface PageCccavet4 {
+  elements: Cccavet4[];
+  total: number;
+  page: number;
+  taille: number;
+}

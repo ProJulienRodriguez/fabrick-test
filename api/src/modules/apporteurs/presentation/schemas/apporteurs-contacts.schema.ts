@@ -10,3 +10,12 @@ export const ApporteursContactsInputSchema = z.object({
   "IDAPPORTEURS": field.optional(),
   "DATEHEURE_MODIFICATION": field.optional(),
 });
+
+/** Identifiant d'une ligne existante : entier strictement positif (nombre ou texte). */
+const identifiant = z.coerce.number().int().positive();
+
+/** Corps de `associer` : l'apporteur de la fiche et les contacts choisis (Menu_CONTACTS_Modal). */
+export const AssocierContactsSchema = z.object({
+  IDAPPORTEURS: identifiant,
+  IDCONTACTS: z.array(identifiant).min(1),
+});

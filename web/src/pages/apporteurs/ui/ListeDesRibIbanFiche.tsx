@@ -1,266 +1,492 @@
-import { useEffect, useState } from 'react';
-import { sysCompteurJDBGateway } from '../../../entities/sys-compteurjdb';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { useEffect, useRef, useState } from 'react';
+import { apporteursGateway, type Apporteurs } from '../../../entities/apporteurs';
+import { cccavet4Gateway, type Cccavet4 } from '../../../entities/cccavet4';
+import { paysGateway, type Pays } from '../../../entities/pays';
+import {
+  Badge,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  Case,
+  Champ,
+  Espace,
+  Etiquette,
+  GrilleFormulaire,
+  Grille,
+  GroupeBoutons,
+  Icone,
+  Libelle,
+  Ligne,
+  Liste,
+  MenuDeroulant,
+  Repli,
+  Saisie,
+  SectionFormulaire,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer } from '../../../shared/router';
-import { Dialogue } from '../../../shared/ui';
+import { fermer, useValeursDialogue } from '../../../shared/router';
+import { ChampListe, ChampSaisie, Dialogue, MentionObligatoire, Message, QuestionOuiNon, formatDateHeure } from '../../../shared/ui';
+import { optionsVilles, useCodesPostaux, villeUnique } from '../model/codes-postaux';
+import { bbanEnCases, bbanSansEspace } from '../model/fiche-apporteur';
+import './liste-des-apporteurs.css';
 
 /**
- * Écran d'origine Fiche_CCCAVET4 (« Fiche RIB/IBAN »), lot L5 — Apporteurs.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Fiche RIB/IBAN (dialogue, lot L5 — Apporteurs), ouverte par la fiche apporteur et par la liste des
+ * RIB/IBAN. Valeurs reçues de l'appelant (`ouvrir`) : `mode` (« Création », « Modif » ou « Visu »,
+ * « Modif » par défaut comme à l'origine), `IDCCCAVET4` (fiche à afficher) et, en création,
+ * `IDAPPORTEURS` (apporteur de la fiche appelante). À la fermeture après enregistrement, la ligne
+ * enregistrée est rendue à l'appelant.
+ * Ouverte par son adresse seule (#/liste-des-rib-iban-fiche, sans valeurs d'ouverture), elle n'a aucun RIB à lire :
+ * la fiche est vide. À reprendre : l'adresse d'un dialogue ne transmet aucun identifiant (cadre `app/`).
  */
+
+type Mode = 'Création' | 'Modif' | 'Visu';
+
+interface QuestionEnCours {
+  texte: string;
+  repondre: (oui: boolean) => void;
+}
+
+/** Champs envoyés à l'API : ceux de la fiche, sans identifiant ni date de mise à jour. */
+function corpsDeLaFiche(fiche: Cccavet4): Record<string, unknown> {
+  const corps: Record<string, unknown> = { ...fiche };
+  delete corps.IDCCCAVET4;
+  delete corps.DATEHEURE_MODIFICATION;
+  return corps;
+}
+
+function modeOuverture(valeur: unknown): Mode {
+  return valeur === 'Création' || valeur === 'Visu' ? valeur : 'Modif';
+}
+
+function nombre(valeur: unknown): number | undefined {
+  const n = Number(valeur);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+/** RADAffiche_Local : n° d'ordre « 01 » s'il est vide, BBAN sans espace. */
+function ficheAffichee(ligne: Cccavet4): Cccavet4 {
+  return { ...ligne, T4RIBNO: (ligne.T4RIBNO ?? '').trim() === '' ? '01' : ligne.T4RIBNO, T4IBANBBAN: bbanSansEspace(ligne.T4IBANBBAN ?? '') };
+}
+
 export default function ListeDesRibIbanFiche() {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const ouverture = useValeursDialogue();
+  // Fiche visée : `IDCCCAVET4`, sinon la première ligne du filtre reçu (`ids`, identifiants séparés par « | »).
+  const idOuverture = nombre(ouverture.IDCCCAVET4) ?? nombre(String(ouverture.ids ?? '').split('|')[0]);
+  const apporteurOuverture = nombre(ouverture.IDAPPORTEURS);
+  const cccavet4 = useGateway(cccavet4Gateway);
+  const apporteursPort = useGateway(apporteursGateway);
+  const paysPort = useGateway(paysGateway);
+  const [mode, setMode] = useState<Mode>(() => modeOuverture(ouverture.mode));
+  const [fiche, setFiche] = useState<Cccavet4>(() => ficheAffichee({ IDAPPORTEURS: apporteurOuverture }));
+  const [apporteurs, setApporteurs] = useState<Apporteurs[]>([]);
+  const [pays, setPays] = useState<Pays[]>([]);
+  const [question, setQuestion] = useState<QuestionEnCours | null>(null);
   const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysCompteurJDB = useGateway(sysCompteurJDBGateway);
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const [enregistre, setEnregistre] = useState('');
+  /** Fiche modifiée depuis son affichage (GP_CHAMP..Modifié) : « Fermer » pose alors la question d'enregistrement. */
+  const [modifiee, setModifiee] = useState(false);
+  const [questionFermeture, setQuestionFermeture] = useState(false);
+  const calculRib = useRef(0);
+  const codesPostaux = useCodesPostaux(setMessage);
+  const lectureSeule = mode === 'Visu';
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_compteurjdb", () => sysCompteurJDB.list()], ["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
+    apporteursPort
+      .list()
+      .then((lignes) => {
+        setApporteurs(lignes);
+        // RADAffiche_Local : en création, le titulaire est le nom de l'apporteur reçu de l'appelant.
+        if (modeOuverture(ouverture.mode) === 'Création' && apporteurOuverture !== undefined) {
+          const apporteur = lignes.find((ligne) => ligne.IDAPPORTEURS === apporteurOuverture);
+          setFiche((courante) => ({ ...courante, T4RIBTITU: apporteur?.RAISON_SOCIALE ?? courante.T4RIBTITU }));
+        }
+      })
+      .catch((cause: Error) => setMessage(cause.message));
+    paysPort
+      .list()
+      .then(setPays)
+      .catch((cause: Error) => setMessage(cause.message));
+    if (modeOuverture(ouverture.mode) !== 'Création' && idOuverture !== undefined) {
+      cccavet4
+        .get(String(idOuverture))
+        .then((ligne) => setFiche(ficheAffichee(ligne)))
         .catch((cause: Error) => setMessage(cause.message));
     }
   }, []);
 
-  async function premier() {
-    // À reprendre : appel Premier
-    setMessage("« Premier » : à réaliser.");
+  const changer = <K extends keyof Cccavet4>(nom: K, valeur: Cccavet4[K]) => {
+    setFiche((courante) => ({ ...courante, [nom]: valeur }));
+    setModifiee(true);
+  };
+
+  /** MAJ_rib : le R.I.B. suit le code pays et le BBAN de l'IBAN (vidé hors IBAN français de 23 caractères). */
+  function majRib(codePays: string, bban: string) {
+    calculRib.current += 1;
+    const appel = calculRib.current;
+    cccavet4
+      .ribDuBban(codePays, bban)
+      .then((rib) => {
+        if (appel === calculRib.current) setFiche((courante) => ({ ...courante, ...rib }));
+      })
+      .catch((cause: Error) => setMessage(cause.message));
   }
 
-  async function precedent() {
-    // À reprendre : appel Precedent
-    setMessage("« Precedent » : à réaliser.");
+  function changerIban(champ: 'T4IBANCodePays' | 'T4IBANCle' | 'T4IBANBBAN', valeur: string) {
+    const suivante = { ...fiche, [champ]: valeur };
+    setFiche(suivante);
+    setModifiee(true);
+    majRib(suivante.T4IBANCodePays ?? '', suivante.T4IBANBBAN ?? '');
   }
 
-  async function imprimer() {
-    // À reprendre : dialogue info
-    // À reprendre : appel RADImprime
-    setMessage("« Imprimer » : à réaliser.");
+  function changerCodePostal(valeur: string) {
+    codesPostaux.charger();
+    const seule = villeUnique(codesPostaux.codes, valeur);
+    setFiche((courante) => ({ ...courante, CodePostal: valeur, Ville: seule?.CodePostal === valeur ? seule.Ville : '' }));
+    setModifiee(true);
   }
 
-  async function suivant() {
-    // À reprendre : appel Suivant
-    setMessage("« Suivant » : à réaliser.");
-  }
+  const demander = (texte: string) => new Promise<boolean>((repondre) => setQuestion({ texte, repondre }));
+  const repondre = (oui: boolean) => {
+    const enCours = question;
+    setQuestion(null);
+    enCours?.repondre(oui);
+  };
 
-  async function dernier() {
-    // À reprendre : appel Dernier
-    setMessage("« Dernier » : à réaliser.");
-  }
-
-  async function nouveauIns() {
-    // À reprendre : appel Validation_Creation_Cascade
-    setMessage("« Nouveau (Ins.) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel Annulation
-    setMessage("« Fermer » : à réaliser.");
+  /**
+   * Validation : contrôle de la fiche par le serveur (Controle_Fiche_Local), questions « Valider quand
+   * même ? » posées une à une dans l'ordre d'origine, arrêt au premier Non, puis enregistrement.
+   */
+  async function enregistrer(): Promise<Cccavet4 | undefined> {
+    setMessage('');
+    const corps = corpsDeLaFiche(fiche);
+    try {
+      const questions = await cccavet4.controler(corps);
+      for (const texte of questions) {
+        if (!(await demander(texte))) return undefined;
+      }
+      const confirme = questions.length > 0;
+      const ligne =
+        mode === 'Création' || fiche.IDCCCAVET4 === undefined
+          ? await cccavet4.creer(corps, confirme)
+          : await cccavet4.modifier(String(fiche.IDCCCAVET4), corps, confirme);
+      setEnregistre('Enregistré.');
+      setModifiee(false);
+      return ligne;
+    } catch (cause) {
+      setMessage((cause as Error).message);
+      return undefined;
+    }
   }
 
   async function okF5() {
-    // À reprendre : appel Validation
-    setMessage("« OK (F5) » : à réaliser.");
+    if (lectureSeule) {
+      fermer();
+      return;
+    }
+    const ligne = await enregistrer();
+    if (ligne) fermer(ligne);
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R1] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R2] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R3] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R4] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue info
-    // À reprendre : appel Modifier
-    setMessage("« Modifier (Ctrl+M) » : à réaliser.");
+  async function nouveauIns() {
+    // Validation_Creation_Cascade : la fiche est enregistrée, puis une nouvelle fiche du même apporteur est ouverte en création.
+    if (!lectureSeule && !(await enregistrer())) return;
+    const apporteur = apporteurs.find((ligne) => ligne.IDAPPORTEURS === fiche.IDAPPORTEURS);
+    setMode('Création');
+    setFiche(ficheAffichee({ IDAPPORTEURS: fiche.IDAPPORTEURS, T4RIBTITU: apporteur?.RAISON_SOCIALE }));
   }
 
-  async function cpEtVille() {
-    setMessage("« * CP et Ville : » : à réaliser.");
+  /**
+   * Fermer (Annulation → gclFiche:Annulation → Terminaison, décision de l'équipe « Fermer » des fiches
+   * du modèle, lots L4 et L1) : sans modification ou en consultation, la fiche se ferme ; fiche modifiée,
+   * la question d'enregistrement propose Valider, Ne pas valider ou Retourner sur la fiche.
+   * À reprendre : textes MsgConfirmeModification1/2 absents de l'espace (texte provisoire de l'équipe).
+   */
+  function fermerAction() {
+    if (!lectureSeule && modifiee) {
+      setQuestionFermeture(true);
+      return;
+    }
+    fermer();
   }
+
+  /** Choix 1 « Valider » : Validation_Local, puis fermeture si l'enregistrement réussit. */
+  async function fermetureValider() {
+    setQuestionFermeture(false);
+    const ligne = await enregistrer();
+    if (ligne) fermer(ligne);
+  }
+
+  /** Choix 2 « Ne pas valider » : la fiche se ferme sans enregistrer. */
+  function fermetureSansValider() {
+    setQuestionFermeture(false);
+    setModifiee(false);
+    fermer();
+  }
+
+  function modifierCtrlM() {
+    // Modifier (Passer_En_Modif) : la fiche consultée passe en modification.
+    if (mode === 'Visu') setMode('Modif');
+    // À reprendre : message d'information de la classe de fiche (code d'origine absent, DEC-11).
+  }
+
+  function parcourir() {
+    // Premier, Précédent, Suivant, Dernier : la fiche est ouverte sur un filtre d'une seule ligne
+    // (Menu_CCCAVET4_MDI, filtre = identifiant) : le parcours reste sur la fiche affichée.
+    // À reprendre : parcours de la classe de fiche (code d'origine absent, DEC-11).
+  }
+
+  function imprimer() {
+    // RADImprime : impression de la fiche ; équivalent web, l'impression du navigateur.
+    // À reprendre : état d'origine de la fiche (port « produire un document », DEC-16).
+    window.print();
+  }
+
+  const apporteur = apporteurs.find((ligne) => ligne.IDAPPORTEURS === fiche.IDAPPORTEURS);
+  const paysCourant = pays.find((ligne) => ligne.IDPAYS === fiche.IDPAYS);
+  const adresseGrisee = lectureSeule || !fiche.AdresseSpecifique;
+  const texte = (nom: keyof Cccavet4) => String(fiche[nom] ?? '');
+  const saisie = (nom: keyof Cccavet4) => ({
+    value: texte(nom),
+    readOnly: lectureSeule,
+    onChange: (event: { target: { value: string } }) => changer(nom, event.target.value as never),
+  });
 
   return (
-    <Dialogue titre={"Fiche RIB/IBAN"} onFermer={fermer} actions={null}>
-    <section className="screen" data-ecran={"Fiche_CCCAVET4"}>
-      <h1>{"Fiche RIB/IBAN"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"* Apporteur :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDAPPORTEURS"} value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Titulaire du compte :"}</span>
-          <input data-testid={"T4RIBTITU"} value={values["T4RIBTITU"] ?? ''} onChange={(event) => change("T4RIBTITU", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° ordre :"}</span>
-          <input data-testid={"T4RIBNO"} value={values["T4RIBNO"] ?? ''} onChange={(event) => change("T4RIBNO", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"RUM"}</span>
-          <input data-testid={"T4RUM"} value={values["T4RUM"] ?? ''} onChange={(event) => change("T4RUM", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"T4FRST"} checked={values["T4FRST"] === 'true'} onChange={(event) => change("T4FRST", String(event.target.checked))} />
-          {"T4FRST"}
-        </label>
-        <label className="field">
-          <span>{"Nom banque :"}</span>
-          <input data-testid={"T4RIBNOMBANQ"} value={values["T4RIBNOMBANQ"] ?? ''} onChange={(event) => change("T4RIBNOMBANQ", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Numéro de compte :"}</span>
-          <input data-testid={"T4RIBCPTE"} value={values["T4RIBCPTE"] ?? ''} onChange={(event) => change("T4RIBCPTE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Adresse banque :"}</span>
-          <input data-testid={"T4RIBADRBANQ"} value={values["T4RIBADRBANQ"] ?? ''} onChange={(event) => change("T4RIBADRBANQ", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code banque :"}</span>
-          <input data-testid={"T4RIBBANQ"} value={values["T4RIBBANQ"] ?? ''} onChange={(event) => change("T4RIBBANQ", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code guichet :"}</span>
-          <input data-testid={"T4RIBGUI"} value={values["T4RIBGUI"] ?? ''} onChange={(event) => change("T4RIBGUI", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date RUM"}</span>
-          <input data-testid={"T4RUMDATE"} value={values["T4RUMDATE"] ?? ''} onChange={(event) => change("T4RUMDATE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Clé R.I.B. :"}</span>
-          <input data-testid={"T4RIBCLE"} value={values["T4RIBCLE"] ?? ''} onChange={(event) => change("T4RIBCLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"BIC: Branch Code"}</span>
-          <input data-testid={"T4BICBranchCode"} value={values["T4BICBranchCode"] ?? ''} onChange={(event) => change("T4BICBranchCode", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"BIC : Localisation"}</span>
-          <input data-testid={"T4BICLocalisation"} value={values["T4BICLocalisation"] ?? ''} onChange={(event) => change("T4BICLocalisation", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"BIC: Code Pays"}</span>
-          <input data-testid={"T4BICCodeIsoPays"} value={values["T4BICCodeIsoPays"] ?? ''} onChange={(event) => change("T4BICCodeIsoPays", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IBAN: Clé"}</span>
-          <input data-testid={"T4IBANCle"} value={values["T4IBANCle"] ?? ''} onChange={(event) => change("T4IBANCle", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"BIC: code banque"}</span>
-          <input data-testid={"T4BICCodeBANQ"} value={values["T4BICCodeBANQ"] ?? ''} onChange={(event) => change("T4BICCodeBANQ", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IBAN : Code Pays"}</span>
-          <input data-testid={"T4IBANCodePays"} value={values["T4IBANCodePays"] ?? ''} onChange={(event) => change("T4IBANCodePays", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IBAN: BBAN"}</span>
-          <input data-testid={"T4IBANBBAN"} value={values["T4IBANBBAN"] ?? ''} onChange={(event) => change("T4IBANBBAN", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IBAN : BBAN"}</span>
-          <input data-testid={"SAI_BBAN"} value={values["SAI_BBAN"] ?? ''} onChange={(event) => change("SAI_BBAN", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"FicheMere_DateMaj"}</span>
-          <input data-testid={"FicheMere_DateMaj"} value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"Int_AdresseSpe"} checked={values["Int_AdresseSpe"] === 'true'} onChange={(event) => change("Int_AdresseSpe", String(event.target.checked))} />
-          {"Int_AdresseSpe"}
-        </label>
-        <label className="field">
-          <span>{"COMBO_ZCODESPOSTAUX"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"COMBO_ZCODESPOSTAUX"} value={values["COMBO_ZCODESPOSTAUX"] ?? ''} onChange={(event) => change("COMBO_ZCODESPOSTAUX", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"SAI_CODEPOSTAL"}</span>
-          <input data-testid={"SAI_CODEPOSTAL"} value={values["SAI_CODEPOSTAL"] ?? ''} onChange={(event) => change("SAI_CODEPOSTAL", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"* Pays :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"CBO_Pays"} value={values["CBO_Pays"] ?? ''} onChange={(event) => change("CBO_Pays", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Premier"} onClick={() => void premier()}>
-          {"Premier"}
-        </button>
-        <button type="button" data-testid={"Precedent"} onClick={() => void precedent()}>
-          {"Precedent"}
-        </button>
-        <button type="button" data-testid={"Btn_Imprimer_Fiche"} onClick={() => void imprimer()}>
-          {"Imprimer"}
-        </button>
-        <button type="button" data-testid={"Suivant"} onClick={() => void suivant()}>
-          {"Suivant"}
-        </button>
-        <button type="button" data-testid={"Dernier"} onClick={() => void dernier()}>
-          {"Dernier"}
-        </button>
-        <button type="button" data-testid={"Creation_Suivante"} onClick={() => void nouveauIns()}>
-          {"Nouveau (Ins.)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan2"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"OK"} onClick={() => void okF5()}>
-          {"OK (F5)"}
-        </button>
-        <button type="button" data-testid={"Btn_Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" data-testid={"BTN_Lien"} onClick={() => void cpEtVille()}>
-          {"* CP et Ville :"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+    <Dialogue titre="Fiche RIB/IBAN" onFermer={fermerAction} actions={null}>
+      <section className="stack" data-page="liste-des-rib-iban-fiche" aria-labelledby="fr-titre">
+        <Carte accent>
+          <CarteEnTete>
+            <CarteTitre id="fr-titre">{apporteur?.RAISON_SOCIALE ?? 'Fiche RIB/IBAN'}</CarteTitre>
+          </CarteEnTete>
+          <CarteSousTitre>{[`RIB n° ${texte('T4RIBNO')}`, texte('T4RIBNOMBANQ'), texte('T4RIBADRBANQ')].filter((part) => part !== '').join(' · ')}</CarteSousTitre>
+        </Carte>
+        <Grille colonnes="principale">
+          <Carte aria-labelledby="fr-t-saisie">
+            <CarteEnTete>
+              <h3 className="card__title" id="fr-t-saisie">
+                Fiche RIB/IBAN
+              </h3>
+              <Espace />
+              <GroupeBoutons role="group" aria-label="Parcourir les fiches">
+                <Bouton variante="fantome" taille="petit" onClick={parcourir}>
+                  Premier
+                </Bouton>
+                <Bouton variante="fantome" taille="petit" onClick={parcourir}>
+                  Précédent
+                </Bouton>
+                <Bouton variante="fantome" taille="petit" onClick={parcourir}>
+                  Suivant
+                </Bouton>
+                <Bouton variante="fantome" taille="petit" onClick={parcourir}>
+                  Dernier
+                </Bouton>
+              </GroupeBoutons>
+            </CarteEnTete>
+            <MentionObligatoire />
+            <GrilleFormulaire>
+              <SectionFormulaire>Apporteur et titulaire</SectionFormulaire>
+              <ChampListe
+                id="fr-app"
+                libelle="Apporteur"
+                obligatoire
+                disabled={lectureSeule}
+                value={String(fiche.IDAPPORTEURS ?? '')}
+                onChange={(event) => changer('IDAPPORTEURS', nombre(event.target.value))}
+                optionVide=""
+                options={apporteurs.map((ligne) => ({ valeur: String(ligne.IDAPPORTEURS), libelle: `${ligne.CODE_APPORTEUR ?? ''} · ${ligne.RAISON_SOCIALE ?? ''}` }))}
+              />
+              <ChampSaisie id="fr-no" libelle="N° ordre" inputMode="numeric" {...saisie('T4RIBNO')} />
+              <ChampSaisie id="fr-titu" libelle="Titulaire du compte" pleineLargeur {...saisie('T4RIBTITU')} />
+              <SectionFormulaire>Banque</SectionFormulaire>
+              <ChampSaisie id="fr-nom" libelle="Nom banque" {...saisie('T4RIBNOMBANQ')} />
+              <ChampSaisie id="fr-adr" libelle="Adresse banque" {...saisie('T4RIBADRBANQ')} />
+              <Champ pleineLargeur>
+                <Libelle className="check" htmlFor="fr-adrspe">
+                  <Case
+                    id="fr-adrspe"
+                    className={fiche.AdresseSpecifique ? 'switch' : 'switch switch--off'}
+                    checked={fiche.AdresseSpecifique === true}
+                    disabled={lectureSeule}
+                    onChange={(event) => changer('AdresseSpecifique', event.target.checked)}
+                  />{' '}
+                  Adresse spécifique
+                </Libelle>
+              </Champ>
+              <Champ>
+                <p className="label required" id="fr-cpville">
+                  CP et ville
+                </p>
+                <Ligne>
+                  {/* Libellé-bouton d'origine : aucun effet connu dans le code (BTN_Lien sans traitement). */}
+                  <Bouton variante="fantome" taille="petit" aria-describedby="fr-cpville" disabled={adresseGrisee}>
+                    <Icone nom="search" />
+                    CP et ville
+                  </Bouton>
+                  <Saisie
+                    inputMode="numeric"
+                    aria-label="Code postal"
+                    aria-required="true"
+                    disabled={adresseGrisee}
+                    value={texte('CodePostal')}
+                    onFocus={codesPostaux.charger}
+                    onChange={(event) => changerCodePostal(event.target.value)}
+                  />
+                  <Liste
+                    aria-label="Ville"
+                    aria-required="true"
+                    disabled={adresseGrisee}
+                    value={texte('Ville')}
+                    onFocus={codesPostaux.charger}
+                    onChange={(event) => changer('Ville', event.target.value)}
+                  >
+                    <option value=""></option>
+                    {optionsVilles(codesPostaux.codes, texte('CodePostal'), texte('Ville')).map((option) => (
+                      <option key={option.valeur} value={option.valeur}>
+                        {option.libelle}
+                      </option>
+                    ))}
+                  </Liste>
+                </Ligne>
+              </Champ>
+              <ChampListe
+                id="fr-pays"
+                libelle="Pays"
+                obligatoire
+                disabled={adresseGrisee}
+                value={String(fiche.IDPAYS ?? '')}
+                onChange={(event) => changer('IDPAYS', nombre(event.target.value))}
+                optionVide=""
+                options={pays.map((ligne) => ({ valeur: String(ligne.IDPAYS), libelle: ligne.Libelle ?? ligne.Code ?? '' }))}
+              />
+              <SectionFormulaire>RIB</SectionFormulaire>
+              <ChampSaisie id="fr-banq" libelle="Code banque" {...saisie('T4RIBBANQ')} />
+              <ChampSaisie id="fr-gui" libelle="Code guichet" {...saisie('T4RIBGUI')} />
+              <ChampSaisie id="fr-cpte" libelle="Numéro de compte" {...saisie('T4RIBCPTE')} />
+              <ChampSaisie id="fr-cle" libelle="Clé RIB" {...saisie('T4RIBCLE')} />
+              <SectionFormulaire>IBAN</SectionFormulaire>
+              <ChampSaisie
+                id="fr-ibpays"
+                libelle="IBAN : code pays"
+                readOnly={lectureSeule}
+                value={texte('T4IBANCodePays')}
+                onChange={(event) => changerIban('T4IBANCodePays', event.target.value)}
+              />
+              <ChampSaisie id="fr-ibcle" libelle="IBAN : clé" readOnly={lectureSeule} value={texte('T4IBANCle')} onChange={(event) => changerIban('T4IBANCle', event.target.value)} />
+              <ChampSaisie
+                id="fr-bban"
+                libelle="IBAN : BBAN"
+                readOnly={lectureSeule}
+                value={bbanEnCases(texte('T4IBANBBAN'))}
+                onChange={(event) => changerIban('T4IBANBBAN', bbanSansEspace(event.target.value).slice(0, 32))}
+              />
+              <ChampSaisie id="fr-bbanst" libelle="IBAN : BBAN enregistré" readOnly value={texte('T4IBANBBAN')} />
+              <SectionFormulaire>BIC</SectionFormulaire>
+              <ChampSaisie id="fr-bicb" libelle="BIC : code banque" {...saisie('T4BICCodeBANQ')} />
+              <ChampSaisie id="fr-bicp" libelle="BIC : code pays" {...saisie('T4BICCodeIsoPays')} />
+              <ChampSaisie id="fr-bicl" libelle="BIC : localisation" {...saisie('T4BICLocalisation')} />
+              <ChampSaisie id="fr-bicbr" libelle="BIC : branch code" {...saisie('T4BICBranchCode')} />
+              <SectionFormulaire>Mandat de prélèvement</SectionFormulaire>
+              <ChampSaisie id="fr-rum" libelle="RUM" {...saisie('T4RUM')} />
+              <ChampSaisie id="fr-rumdate" libelle="Date RUM" type="date" readOnly={lectureSeule} value={texte('T4RUMDATE').slice(0, 10)} onChange={(event) => changer('T4RUMDATE', event.target.value)} />
+              <Champ>
+                <Libelle className="check" htmlFor="fr-frst">
+                  <Case
+                    id="fr-frst"
+                    className={fiche.T4FRST ? 'switch' : 'switch switch--off'}
+                    checked={fiche.T4FRST === true}
+                    disabled={lectureSeule}
+                    onChange={(event) => changer('T4FRST', event.target.checked)}
+                  />{' '}
+                  Premier prélèvement (FIRST)
+                </Libelle>
+              </Champ>
+            </GrilleFormulaire>
+            <CartePied>
+              <Bouton variante="principal" aria-keyshortcuts="F5" onClick={() => void okF5()}>
+                <Icone nom="check" />
+                OK (F5)
+              </Bouton>
+              <Bouton aria-keyshortcuts="Control+M" onClick={modifierCtrlM}>
+                <Icone nom="edit" />
+                Modifier (Ctrl+M)
+              </Bouton>
+              <Bouton aria-keyshortcuts="Insert" onClick={() => void nouveauIns()}>
+                <Icone nom="plus" />
+                Nouveau (Ins.)
+              </Bouton>
+              <Espace />
+              {/* « Plus d'actions » toujours ouvert, liste en position statique (décision de l'équipe). */}
+              <MenuDeroulant className="ap-menu" libelle="Plus d'actions" open>
+                <Bouton onClick={imprimer}>
+                  <Icone nom="print" />
+                  Imprimer
+                </Bouton>
+              </MenuDeroulant>
+              <Bouton onClick={fermerAction}>
+                <Icone nom="x" />
+                Fermer
+              </Bouton>
+            </CartePied>
+            <Message texte={message} ton="erreur" />
+            <Message texte={message === '' ? enregistre : ''} ton="succes" />
+          </Carte>
+          <aside className="stack" aria-label="Informations sur le RIB">
+            <Grille colonnes={2}>
+              <div>
+                <Etiquette>Apporteur</Etiquette>
+                <p>
+                  {apporteur?.CODE_APPORTEUR ?? ''} · <a href="#/liste-des-apporteurs">voir les apporteurs</a>
+                </p>
+              </div>
+              <div>
+                <Etiquette>N° ordre</Etiquette>
+                <p>{texte('T4RIBNO')}</p>
+              </div>
+              <div>
+                <Etiquette>Pays</Etiquette>
+                <p>{paysCourant?.Libelle ?? ''}</p>
+              </div>
+              <div>
+                <Etiquette>Mandat</Etiquette>
+                <p>
+                  <Badge>{fiche.T4FRST ? 'Premier prélèvement' : 'Pas de premier prélèvement'}</Badge>
+                </p>
+              </div>
+            </Grille>
+            <Repli titre="Données techniques">
+              <ChampSaisie
+                id="fr-datemaj"
+                libelle="Date de mise à jour"
+                readOnly
+                value={formatDateHeure(fiche.DATEHEURE_MODIFICATION)}
+                aide="Renseignée automatiquement à l'enregistrement."
+              />
+            </Repli>
+          </aside>
+        </Grille>
+      </section>
+      {question && <QuestionOuiNon question={question.texte} onOui={() => repondre(true)} onNon={() => repondre(false)} />}
+      {questionFermeture && (
+        <Dialogue
+          titre="Voulez-vous enregistrer les modifications : Fiche RIB/IBAN ?"
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestionFermeture(false)}
+          actions={
+            <>
+              <Bouton variante="principal" onClick={() => void fermetureValider()}>
+                Valider
+              </Bouton>
+              <Bouton onClick={fermetureSansValider}>Ne pas valider</Bouton>
+              <Bouton onClick={() => setQuestionFermeture(false)}>Retourner sur la fiche</Bouton>
+            </>
+          }
+        />
+      )}
     </Dialogue>
   );
 }

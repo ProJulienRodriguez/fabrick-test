@@ -1,234 +1,410 @@
 import { useEffect, useState } from 'react';
-import { sysCompteurJDBGateway } from '../../../entities/sys-compteurjdb';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { contactFonctionGateway, type ContactFonction } from '../../../entities/contact-fonction';
+import { contactsGateway, type Contacts } from '../../../entities/contacts';
+import { paysGateway, type Pays } from '../../../entities/pays';
+import {
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  Case,
+  Champ,
+  Espace,
+  GrilleFormulaire,
+  Grille,
+  GroupeBoutons,
+  Icone,
+  Libelle,
+  Ligne,
+  Liste,
+  MenuDeroulant,
+  Repli,
+  Saisie,
+  SectionFormulaire,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer } from '../../../shared/router';
-import { Dialogue } from '../../../shared/ui';
+import { fermer, useValeursDialogue } from '../../../shared/router';
+import { ChampListe, ChampSaisie, ChampZoneTexte, Dialogue, MentionObligatoire, Message, formatDateHeure } from '../../../shared/ui';
+import { optionsVilles, useCodesPostaux, villeUnique } from '../model/codes-postaux';
+import { MESSAGE_CHAMPS_OBLIGATOIRES_APPORTEUR } from '../model/fiche-apporteur';
+import {
+  champsObligatoiresManquantsContact,
+  corpsFicheContact,
+  ficheContactVierge,
+  idsOuvertureContact,
+  modeOuvertureContact,
+  optionsFonctionsContact,
+  optionsPaysContact,
+  type ModeFicheContact,
+} from '../model/fiche-contact';
+import './liste-des-apporteurs.css';
 
 /**
- * Écran d'origine Fiche_CONTACTS (« Fiche contact »), lot L5 — Apporteurs.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Fiche contact (dialogue, lot L5 — Apporteurs), ouverte par la fiche apporteur (« Modifier » des contacts :
+ * `{ mode: 'Modif', IDCONTACTS }` ; « Création d'un contact » : `{ mode: 'Création' }`) et par la liste des contacts
+ * (Nouveau, Modifier, Consulter : `mode`, `IDCONTACTS` et les identifiants choisis dans `ids`, séparés par « | »).
+ * Le contact se lit par le port des contacts ; Premier, Précédent, Suivant et Dernier parcourent les fiches reçues
+ * (filtre de la classe de fiche). À la fermeture après enregistrement, la ligne enregistrée est rendue à l'appelant,
+ * qui relit sa liste.
+ *
+ * À reprendre :
+ * - Lecture d'un seul contact : le port des contacts n'a pas de lecture par identifiant ; la fiche se lit dans la
+ *   liste rendue par `list()` (opération demandée au propriétaire de CONTACTS).
+ * - Contrôles des paramètres à l'ouverture ([COM-R3] à [COM-R5]) : socle (DEC-13).
+ * - Ajout d'une ville absente de la table des villes (question « La ville '…' n'est pas référencée… ») : voir
+ *   model/codes-postaux.ts.
  */
-export default function ListeDesContactsFiche() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysCompteurJDB = useGateway(sysCompteurJDBGateway);
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
+interface Resultat {
+  ligne?: Contacts;
+  erreur?: string;
+}
+
+const TITRE = 'Fiche contact';
+
+function texteDe(valeur: unknown): string {
+  return typeof valeur === 'string' || typeof valeur === 'number' ? String(valeur) : '';
+}
+
+function nombre(valeur: string): number | undefined {
+  const n = Number(valeur);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+export default function ListeDesContactsFiche() {
+  const ouverture = useValeursDialogue();
+  const contactsPort = useGateway(contactsGateway);
+  const fonctionsPort = useGateway(contactFonctionGateway);
+  const paysPort = useGateway(paysGateway);
+  const [mode, setMode] = useState<ModeFicheContact>(() => modeOuvertureContact(ouverture.mode));
+  /** Fiches parcourues (filtre reçu) et rang de la fiche affichée. */
+  const [ids] = useState<number[]>(() => (modeOuvertureContact(ouverture.mode) === 'Création' ? [] : idsOuvertureContact(ouverture)));
+  const [rang, setRang] = useState(0);
+  const [contacts, setContacts] = useState<Contacts[]>([]);
+  const [fiche, setFiche] = useState<Contacts>(() => (modeOuvertureContact(ouverture.mode) === 'Création' ? ficheContactVierge() : {}));
+  const [fonctions, setFonctions] = useState<ContactFonction[]>([]);
+  const [pays, setPays] = useState<Pays[]>([]);
+  const [message, setMessage] = useState('');
+  const [enregistre, setEnregistre] = useState('');
+  /** Fiche modifiée depuis son affichage (GP_CHAMP..Modifié) : « Fermer » pose alors la question d'enregistrement. */
+  const [modifiee, setModifiee] = useState(false);
+  const [questionFermeture, setQuestionFermeture] = useState(false);
+  const codesPostaux = useCodesPostaux(setMessage);
+  const lectureSeule = mode === 'Visu';
+  const signaler = (cause: Error) => setMessage(cause.message);
+
+  // Déclarations globales : valeurs de « Fonction » et de « Pays », puis lecture des contacts.
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_compteurjdb", () => sysCompteurJDB.list()], ["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
+    fonctionsPort.list().then(setFonctions).catch(signaler);
+    paysPort.list().then(setPays).catch(signaler);
+    if (modeOuvertureContact(ouverture.mode) !== 'Création') contactsPort.list().then(setContacts).catch(signaler);
   }, []);
 
-  async function cpEtVille() {
-    setMessage("« CP et Ville : » : à réaliser.");
+  // RADAffiche : la fiche affichée suit le contact parcouru.
+  useEffect(() => {
+    if (mode === 'Création') return;
+    const courant = contacts.find((ligne) => ligne.IDCONTACTS === ids[rang]);
+    if (!courant) return;
+    setFiche({ ...courant });
+    setModifiee(false);
+  }, [contacts, ids, rang]);
+
+  function changer<K extends keyof Contacts>(nom: K, valeur: Contacts[K]) {
+    setFiche((courante) => ({ ...courante, [nom]: valeur }));
+    setModifiee(true);
   }
 
-  async function premier() {
-    // À reprendre : appel Premier
-    setMessage("« Premier » : à réaliser.");
+  /** Code postal : la ville est vidée, ou prise d'office si elle est la seule du code postal. */
+  function changerCodePostal(valeur: string) {
+    codesPostaux.charger();
+    const seule = villeUnique(codesPostaux.codes, valeur);
+    setFiche((courante) => ({ ...courante, CODEPOSTAL: valeur, VILLE: seule?.CodePostal === valeur ? seule.Ville : '' }));
+    setModifiee(true);
   }
 
-  async function precedent() {
-    // À reprendre : appel Precedent
-    setMessage("« Precedent » : à réaliser.");
-  }
-
-  async function imprimer() {
-    // À reprendre : dialogue info
-    // À reprendre : appel RADImprime
-    setMessage("« Imprimer » : à réaliser.");
-  }
-
-  async function suivant() {
-    // À reprendre : appel Suivant
-    setMessage("« Suivant » : à réaliser.");
-  }
-
-  async function dernier() {
-    // À reprendre : appel Dernier
-    setMessage("« Dernier » : à réaliser.");
-  }
-
-  async function nouveauIns() {
-    // À reprendre : appel Validation_Creation_Cascade
-    setMessage("« Nouveau (Ins.) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel Annulation
-    setMessage("« Fermer » : à réaliser.");
+  /**
+   * Validation : contrôle de la fiche (Controle_Fiche_Local : nom obligatoire), puis création ou modification du
+   * contact par le port.
+   */
+  async function enregistrer(): Promise<Resultat> {
+    setMessage('');
+    setEnregistre('');
+    // Controle_Fiche_Local (l. 16) : NOM vide → refus (gclFiche:Controle_Champ_Obligatoire_Unitaire).
+    // À reprendre : texte exact du message (code de la classe de fiche absent, DEC-11) ; repris de la fiche apporteur.
+    if (champsObligatoiresManquantsContact(fiche).length > 0) {
+      setMessage(MESSAGE_CHAMPS_OBLIGATOIRES_APPORTEUR);
+      return { erreur: MESSAGE_CHAMPS_OBLIGATOIRES_APPORTEUR };
+    }
+    try {
+      const corps = corpsFicheContact(fiche);
+      const ligne = mode === 'Création' || fiche.IDCONTACTS === undefined ? await contactsPort.create(corps) : await contactsPort.update(String(fiche.IDCONTACTS), corps);
+      setContacts((tous) => (tous.some((c) => c.IDCONTACTS === ligne.IDCONTACTS) ? tous.map((c) => (c.IDCONTACTS === ligne.IDCONTACTS ? ligne : c)) : [...tous, ligne]));
+      setFiche({ ...ligne });
+      setEnregistre('Enregistré.');
+      setModifiee(false);
+      return { ligne };
+    } catch (cause) {
+      const texte = (cause as Error).message;
+      setMessage(texte);
+      return { erreur: texte };
+    }
   }
 
   async function okF5() {
-    // À reprendre : appel Validation
-    setMessage("« OK (F5) » : à réaliser.");
+    if (lectureSeule) {
+      fermer();
+      return;
+    }
+    const { ligne } = await enregistrer();
+    if (ligne) fermer(ligne);
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R1] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R2] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R3] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R4] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue info
-    // À reprendre : appel Modifier
-    setMessage("« Modifier (Ctrl+M) » : à réaliser.");
+  async function nouveauIns() {
+    // Validation_Creation_Cascade : la fiche est enregistrée, puis une fiche vierge s'ouvre en création.
+    if (!lectureSeule && !(await enregistrer()).ligne) return;
+    setMode('Création');
+    setFiche(ficheContactVierge());
+    setModifiee(false);
   }
+
+  /** Premier, Précédent, Suivant, Dernier (gclFiche) : parcours des fiches reçues à l'ouverture. */
+  function aller(suivant: number) {
+    if (mode === 'Création' || ids.length === 0) return;
+    setMessage('');
+    setEnregistre('');
+    setRang(Math.min(Math.max(suivant, 0), ids.length - 1));
+  }
+
+  /**
+   * Fermer (Annulation → gclFiche:Annulation → Terminaison, décision de l'équipe « Fermer » des fiches du modèle) :
+   * sans modification ou en consultation, la fiche se ferme ; fiche modifiée, la question d'enregistrement propose
+   * Valider, Ne pas valider ou Retourner sur la fiche (texte provisoire, texte d'origine non fourni).
+   */
+  function fermerAction() {
+    if (!lectureSeule && modifiee) {
+      setQuestionFermeture(true);
+      return;
+    }
+    fermer();
+  }
+
+  /** Choix 1 « Valider » : enregistrement, puis fermeture ; en cas d'échec, la saisie reprend. */
+  async function fermetureValider() {
+    setQuestionFermeture(false);
+    const { ligne, erreur } = await enregistrer();
+    if (ligne) {
+      fermer(ligne);
+      return;
+    }
+    // Texte provisoire, texte d'origine non fourni (MsgAbandonModification).
+    setMessage(`Les modifications n'ont pas été enregistrées. ${erreur ?? ''}`.trim());
+  }
+
+  /** Choix 2 « Ne pas valider » : la fiche se ferme sans enregistrer. */
+  function fermetureSansValider() {
+    setQuestionFermeture(false);
+    setModifiee(false);
+    fermer();
+  }
+
+  function modifierCtrlM() {
+    // Modifier (Passer_En_Modif) : la fiche consultée passe en modification.
+    if (mode === 'Visu') setMode('Modif');
+    // À reprendre : [COM-R9], [COM-R10] (Bloque_Enregistrement) et [COM-R19] à [COM-R22] (bLitEnrEnCours) : blocage
+    // de l'enregistrement du poste, sans équivalent web (concurrence portée par le serveur, DEC-26) ; message
+    // d'information de la classe de fiche absent (DEC-11).
+  }
+
+  function imprimer() {
+    // RADImprime : équivalent web, l'impression du navigateur (comme la fiche apporteur).
+    // À reprendre : sans RADImprime_Local, l'origine affiche l'information Variables.sEnCoursDev (texte absent).
+    window.print();
+  }
+
+  const fonctionsProposees = optionsFonctionsContact(fonctions);
+  const fonction = fonctionsProposees.find((option) => option.valeur === texteDe(fiche.IDCONTACT_FONCTION))?.libelle ?? '';
+  const texte = (nom: keyof Contacts) => texteDe(fiche[nom]);
+  const saisie = (nom: keyof Contacts) => ({
+    value: texte(nom),
+    readOnly: lectureSeule,
+    onChange: (event: { target: { value: string } }) => changer(nom, event.target.value as never),
+  });
+  const nomComplet = [texte('NOM'), texte('PRENOM')].filter((part) => part !== '').join(' ');
 
   return (
-    <Dialogue titre={"Fiche contact"} onFermer={fermer} actions={null}>
-    <section className="screen" data-ecran={"Fiche_CONTACTS"}>
-      <h1>{"Fiche contact"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"* Nom :"}</span>
-          <input data-testid={"NOM"} value={values["NOM"] ?? ''} onChange={(event) => change("NOM", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Prénom"}</span>
-          <input data-testid={"PRENOM"} value={values["PRENOM"] ?? ''} onChange={(event) => change("PRENOM", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Téléphone 1"}</span>
-          <input data-testid={"TELEPHONE1"} value={values["TELEPHONE1"] ?? ''} onChange={(event) => change("TELEPHONE1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Téléphone 2"}</span>
-          <input data-testid={"TELEPHONE2"} value={values["TELEPHONE2"] ?? ''} onChange={(event) => change("TELEPHONE2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Téléphone Portable"}</span>
-          <input data-testid={"TELEPHONEPORTABLE"} value={values["TELEPHONEPORTABLE"] ?? ''} onChange={(event) => change("TELEPHONEPORTABLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"EMail"}</span>
-          <input data-testid={"ADRESSEEMAIL"} value={values["ADRESSEEMAIL"] ?? ''} onChange={(event) => change("ADRESSEEMAIL", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"ENVOI_EMAILING"} checked={values["ENVOI_EMAILING"] === 'true'} onChange={(event) => change("ENVOI_EMAILING", String(event.target.checked))} />
-          {"ENVOI_EMAILING"}
-        </label>
-        <label className="field">
-          <span>{"Fonction :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDCONTACT_FONCTION"} value={values["IDCONTACT_FONCTION"] ?? ''} onChange={(event) => change("IDCONTACT_FONCTION", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Adresse 1"}</span>
-          <input data-testid={"ADRESSE1"} value={values["ADRESSE1"] ?? ''} onChange={(event) => change("ADRESSE1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Adresse 2"}</span>
-          <input data-testid={"ADRESSE2"} value={values["ADRESSE2"] ?? ''} onChange={(event) => change("ADRESSE2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Matricule"}</span>
-          <input data-testid={"NUM_MANDAT"} value={values["NUM_MANDAT"] ?? ''} onChange={(event) => change("NUM_MANDAT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Observations"}</span>
-          <input data-testid={"OBSERVATIONS"} value={values["OBSERVATIONS"] ?? ''} onChange={(event) => change("OBSERVATIONS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Pays :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"PAYS"} value={values["PAYS"] ?? ''} onChange={(event) => change("PAYS", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"SAI_CODEPOSTAL"}</span>
-          <input data-testid={"SAI_CODEPOSTAL"} value={values["SAI_CODEPOSTAL"] ?? ''} onChange={(event) => change("SAI_CODEPOSTAL", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"COMBO_ZCODESPOSTAUX"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"COMBO_ZCODESPOSTAUX"} value={values["COMBO_ZCODESPOSTAUX"] ?? ''} onChange={(event) => change("COMBO_ZCODESPOSTAUX", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"INVITATIONAG"} checked={values["INVITATIONAG"] === 'true'} onChange={(event) => change("INVITATIONAG", String(event.target.checked))} />
-          {"INVITATIONAG"}
-        </label>
-        <label className="field">
-          <span>{"FicheMere_DateMaj"}</span>
-          <input data-testid={"FicheMere_DateMaj"} value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"BTN_Lien"} onClick={() => void cpEtVille()}>
-          {"CP et Ville :"}
-        </button>
-        <button type="button" data-testid={"Premier"} onClick={() => void premier()}>
-          {"Premier"}
-        </button>
-        <button type="button" data-testid={"Precedent"} onClick={() => void precedent()}>
-          {"Precedent"}
-        </button>
-        <button type="button" data-testid={"Btn_Imprimer_Fiche"} onClick={() => void imprimer()}>
-          {"Imprimer"}
-        </button>
-        <button type="button" data-testid={"Suivant"} onClick={() => void suivant()}>
-          {"Suivant"}
-        </button>
-        <button type="button" data-testid={"Dernier"} onClick={() => void dernier()}>
-          {"Dernier"}
-        </button>
-        <button type="button" data-testid={"Creation_Suivante"} onClick={() => void nouveauIns()}>
-          {"Nouveau (Ins.)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan2"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"OK"} onClick={() => void okF5()}>
-          {"OK (F5)"}
-        </button>
-        <button type="button" data-testid={"Btn_Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+    <Dialogue titre={TITRE} onFermer={fermerAction} actions={null}>
+      <section className="stack" data-page="liste-des-contacts-fiche" aria-labelledby="fc-titre">
+        <Carte accent>
+          <CarteEnTete>
+            <CarteTitre id="fc-titre">{nomComplet === '' ? TITRE : nomComplet}</CarteTitre>
+          </CarteEnTete>
+          <CarteSousTitre>{[fonction, texte('VILLE')].filter((part) => part !== '').join(' · ')}</CarteSousTitre>
+        </Carte>
+        <Grille colonnes="principale">
+          <Carte aria-labelledby="fc-t-saisie">
+            <CarteEnTete>
+              <h3 className="card__title" id="fc-t-saisie">
+                {TITRE}
+              </h3>
+              <Espace />
+              <GroupeBoutons role="group" aria-label="Parcourir les fiches">
+                <Bouton variante="fantome" taille="petit" onClick={() => aller(0)}>
+                  Premier
+                </Bouton>
+                <Bouton variante="fantome" taille="petit" onClick={() => aller(rang - 1)}>
+                  Précédent
+                </Bouton>
+                <Bouton variante="fantome" taille="petit" onClick={() => aller(rang + 1)}>
+                  Suivant
+                </Bouton>
+                <Bouton variante="fantome" taille="petit" onClick={() => aller(ids.length - 1)}>
+                  Dernier
+                </Bouton>
+              </GroupeBoutons>
+            </CarteEnTete>
+            <MentionObligatoire />
+            <GrilleFormulaire>
+              <SectionFormulaire>Identité</SectionFormulaire>
+              <ChampSaisie id="fc-nom" libelle="Nom" obligatoire {...saisie('NOM')} />
+              <ChampSaisie id="fc-prenom" libelle="Prénom" {...saisie('PRENOM')} />
+              {/* À reprendre : libellé de la valeur « aucune » de la liste (Variables.sAucun, texte absent). */}
+              <ChampListe
+                id="fc-fonction"
+                libelle="Fonction"
+                disabled={lectureSeule}
+                value={texte('IDCONTACT_FONCTION')}
+                onChange={(event) => changer('IDCONTACT_FONCTION', nombre(event.target.value))}
+                optionVide=""
+                options={fonctionsProposees}
+              />
+              <ChampSaisie id="fc-matricule" libelle="Matricule" {...saisie('NUM_MANDAT')} />
+              <SectionFormulaire>Coordonnées</SectionFormulaire>
+              <ChampSaisie id="fc-tel1" libelle="Téléphone 1" type="tel" {...saisie('TELEPHONE1')} />
+              <ChampSaisie id="fc-tel2" libelle="Téléphone 2" type="tel" {...saisie('TELEPHONE2')} />
+              <ChampSaisie id="fc-port" libelle="Téléphone Portable" type="tel" {...saisie('TELEPHONEPORTABLE')} />
+              <ChampSaisie id="fc-mail" libelle="EMail" {...saisie('ADRESSEEMAIL')} />
+              <Champ pleineLargeur>
+                <Libelle className="check" htmlFor="fc-emailing">
+                  <Case
+                    id="fc-emailing"
+                    className={fiche.ENVOI_EMAILING ? 'switch' : 'switch switch--off'}
+                    checked={fiche.ENVOI_EMAILING === true}
+                    disabled={lectureSeule}
+                    onChange={(event) => changer('ENVOI_EMAILING', event.target.checked)}
+                  />{' '}
+                  Envoi par Emailing
+                </Libelle>
+              </Champ>
+              <SectionFormulaire>Adresse</SectionFormulaire>
+              <ChampSaisie id="fc-adr1" libelle="Adresse 1" {...saisie('ADRESSE1')} />
+              <ChampSaisie id="fc-adr2" libelle="Adresse 2" {...saisie('ADRESSE2')} />
+              <Champ pleineLargeur>
+                <p className="label" id="fc-cpville">
+                  CP et Ville
+                </p>
+                <Ligne>
+                  {/* Libellé-bouton d'origine : aucun effet dans le code (BTN_Lien, traitement en commentaire). */}
+                  <Bouton variante="fantome" taille="petit" aria-describedby="fc-cpville" disabled={lectureSeule}>
+                    <Icone nom="search" />
+                    CP et Ville :
+                  </Bouton>
+                  <Saisie
+                    inputMode="numeric"
+                    aria-label="Code postal"
+                    readOnly={lectureSeule}
+                    value={texte('CODEPOSTAL')}
+                    onFocus={codesPostaux.charger}
+                    onChange={(event) => changerCodePostal(event.target.value)}
+                  />
+                  <Liste aria-label="Ville" disabled={lectureSeule} value={texte('VILLE')} onFocus={codesPostaux.charger} onChange={(event) => changer('VILLE', event.target.value)}>
+                    <option value=""></option>
+                    {optionsVilles(codesPostaux.codes, texte('CODEPOSTAL'), texte('VILLE')).map((option) => (
+                      <option key={option.valeur} value={option.valeur}>
+                        {option.libelle}
+                      </option>
+                    ))}
+                  </Liste>
+                </Ligne>
+              </Champ>
+              <ChampListe
+                id="fc-pays"
+                libelle="Pays"
+                disabled={lectureSeule}
+                value={texte('PAYS')}
+                onChange={(event) => changer('PAYS', event.target.value)}
+                optionVide=""
+                options={optionsPaysContact(pays, texte('PAYS'))}
+              />
+              <SectionFormulaire>Assemblée générale et observations</SectionFormulaire>
+              <Champ pleineLargeur>
+                <Libelle className="check" htmlFor="fc-ag">
+                  <Case
+                    id="fc-ag"
+                    className={fiche.INVITATIONAG ? 'switch' : 'switch switch--off'}
+                    checked={fiche.INVITATIONAG === true}
+                    disabled={lectureSeule}
+                    onChange={(event) => changer('INVITATIONAG', event.target.checked)}
+                  />{' '}
+                  Invitation AG
+                </Libelle>
+              </Champ>
+              <ChampZoneTexte id="fc-obs" libelle="Observations" pleineLargeur readOnly={lectureSeule} value={texte('OBSERVATIONS')} onChange={(event) => changer('OBSERVATIONS', event.target.value)} />
+            </GrilleFormulaire>
+            <CartePied>
+              <Bouton variante="principal" aria-keyshortcuts="F5" onClick={() => void okF5()}>
+                <Icone nom="check" />
+                OK (F5)
+              </Bouton>
+              <Bouton aria-keyshortcuts="Control+M" onClick={modifierCtrlM}>
+                <Icone nom="edit" />
+                Modifier (Ctrl+M)
+              </Bouton>
+              <Bouton aria-keyshortcuts="Insert" onClick={() => void nouveauIns()}>
+                <Icone nom="plus" />
+                Nouveau (Ins.)
+              </Bouton>
+              <Espace />
+              {/* « Plus d'actions » toujours ouvert, liste en position statique (décision de l'équipe). */}
+              <MenuDeroulant className="ap-menu" libelle="Plus d'actions" open>
+                <Bouton onClick={imprimer}>
+                  <Icone nom="print" />
+                  Imprimer
+                </Bouton>
+              </MenuDeroulant>
+              <Bouton onClick={fermerAction}>
+                <Icone nom="x" />
+                Fermer
+              </Bouton>
+            </CartePied>
+            <Message texte={message} ton="erreur" />
+            <Message texte={message === '' ? enregistre : ''} ton="succes" />
+          </Carte>
+          <aside className="stack" aria-label="Informations sur le contact">
+            <Repli titre="Données techniques">
+              <ChampSaisie id="fc-datemaj" libelle="Date de mise à jour" readOnly value={formatDateHeure(fiche.DATEHEURE_MODIFICATION)} aide="Renseignée automatiquement à l'enregistrement." />
+            </Repli>
+          </aside>
+        </Grille>
+      </section>
+      {questionFermeture && (
+        <Dialogue
+          titre={`Voulez-vous enregistrer les modifications : ${TITRE} ?`}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestionFermeture(false)}
+          actions={
+            <>
+              <Bouton variante="principal" onClick={() => void fermetureValider()}>
+                Valider
+              </Bouton>
+              <Bouton onClick={fermetureSansValider}>Ne pas valider</Bouton>
+              <Bouton onClick={() => setQuestionFermeture(false)}>Retourner sur la fiche</Bouton>
+            </>
+          }
+        />
+      )}
     </Dialogue>
   );
 }
