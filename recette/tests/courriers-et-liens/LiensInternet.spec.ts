@@ -14,7 +14,9 @@ test.describe("Courriers et liens › Liens internet", { tag: ["@page-liens-inte
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Liens internet : — cas nominal", async ({ page }) => {
+  // Ligne « Portail des déclarations douanières » (LIEN_INTERNET, module referentiel) : jeu d'essai SQL du lot avec une
+  // base ; en mémoire, amorcée par referentiel (consigne de l'équipe). Étiquette à retirer à la livraison de cet amorçage.
+  test("Liens internet : — cas nominal", { tag: ["@attend-L0", "@attend-referentiel"] }, async ({ page }) => {
     await page.goto("/#/liens-internet");
     const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
@@ -36,7 +38,7 @@ test.describe("Courriers et liens › Liens internet", { tag: ["@page-liens-inte
     // Message d'information attendu.
   });
 
-  test("Liens internet : — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
+  test("Liens internet : — règle COM-R3", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liens-internet");
     const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
@@ -44,7 +46,7 @@ test.describe("Courriers et liens › Liens internet", { tag: ["@page-liens-inte
     await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Liens internet : — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
+  test("Liens internet : — règle COM-R4", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liens-internet");
     const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
@@ -52,7 +54,7 @@ test.describe("Courriers et liens › Liens internet", { tag: ["@page-liens-inte
     await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Liens internet : — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
+  test("Liens internet : — règle COM-R5", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liens-internet");
     const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
