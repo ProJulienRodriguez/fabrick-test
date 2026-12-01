@@ -148,6 +148,8 @@ test.describe("Facturation et règlements › Liste des virements", { tag: ["@pa
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // [FR-R44] ne vaut que sans ligne choisie (TableSelectOccurrence = 0) : Ctrl+clic retire la ligne de la sélection.
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });

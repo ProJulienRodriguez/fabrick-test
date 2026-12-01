@@ -155,10 +155,10 @@ export function useListe<T>({ fiche, charger, idDe, supprimerLigne, nombre }: Op
    * Règle d'origine : [FR-R54] aucune ligne choisie → « Aucune ligne sélectionnée dans la liste en cours » ; sinon la
    * question d'origine, puis la suppression ligne à ligne ([FR-R55] : le contrôle avant modification relève du serveur,
    * son refus est affiché tel quel).
+   * À l'origine (Supprimer, l. 578-579), une table vide n'a aucune ligne choisie : le même message s'affiche.
    * À reprendre : [COM-R9], [COM-R10] blocage de l'enregistrement du poste (Bloque_Enregistrement), sans équivalent web.
    */
   function supprimer() {
-    if (visibles.length === 0) return;
     if (idsChoisis.length === 0) {
       afficher(AUCUNE_SELECTION, 'erreur');
       return;
