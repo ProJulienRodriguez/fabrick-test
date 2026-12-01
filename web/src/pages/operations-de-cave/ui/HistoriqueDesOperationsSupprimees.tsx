@@ -1,447 +1,700 @@
-import { useEffect, useState } from 'react';
+// Écran construit d'après sa maquette (page proposée par l'IA : docs/maquettes/table_operations_lignes_supprimees.html), branché.
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import './historiques.css';
+import { operationsEntetesGateway } from '../../../entities/operations-entetes';
+import { operationsEntetesSupprimeesGateway } from '../../../entities/operations-entetes-supprimees';
+import { operationsLignesSupprimeesGateway } from '../../../entities/operations-lignes-supprimees';
 import { produitsGateway } from '../../../entities/produits';
-import { sitesDistilleriesGateway } from '../../../entities/sites-distilleries';
-import { sousEntrepositairesGateway } from '../../../entities/sous-entrepositaires';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
 import { useGateway } from '../../../shared/di';
 import { fermer } from '../../../shared/router';
+import {
+  Badge,
+  BarreOutils,
+  Bouton,
+  Bulle,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  Champ,
+  Choix,
+  Espace,
+  FilAriane,
+  Grille,
+  Icone,
+  Libelle,
+  Montant,
+  Repli,
+  Saisie,
+  Tableau,
+  ZoneTableau,
+} from '../../../shared/ds';
+import { EtatOuiNon, Message, MessagesEcran, ValeurAffichee, formatDate, formatNombre, type MessageDocumente } from '../../../shared/ui';
+import { PERIODES, PERIODE_OUVERTURE, PERIODE_SAISIE_LIBRE, calculerPeriode, ficheDuType, type Periode } from '../model/historique';
+import {
+  construireLignesSupprimees,
+  regrouperLignesSupprimees,
+  supprimeeCorrespond,
+  supprimeeDansLaPeriode,
+  trierLignesSupprimees,
+  type GroupeSupprime,
+  type LigneSupprimee,
+} from '../model/historique-supprimees';
 
 /**
- * Écran d'origine Table_OPERATIONS_LIGNES_SUPPRIMEES (« Historique des opérations supprimées »), lot L2 — Opérations de cave.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Écran d'origine Historique des opérations supprimées (« Historique des opérations supprimées »), lot L2 —
+ * Opérations de cave. Lignes supprimées (`OPERATIONS_LIGNES_SUPPRIMEES`) avec l'en-tête supprimé de leur
+ * opération (`OPERATIONS_ENTETES_SUPPRIMEES`), regroupées par opération, filtrées sur la période « Du » / « Au ».
+ *
+ * À reprendre : filtres d'ouverture (produit, type d'opération, site, sous entrepositaire, famille
+ * d'opérations) et libellé « Produit : … » du titre : la page est ouverte par son adresse, sans paramètre.
+ * À reprendre : site distillerie par défaut de la requête (`nIDSITES_DISTILLERIES_Defaut`) : valeur absente du code fourni.
+ * À reprendre : contrôles de lecture des paramètres à l'ouverture ([COM-R3], [COM-R4], [COM-R5], [COM-R7]
+ * et contrôles de type et de bornes des valeurs) : la lecture des paramètres du socle n'est pas disponible
+ * (CONTRAT-LOT.md, « Paramètres »), et le code fourni de l'écran ne dit pas quel paramètre il lit.
  */
+
+/** Page d'origine ouverte en sélection (`bOuvertureModale`) : jamais pour une page ouverte par son adresse. */
+const OUVERTURE_EN_SELECTION = false;
+
+/** Messages d'origine de l'écran (repli « Messages de la liste »), textes de la spécification. */
+const MESSAGES: MessageDocumente[] = [
+  { nature: 'Contrôle', texte: 'Aucune ligne sélectionnée dans la liste en cours', contexte: 'Modifier, Consulter · aucune ligne choisie' },
+  {
+    nature: 'Question',
+    texte: 'Vous avez demandé à passer en modification sur [nombre] fiche(s). Cette opération peut être relativement longue.',
+    contexte: 'Modifier, Consulter · 1 000 lignes sélectionnées ou plus',
+  },
+  { nature: 'Information', texte: 'Impression non disponible. En cours de développement.', contexte: "Imprimer l'opération sélectionnée · type d'opération sans état" },
+  { nature: 'Contrôle', texte: 'La famille doit être compris entre 0 et 50 caractéres', contexte: 'Ouverture · paramètre d\'affichage mal nommé' },
+  { nature: 'Contrôle', texte: 'La clé doit être compris entre 0 et 50 caractéres', contexte: 'Ouverture · même cas' },
+  { nature: 'Contrôle', texte: "Le paramètre [famille] [clé] n'est pas défini comme un paramètre valide", contexte: 'Ouverture · paramètre inconnu' },
+  { nature: 'Contrôle', texte: 'La valeur doit être comprise entre 0 et 255 caractéres', contexte: 'Ouverture · valeur de paramètre trop longue' },
+];
+
+type Ton = 'info' | 'succes' | 'avertissement' | 'erreur';
+
+interface Avis {
+  texte: string;
+  ton: Ton;
+}
+
+function messageErreur(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function hl(valeur: number | undefined): string {
+  return valeur === undefined ? '' : `${formatNombre(valeur, 2)} hl`;
+}
+
+function cle(ligne: LigneSupprimee): string {
+  return texte(ligne.ligne.IDOPERATIONS_LIGNES);
+}
+
+/** Origine (`HautRupture1`) : « %1 n° %2 », type de mouvement et numéro de l'opération. */
+function titreOperation(groupe: GroupeSupprime): string {
+  return `${texte(groupe.entete?.CODE_TYPE_MOUVEMENT)} n° ${texte(groupe.entete?.NUM_OPERATION)}`;
+}
+
+/** « 1 ligne », « 2 lignes ». */
+function pluriel(n: number, mot: string): string {
+  const s = n > 1 ? 's' : '';
+  return `${n} ${mot}${s}`;
+}
+
+function nombreDeLignes(n: number, replie: boolean): string {
+  const s = n > 1 ? 's' : '';
+  return replie ? `${pluriel(n, 'ligne')} repliée${s}` : pluriel(n, 'ligne');
+}
+
+interface LigneProps {
+  ligne: LigneSupprimee;
+  choisie: boolean;
+  onChoisir: (ligne: LigneSupprimee) => void;
+  onDetail: (ligne: LigneSupprimee) => void;
+}
+
+/** Une ligne supprimée : choisie au clic ou au clavier (Entrée, Espace). */
+function LigneOperationSupprimee({ ligne, choisie, onChoisir, onDetail }: Readonly<LigneProps>) {
+  const { ligne: l, entete } = ligne;
+  const entree = l.PRODUIT_ENTREE === true;
+  const auClavier = (event: KeyboardEvent<HTMLTableRowElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onChoisir(ligne);
+    }
+  };
+  const voir = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onDetail(ligne);
+  };
+  return (
+    <tr className={choisie ? 'is-selected' : undefined} aria-selected={choisie} tabIndex={0} onClick={() => onChoisir(ligne)} onKeyDown={auClavier}>
+      <td>{texte(l.IDOPERATIONS_LIGNES)}</td>
+      <td>
+        <div className="cell-main">
+          <Icone nom="download" />
+          <span>
+            <strong>
+              <span>{texte(entete?.NUM_OPERATION)}</span> · <span>{texte(entete?.LIBELLE_OPERATION)}</span>
+            </strong>
+            <small>
+              <span>{texte(entete?.CAMPAGNE)}</span> · <span>{texte(entete?.CODE_TYPE_MOUVEMENT)}</span>
+            </small>
+          </span>
+        </div>
+      </td>
+      <td>
+        <span>{formatDate(entete?.DATE_MVT)}</span>
+        <br />
+        <small className="muted">{formatDate(entete?.DATE_DEBUT)}</small>
+      </td>
+      <td>
+        {/* Origine (`COL_SENS`) : « + » en entrée, « - » en sortie ; le texte porte le sens. */}
+        <Badge ton={entree ? 'info' : 'alerte'}>
+          <Icone nom={entree ? 'down' : 'up'} />
+          {entree ? 'Entrée' : 'Sortie'}
+        </Badge>
+      </td>
+      <td>
+        <span>{texte(l.LIBELLE_PRODUIT)}</span>
+        <br />
+        <small className="muted">
+          <span>{texte(l.LIBELLE_FAMILLE)}</span> · <span>{texte(l.LIBELLE_PRODUIT_DOUANE)}</span>
+        </small>
+      </td>
+      <td>
+        <span>{texte(entete?.LIBELLE_SITE)}</span>
+        <br />
+        <small className="muted">{texte(l.LIBELLE_CUVE)}</small>
+      </td>
+      <td className="table__num">{l.DEGRE === undefined ? '' : `${formatNombre(l.DEGRE, 2)} % vol.`}</td>
+      <td className="table__num">
+        <span>{hl(l.QTE_ENTREE)}</span>
+        <br />
+        <small className="muted">{hl(l.QTE_PIQUETTE_ENTREE)}</small>
+      </td>
+      <td className="table__num">
+        <span>{hl(l.QTE_SORTIE)}</span>
+        <br />
+        <small className="muted">{hl(l.QTE_PIQUETTE_SORTIE)}</small>
+      </td>
+      <td className="table__num">
+        <strong>{formatNombre(ligne.alcool, 2)}</strong>
+      </td>
+      <td className="table__actions">
+        <a
+          className="btn btn--ghost btn--small"
+          href="#/historique-des-operations-supprimees"
+          onClick={voir}
+          aria-label={`Voir le détail de la ligne ${texte(l.IDOPERATIONS_LIGNES)}, opération ${texte(entete?.NUM_OPERATION)}`}
+        >
+          <Icone nom="info" />
+          Voir le détail
+        </a>
+      </td>
+    </tr>
+  );
+}
+
+interface GroupeProps {
+  groupe: GroupeSupprime;
+  replie: boolean;
+  choisie: string | undefined;
+  onBasculer: (groupe: GroupeSupprime) => void;
+  onChoisir: (ligne: LigneSupprimee) => void;
+  onDetail: (ligne: LigneSupprimee) => void;
+}
+
+/** Rupture par opération (`HautRupture1`) : en-tête de groupe, puis ses lignes si elle est dépliée. */
+function GroupeLignesSupprimees({ groupe, replie, choisie, onBasculer, onChoisir, onDetail }: Readonly<GroupeProps>) {
+  return (
+    <tbody>
+      <tr>
+        <th scope="rowgroup" colSpan={11}>
+          <div className="row">
+            <Bouton
+              variante="fantome"
+              taille="petit"
+              seuleIcone
+              aria-expanded={!replie}
+              aria-label={`${replie ? 'Déplier' : 'Replier'} les lignes de l'opération ${titreOperation(groupe)}`}
+              onClick={() => onBasculer(groupe)}
+            >
+              <Bulle
+                ton={replie ? undefined : 'info'}
+                icone={replie ? 'down' : 'up'}
+                role="img"
+                aria-label={replie ? "Lignes de l'opération repliées" : "Lignes de l'opération affichées"}
+              />
+            </Bouton>
+            <strong>{titreOperation(groupe)}</strong>
+            <span className="muted">
+              {formatDate(groupe.entete?.DATE_MVT)} · {texte(groupe.entete?.LIBELLE_SITE)} · {nombreDeLignes(groupe.lignes.length, replie)}
+            </span>
+          </div>
+        </th>
+      </tr>
+      {!replie &&
+        groupe.lignes.map((ligne) => (
+          <LigneOperationSupprimee key={cle(ligne)} ligne={ligne} choisie={choisie === cle(ligne)} onChoisir={onChoisir} onDetail={onDetail} />
+        ))}
+    </tbody>
+  );
+}
+
+/** Détail de la ligne choisie (`#fiche`) : les colonnes d'origine que le tableau ne porte pas. */
+function DetailLigneSupprimee({ ligne }: Readonly<{ ligne: LigneSupprimee | undefined }>) {
+  if (!ligne) {
+    return <CarteSousTitre>Aucune ligne sélectionnée dans la liste en cours</CarteSousTitre>;
+  }
+  const { ligne: l, entete: e } = ligne;
+  // Origine (affichage de la ligne) : compteur et index ne sont repris que pour une ligne en entrée.
+  const compteur = l.PRODUIT_ENTREE === true ? e : undefined;
+  return (
+    <>
+      <Repli titre={<h3 className="card__title">Opération et documents</h3>} open>
+        <Grille colonnes={3}>
+          <ValeurAffichee libelle="Sous entrepositaire">{texte(e?.LIBELLE_SOUS_ENTREPOSITAIRE)}</ValeurAffichee>
+          <ValeurAffichee libelle="Type de régie">{texte(e?.CODE_TYPE_REGIE)}</ValeurAffichee>
+          <ValeurAffichee libelle="Type de sortie">{texte(e?.CODE_TYPE_SORTIE)}</ValeurAffichee>
+          <ValeurAffichee libelle="Numéro de timbre">{texte(e?.NUM_TIMBRE)}</ValeurAffichee>
+          <ValeurAffichee libelle="Numéro d'accompagnement">{texte(e?.NUM_DOC_ACCOMPAGNEMENT)}</ValeurAffichee>
+          <ValeurAffichee libelle="Numéro de laissez passer">{texte(e?.NUM_LAISSEZ_PASSER)}</ValeurAffichee>
+        </Grille>
+      </Repli>
+      <Repli titre={<h3 className="card__title">Tiers et sites externes</h3>} open>
+        <Grille colonnes={3}>
+          <ValeurAffichee libelle="Fournisseur">{texte(e?.RAISON_SOCIALE_FOURNISSEUR)}</ValeurAffichee>
+          <ValeurAffichee libelle="Client">{texte(e?.RAISON_SOCIALE_CLIENT)}</ValeurAffichee>
+          <ValeurAffichee libelle="Destinataire">{texte(e?.RAISON_SOCIALE_DESTINATAIRE)}</ValeurAffichee>
+          <ValeurAffichee libelle="Site distillerie externe">{texte(e?.LIBELLE_SITE_EXTERNE)}</ValeurAffichee>
+          <ValeurAffichee libelle="Sous entrepositaire externe">{texte(e?.LIBELLE_SOUS_ENTREPOSITAIRE_EXTERNE)}</ValeurAffichee>
+        </Grille>
+      </Repli>
+      <Repli titre={<h3 className="card__title">Produit et fiscalité</h3>}>
+        <Grille colonnes={3}>
+          <ValeurAffichee libelle="Catégorie">{texte(l.CODE_CATEGORIE_PRODUIT)}</ValeurAffichee>
+          <ValeurAffichee libelle="Type de droit">{texte(l.LIBELLE_TYPE_DROIT)}</ValeurAffichee>
+          <ValeurAffichee libelle="Produit en entrée">
+            <EtatOuiNon valeur={l.PRODUIT_ENTREE} />
+          </ValeurAffichee>
+          <ValeurAffichee libelle="Unité">{texte(l.LIBELLE_UNITE_1)}</ValeurAffichee>
+          <ValeurAffichee libelle="Unité piquette">{texte(l.LIBELLE_UNITE_2)}</ValeurAffichee>
+          <ValeurAffichee libelle="Capacité bouteille (l)">{formatNombre(l.CAPACITE_BOUTEILLE, 2)}</ValeurAffichee>
+        </Grille>
+      </Repli>
+      <Repli titre={<h3 className="card__title">Compteur alcoolique</h3>}>
+        <Grille colonnes={3}>
+          <ValeurAffichee libelle="Compteur alcoolique">{texte(compteur?.NUM_COMPTEUR)}</ValeurAffichee>
+          <ValeurAffichee libelle="Index volume avant">{formatNombre(compteur?.INDEX_VOLUME_AVANT, 2)}</ValeurAffichee>
+          <ValeurAffichee libelle="Index volume après">{formatNombre(compteur?.INDEX_VOLUME_APRES, 2)}</ValeurAffichee>
+          <ValeurAffichee libelle="Index alcool avant">{formatNombre(compteur?.INDEX_ALCOOL_AVANT, 2)}</ValeurAffichee>
+          <ValeurAffichee libelle="Index alcool après">{formatNombre(compteur?.INDEX_ALCOOL_APRES, 2)}</ValeurAffichee>
+        </Grille>
+      </Repli>
+      <Repli titre={<h3 className="card__title">Quantités constatées (inventaire)</h3>}>
+        <Grille colonnes={3}>
+          <ValeurAffichee libelle="Qté constatée">{hl(l.QTE_CONSTATEE)}</ValeurAffichee>
+          <ValeurAffichee libelle="Qté piquette constatée">{hl(l.QTE_PIQUETTE_CONSTATEE)}</ValeurAffichee>
+        </Grille>
+      </Repli>
+      <Repli titre={<h3 className="card__title">Identifiants techniques</h3>}>
+        <Grille colonnes={3}>
+          <ValeurAffichee libelle="Ligne d'opération">{texte(l.IDOPERATIONS_LIGNES)}</ValeurAffichee>
+          <ValeurAffichee libelle="En-tête d'opération">{texte(l.IDOPERATIONS_ENTETES)}</ValeurAffichee>
+          <ValeurAffichee libelle="Type d'opération">{texte(e?.IDTYPE_OPERATION)}</ValeurAffichee>
+        </Grille>
+      </Repli>
+    </>
+  );
+}
+
 export default function HistoriqueDesOperationsSupprimees() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const produits = useGateway(produitsGateway);
-  const sitesDistilleries = useGateway(sitesDistilleriesGateway);
-  const sousEntrepositaires = useGateway(sousEntrepositairesGateway);
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const lignesSupprimees = useGateway(operationsLignesSupprimeesGateway);
+  const entetesSupprimes = useGateway(operationsEntetesSupprimeesGateway);
+  const operations = useGateway(operationsEntetesGateway);
+  const produitsPort = useGateway(produitsGateway);
+
+  const [toutes, setToutes] = useState<LigneSupprimee[]>([]);
+  const [choixPeriode, setChoixPeriode] = useState<number>(PERIODE_OUVERTURE);
+  const [periode, setPeriode] = useState<Periode>(() => calculerPeriode(PERIODE_OUVERTURE, new Date()) ?? { du: '', au: '' });
+  const [replies, setReplies] = useState<ReadonlySet<string>>(new Set());
+  const [saisieRecherche, setSaisieRecherche] = useState('');
+  const [recherche, setRecherche] = useState('');
+  /** Lignes gardées (« Garder ») : la liste n'affiche qu'elles jusqu'à « Tout Voir ». */
+  const [gardees, setGardees] = useState<ReadonlySet<string> | null>(null);
+  const [choisie, setChoisie] = useState<string | undefined>(undefined);
+  const [avis, setAvis] = useState<Avis | null>(null);
+  const detail = useRef<HTMLElement>(null);
+
+  function afficher(texteAvis: string, ton: Ton) {
+    setAvis({ texte: texteAvis, ton });
+  }
+
+  /** Origine (`RAD_AFFICHE`) : lecture des lignes supprimées, de leurs en-têtes et des produits. */
+  async function charger() {
+    try {
+      const [lignes, entetes, produits] = await Promise.all([lignesSupprimees.list(), entetesSupprimes.list(), produitsPort.list()]);
+      setToutes(construireLignesSupprimees(lignes, entetes, produits));
+    } catch (cause) {
+      afficher(messageErreur(cause), 'erreur');
+    }
+  }
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/produits", () => produits.list()], ["/sites_distilleries", () => sitesDistilleries.list()], ["/sous_entrepositaires", () => sousEntrepositaires.list()], ["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
+    void charger();
   }, []);
 
-  async function toutDevelopper() {
-    setMessage("« Tout développer » : à réaliser.");
+  const filtrees = trierLignesSupprimees(
+    toutes.filter((l) => supprimeeDansLaPeriode(l, periode) && supprimeeCorrespond(l, recherche) && (gardees === null || gardees.has(cle(l)))),
+  );
+  const groupes = regrouperLignesSupprimees(filtrees);
+  const ligneChoisie = filtrees.find((l) => cle(l) === choisie);
+  const datesGrisees = choixPeriode !== PERIODE_SAISIE_LIBRE;
+  const lignesAffichees = filtrees.filter((l) => !replies.has(texte(l.ligne.IDOPERATIONS_ENTETES))).length;
+
+  /** Origine (`Sel_periode`, à chaque modification › `Calcule_Periode`) : dates de la période choisie, liste relue. */
+  function choisirPeriode(valeur: number) {
+    setChoixPeriode(valeur);
+    const calculee = calculerPeriode(valeur, new Date());
+    if (calculee) setPeriode(calculee);
   }
 
-  async function toutReplier() {
-    setMessage("« Tout replier » : à réaliser.");
+  /** Origine (`Tout développer` › `TableDérouleTout`, `Tout replier` › `TableEnrouleTout`). */
+  function toutDevelopper() {
+    setReplies(new Set());
   }
 
-  async function imprimerLHistorique() {
-    // À reprendre : appel imprimer
-    setMessage("« bouton « Imprimer (Ctrl+P) » › Imprimer l'historique » : à réaliser.");
+  function toutReplier() {
+    setReplies(new Set(groupes.map((g) => texte(g.idOperation))));
   }
 
+  function basculerGroupe(groupe: GroupeSupprime) {
+    const id = texte(groupe.idOperation);
+    setReplies((courant) => {
+      const suivant = new Set(courant);
+      if (suivant.has(id)) suivant.delete(id);
+      else suivant.add(id);
+      return suivant;
+    });
+  }
+
+  function montrerDetail(ligne: LigneSupprimee) {
+    setChoisie(cle(ligne));
+    detail.current?.scrollIntoView({ block: 'start' });
+    detail.current?.focus();
+  }
+
+  /** Origine (`Imprimer_l_historique` › `Imprimer`, `FAAExécute(faaImprimeEtatSurTable)`) : impression de la liste. */
+  function imprimerLHistorique() {
+    window.print();
+  }
+
+  /**
+   * Origine (`Imprimer_Operation` › `Lance_Edition_Operation`) : sans ligne choisie, rien ; sinon l'en-tête de
+   * l'opération est relu dans les opérations (non supprimées) ; introuvable, rien ; trouvé, l'état de son type,
+   * et pour un type sans état « Impression non disponible. En cours de développement. ».
+   */
   async function imprimerLOperationSelectionnee() {
-    // À reprendre : dialogue Info
-    // À reprendre : appel Imprimer_Operation
-    setMessage("« bouton « Imprimer (Ctrl+P) » › Imprimer l'opération sélectionnée » : à réaliser.");
+    const id = ligneChoisie?.ligne.IDOPERATIONS_ENTETES;
+    if (id === undefined) return;
+    try {
+      const entete = (await operations.list()).find((e) => e.IDOPERATIONS_ENTETES === id);
+      if (!entete) return;
+      if (ficheDuType(entete.IDTYPE_OPERATION).statut === 'inconnu') {
+        afficher('Impression non disponible. En cours de développement.', 'info');
+        return;
+      }
+      // À reprendre : états des opérations (`Lance_Edition`) : aucun port « produire un document » au contrat (DEC-16).
+    } catch (cause) {
+      afficher(messageErreur(cause), 'erreur');
+    }
   }
 
-  async function nouveauInser() {
-    // Règle d'origine : [Table_OPERATIONS_LIGNES_SUPPRIMEES/Ouvre_Fiche/R1] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R3] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R4] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    setMessage("« Nouveau (Inser) » : à réaliser.");
+  /** Origine (`Imprimer` › Clic de l'écran) : impression de l'opération de la ligne choisie. */
+  function imprimerCtrlP() {
+    void imprimerLOperationSelectionnee();
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [Table_OPERATIONS_LIGNES_SUPPRIMEES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_OPERATIONS_LIGNES_SUPPRIMEES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    setMessage("« Modifier (Ctrl+M) » : à réaliser.");
+  /**
+   * Origine (`Nouveau` › `Ouvre_Fiche("Création")`) : l'écran n'a pas de fiche (`sFiche` vide), `Ouvre_Fiche`
+   * s'arrête avant tout contrôle (`si sFiche="" alors retour`) : rien ne se passe.
+   * [OPE-R36] contrôle avant création : non atteint, pour la même raison.
+   */
+  function nouveau(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
   }
 
-  async function supprimerSuppr() {
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
+  /**
+   * Origine (`Modifier`, `Consulte` › `Ouvre_Fiche("Modif" / "Visu")`), selon la maquette : la ligne choisie
+   * s'affiche dans le détail de la page, qui n'a pas d'autre fiche.
+   * Règle d'origine : [OPE-R37] aucune ligne choisie : message.
+   * Règle d'origine : [OPE-R38] 1 000 lignes choisies ou plus : question — sans objet, une seule ligne se choisit.
+   */
+  function ouvrirDetail(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    if (!ligneChoisie) {
+      afficher('Aucune ligne sélectionnée dans la liste en cours', 'erreur');
+      return;
+    }
+    montrerDetail(ligneChoisie);
   }
 
-  async function imprimerCtrlP() {
-    // À reprendre : dialogue Info
-    // À reprendre : appel Imprimer_Operation
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
+  /**
+   * Origine (`Supprimer` › Clic de l'écran) : n'agit que sur le volet « Sélections » (`SI OngletTable=2`),
+   * où il est seul visible (`Supprimer..Visible=(OngletTable=2)`). Le volet n'est pas dans la maquette :
+   * le bouton reste masqué sur la liste et ne supprime rien.
+   */
+  function supprimer() {
+    // À reprendre : retrait des lignes du volet « Sélections » (procédure du modèle de liste, code non fourni).
   }
 
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
+  /**
+   * Origine (`BtnGarder` › `Garder`) : les lignes choisies sont gardées ; la liste n'affiche plus qu'elles
+   * (`RAD_AFFICHE(sFiltreIn)`) jusqu'à « Tout Voir ».
+   */
+  function garder() {
+    if (!ligneChoisie) return;
+    setGardees(new Set([cle(ligneChoisie)]));
   }
 
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
+  /** Origine (`BtnToutVoir` › `ToutVoir`) : filtre retiré, liste relue. */
+  function toutVoir() {
+    setGardees(null);
+    setRecherche('');
+    setSaisieRecherche('');
+    void charger();
   }
 
-  async function consulter() {
-    // Règle d'origine : [Table_OPERATIONS_LIGNES_SUPPRIMEES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_OPERATIONS_LIGNES_SUPPRIMEES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    setMessage("« Consulter » : à réaliser.");
+  /** Origine (`BtnOK`) : rend les identifiants des lignes choisies à l'appelant (`Genere_Filtre(Vrai)`). */
+  function selectionner() {
+    if (!ligneChoisie) return;
+    fermer(texte(ligneChoisie.ligne.IDOPERATIONS_LIGNES));
   }
 
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
-  }
-
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
-  }
+  const caption =
+    periode.du || periode.au
+      ? `Lignes des opérations supprimées du ${formatDate(periode.du)} au ${formatDate(periode.au)}, regroupées par opération`
+      : 'Lignes des opérations supprimées, regroupées par opération';
+  const titreFiche = ligneChoisie ? `${titreOperation({ idOperation: undefined, entete: ligneChoisie.entete, lignes: [] })} · ligne supprimée` : 'Détail de la ligne';
 
   return (
-    <section className="screen" data-ecran={"Table_OPERATIONS_LIGNES_SUPPRIMEES"}>
-      <h1>{"Historique des opérations supprimées"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Identifiant de OPERATIONS_LIGNES"}</span>
-          <input data-testid={"IDOPERATIONS_LIGNES"} value={values["IDOPERATIONS_LIGNES"] ?? ''} onChange={(event) => change("IDOPERATIONS_LIGNES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Identifiant de MOUVEMENTS"}</span>
-          <input data-testid={"IDOPERATIONS_ENTETES"} value={values["IDOPERATIONS_ENTETES"] ?? ''} onChange={(event) => change("IDOPERATIONS_ENTETES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Numéro"}</span>
-          <input data-testid={"NUM_OPERATION"} value={values["NUM_OPERATION"] ?? ''} onChange={(event) => change("NUM_OPERATION", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Campagne"}</span>
-          <input data-testid={"CAMPAGNE"} value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date"}</span>
-          <input data-testid={"DATE_MVT"} value={values["DATE_MVT"] ?? ''} onChange={(event) => change("DATE_MVT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Libellé"}</span>
-          <input data-testid={"LIBELLE_OPERATION"} value={values["LIBELLE_OPERATION"] ?? ''} onChange={(event) => change("LIBELLE_OPERATION", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type mouvement"}</span>
-          <input data-testid={"CODE_TYPE_MOUVEMENT"} value={values["CODE_TYPE_MOUVEMENT"] ?? ''} onChange={(event) => change("CODE_TYPE_MOUVEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Site distillerie"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_SITE"} value={values["LIBELLE_SITE"] ?? ''} onChange={(event) => change("LIBELLE_SITE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sous entrepositaire"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_SOUS_ENTREPOSITAIRE"} value={values["LIBELLE_SOUS_ENTREPOSITAIRE"] ?? ''} onChange={(event) => change("LIBELLE_SOUS_ENTREPOSITAIRE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Numéro de timbre"}</span>
-          <input data-testid={"NUM_TIMBRE"} value={values["NUM_TIMBRE"] ?? ''} onChange={(event) => change("NUM_TIMBRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Numéro d'accompagnement"}</span>
-          <input data-testid={"NUM_DOC_ACCOMPAGNEMENT"} value={values["NUM_DOC_ACCOMPAGNEMENT"] ?? ''} onChange={(event) => change("NUM_DOC_ACCOMPAGNEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Numéro de laissez passer"}</span>
-          <input data-testid={"NUM_LAISSEZ_PASSER"} value={values["NUM_LAISSEZ_PASSER"] ?? ''} onChange={(event) => change("NUM_LAISSEZ_PASSER", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Fournisseur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"RAISON_SOCIALE_FOURNISSEUR"} value={values["RAISON_SOCIALE_FOURNISSEUR"] ?? ''} onChange={(event) => change("RAISON_SOCIALE_FOURNISSEUR", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Site distillerie externe"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_SITE_EXTERNE"} value={values["LIBELLE_SITE_EXTERNE"] ?? ''} onChange={(event) => change("LIBELLE_SITE_EXTERNE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sous entrepositaire externe"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_SOUS_ENTREPOSITAIRE_EXTERNE"} value={values["LIBELLE_SOUS_ENTREPOSITAIRE_EXTERNE"] ?? ''} onChange={(event) => change("LIBELLE_SOUS_ENTREPOSITAIRE_EXTERNE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Type de sortie"}</span>
-          <input data-testid={"CODE_TYPE_SORTIE"} value={values["CODE_TYPE_SORTIE"] ?? ''} onChange={(event) => change("CODE_TYPE_SORTIE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type de régie"}</span>
-          <input data-testid={"CODE_TYPE_REGIE"} value={values["CODE_TYPE_REGIE"] ?? ''} onChange={(event) => change("CODE_TYPE_REGIE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Produit"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_PRODUIT"} value={values["LIBELLE_PRODUIT"] ?? ''} onChange={(event) => change("LIBELLE_PRODUIT", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Produit douane"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_PRODUIT_DOUANE"} value={values["LIBELLE_PRODUIT_DOUANE"] ?? ''} onChange={(event) => change("LIBELLE_PRODUIT_DOUANE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Catégorie"}</span>
-          <input data-testid={"CODE_CATEGORIE_PRODUIT"} value={values["CODE_CATEGORIE_PRODUIT"] ?? ''} onChange={(event) => change("CODE_CATEGORIE_PRODUIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type de droit"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_TYPE_DROIT"} value={values["LIBELLE_TYPE_DROIT"] ?? ''} onChange={(event) => change("LIBELLE_TYPE_DROIT", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Unité"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_UNITE_1"} value={values["LIBELLE_UNITE_1"] ?? ''} onChange={(event) => change("LIBELLE_UNITE_1", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Unité piquette"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_UNITE_2"} value={values["LIBELLE_UNITE_2"] ?? ''} onChange={(event) => change("LIBELLE_UNITE_2", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Famille"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"LIBELLE_FAMILLE"} value={values["LIBELLE_FAMILLE"] ?? ''} onChange={(event) => change("LIBELLE_FAMILLE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Capacité bouteille (l)"}</span>
-          <input data-testid={"CAPACITE_BOUTEILLE"} value={values["CAPACITE_BOUTEILLE"] ?? ''} onChange={(event) => change("CAPACITE_BOUTEILLE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"PRODUIT_ENTREE"} checked={values["PRODUIT_ENTREE"] === 'true'} onChange={(event) => change("PRODUIT_ENTREE", String(event.target.checked))} />
-          {"Produit en entrée"}
-        </label>
-        <label className="field">
-          <span>{"Qté entrée"}</span>
-          <input data-testid={"QTE_ENTREE"} value={values["QTE_ENTREE"] ?? ''} onChange={(event) => change("QTE_ENTREE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Qté piquette entrée"}</span>
-          <input data-testid={"QTE_PIQUETTE_ENTREE"} value={values["QTE_PIQUETTE_ENTREE"] ?? ''} onChange={(event) => change("QTE_PIQUETTE_ENTREE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Qté sortie"}</span>
-          <input data-testid={"QTE_SORTIE"} value={values["QTE_SORTIE"] ?? ''} onChange={(event) => change("QTE_SORTIE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Qté piquette sortie"}</span>
-          <input data-testid={"QTE_PIQUETTE_SORTIE"} value={values["QTE_PIQUETTE_SORTIE"] ?? ''} onChange={(event) => change("QTE_PIQUETTE_SORTIE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Compteur alcoolique"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"NUM_COMPTEUR"} value={values["NUM_COMPTEUR"] ?? ''} onChange={(event) => change("NUM_COMPTEUR", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Index volume avant"}</span>
-          <input data-testid={"INDEX_VOLUME_AVANT"} value={values["INDEX_VOLUME_AVANT"] ?? ''} onChange={(event) => change("INDEX_VOLUME_AVANT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Index volume après"}</span>
-          <input data-testid={"INDEX_VOLUME_APRES"} value={values["INDEX_VOLUME_APRES"] ?? ''} onChange={(event) => change("INDEX_VOLUME_APRES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Index alcool avant"}</span>
-          <input data-testid={"INDEX_ALCOOL_AVANT"} value={values["INDEX_ALCOOL_AVANT"] ?? ''} onChange={(event) => change("INDEX_ALCOOL_AVANT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Index alcool après"}</span>
-          <input data-testid={"INDEX_ALCOOL_APRES"} value={values["INDEX_ALCOOL_APRES"] ?? ''} onChange={(event) => change("INDEX_ALCOOL_APRES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Degré"}</span>
-          <input data-testid={"DEGRE"} value={values["DEGRE"] ?? ''} onChange={(event) => change("DEGRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Client"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"RAISON_SOCIALE_CLIENT"} value={values["RAISON_SOCIALE_CLIENT"] ?? ''} onChange={(event) => change("RAISON_SOCIALE_CLIENT", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Qté constatée"}</span>
-          <input data-testid={"QTE_CONSTATEE"} value={values["QTE_CONSTATEE"] ?? ''} onChange={(event) => change("QTE_CONSTATEE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Qté piquette constatée"}</span>
-          <input data-testid={"QTE_PIQUETTE_CONSTATEE"} value={values["QTE_PIQUETTE_CONSTATEE"] ?? ''} onChange={(event) => change("QTE_PIQUETTE_CONSTATEE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDTYPE_OPERATION"}</span>
-          <input data-testid={"IDTYPE_OPERATION"} value={values["IDTYPE_OPERATION"] ?? ''} onChange={(event) => change("IDTYPE_OPERATION", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Cuve"}</span>
-          <input data-testid={"LIBELLE_CUVE"} value={values["LIBELLE_CUVE"] ?? ''} onChange={(event) => change("LIBELLE_CUVE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date début"}</span>
-          <input data-testid={"DATE_DEBUT"} value={values["DATE_DEBUT"] ?? ''} onChange={(event) => change("DATE_DEBUT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Alcool puissance"}</span>
-          <input data-testid={"ALCOOL_PUISSANCE"} value={values["ALCOOL_PUISSANCE"] ?? ''} onChange={(event) => change("ALCOOL_PUISSANCE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Destinataire"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"RAISON_SOCIALE_DESTINATAIRE"} value={values["RAISON_SOCIALE_DESTINATAIRE"] ?? ''} onChange={(event) => change("RAISON_SOCIALE_DESTINATAIRE", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Du"}</span>
-          <input data-testid={"Sai_Du"} value={values["Sai_Du"] ?? ''} onChange={(event) => change("Sai_Du", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Au"}</span>
-          <input data-testid={"Sai_Au"} value={values["Sai_Au"] ?? ''} onChange={(event) => change("Sai_Au", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_periode"} value={values["Sel_periode"] ?? ''} onChange={(event) => change("Sel_periode", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <div data-page="historique-des-operations-supprimees">
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Historique des opérations supprimées</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Historique des opérations supprimées</h1>
+          <p className="page-subtitle">Lignes des opérations de cave supprimées, conservées pour la traçabilité et regroupées par numéro d'opération.</p>
+        </div>
+      </div>
+      {avis && <Message texte={avis.texte} ton={avis.ton} />}
+      <Carte aria-labelledby="t-liste">
+        <CarteEnTete>
+          <CarteTitre id="t-liste">Lignes des opérations supprimées</CarteTitre>
+          <Badge>
+            {pluriel(groupes.length, 'opération')} · {pluriel(lignesAffichees, 'ligne')} affichée{lignesAffichees > 1 ? 's' : ''}
+          </Badge>
+        </CarteEnTete>
+        <BarreOutils role="search" aria-label="Choisir la période et rechercher">
+          <fieldset className="row">
+            <legend className="label">Période</legend>
+            {PERIODES.map((choix) => (
+              <label className="check" key={choix.valeur}>
+                <Choix name="os-periode" checked={choixPeriode === choix.valeur} onChange={() => choisirPeriode(choix.valeur)} /> {choix.libelle}
+              </label>
+            ))}
+          </fieldset>
+          <Champ>
+            <Libelle>Du</Libelle>
+            <Saisie type="date" value={periode.du} disabled={datesGrisees} onChange={(event) => setPeriode((p) => ({ ...p, du: event.target.value }))} />
+          </Champ>
+          <Champ>
+            <Libelle>Au</Libelle>
+            <Saisie type="date" value={periode.au} disabled={datesGrisees} onChange={(event) => setPeriode((p) => ({ ...p, au: event.target.value }))} />
+          </Champ>
+          <Saisie
+            className="search"
+            type="search"
+            aria-label="Rechercher par numéro d'opération, produit ou cuve"
+            placeholder="N° d'opération, produit ou cuve"
+            value={saisieRecherche}
+            onChange={(event) => setSaisieRecherche(event.target.value)}
+          />
+          <Bouton variante="fantome" taille="petit" onClick={() => setRecherche(saisieRecherche)}>
+            <Icone nom="search" />
+            Rechercher
+          </Bouton>
+        </BarreOutils>
+        <BarreOutils>
+          <Espace />
+          <Bouton variante="fantome" taille="petit" onClick={toutDevelopper}>
+            <Icone nom="down" />
+            Tout développer
+          </Bouton>
+          <Bouton variante="fantome" taille="petit" onClick={toutReplier}>
+            <Icone nom="up" />
+            Tout replier
+          </Bouton>
+        </BarreOutils>
+        <BarreOutils>
+          <a className="btn btn--small" href="#/historique-des-operations-supprimees" aria-keyshortcuts="Insert" onClick={nouveau}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href="#/historique-des-operations-supprimees" aria-keyshortcuts="Control+M" onClick={ouvrirDetail}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href="#/historique-des-operations-supprimees" onClick={ouvrirDetail}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          {/* Menus de la maquette toujours dépliés : leurs entrées restent des boutons directs, comme à l'origine. */}
+          <div className="menu" role="group" aria-label="Impression">
+            <Bouton variante="fantome" taille="petit" aria-keyshortcuts="Control+P" onClick={imprimerCtrlP}>
+              <Icone nom="print" />
+              Imprimer (Ctrl+P)
+            </Bouton>
+            <div className="menu__list">
+              <Bouton onClick={imprimerLHistorique}>
+                <Icone nom="print" />
+                Imprimer l'historique
+              </Bouton>
+              <Bouton onClick={() => void imprimerLOperationSelectionnee()}>
+                <Icone nom="print" />
+                Imprimer l'opération sélectionnée
+              </Bouton>
+            </div>
+          </div>
+          <div className="menu" role="group" aria-label="Plus d'actions">
+            <div className="menu__list">
+              <Bouton aria-keyshortcuts="Control+G" onClick={garder}>
+                <Icone nom="filter" />
+                Garder (Ctrl+G)
+              </Bouton>
+            </div>
+          </div>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" hidden onClick={supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        {/* Zone défilante (défilement horizontal du kit, colonne d'actions collée à droite) : focalisable pour défiler au clavier. */}
+        <ZoneTableau role="region" tabIndex={0} aria-label="Tableau des lignes des opérations supprimées, défilant horizontalement">
+          <Tableau>
+            <caption>{caption}</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col">Ligne d'opération</th>
+                <th scope="col" aria-sort="ascending">
+                  <span>N°</span> · <span>Opération</span>
+                  <br />
+                  <small>
+                    <span>Campagne</span> · <span>Type mouvement</span>
+                  </small>
+                </th>
+                <th scope="col">
+                  <span>Date</span>
+                  <br />
+                  <small>Date début</small>
+                </th>
+                <th scope="col">Sens</th>
+                <th scope="col">
+                  <span>Produit</span>
+                  <br />
+                  <small>
+                    <span>Famille</span> · <span>Produit douane</span>
+                  </small>
+                </th>
+                <th scope="col">
+                  <span>Site distillerie</span>
+                  <br />
+                  <small>Cuve</small>
+                </th>
+                <th scope="col" className="table__num">
+                  Degré
+                </th>
+                <th scope="col" className="table__num">
+                  <span>Qté entrée</span>
+                  <br />
+                  <small>Piquette</small>
+                </th>
+                <th scope="col" className="table__num">
+                  <span>Qté sortie</span>
+                  <br />
+                  <small>Piquette</small>
+                </th>
+                <th scope="col" className="table__num">
+                  Alcool puissance
+                </th>
+                <th scope="col" className="table__actions">
+                  Actions
+                </th>
               </tr>
             </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Btn_Developper"} onClick={() => void toutDevelopper()}>
-          {"Tout développer"}
-        </button>
-        <button type="button" data-testid={"Btn_Replier"} onClick={() => void toutReplier()}>
-          {"Tout replier"}
-        </button>
-        <button type="button" data-testid={"Imprimer_l_historique"} onClick={() => void imprimerLHistorique()}>
-          {"bouton « Imprimer (Ctrl+P) » › Imprimer l'historique"}
-        </button>
-        <button type="button" data-testid={"Imprimer_l_opération_sélectionnée"} onClick={() => void imprimerLOperationSelectionnee()}>
-          {"bouton « Imprimer (Ctrl+P) » › Imprimer l'opération sélectionnée"}
-        </button>
-        <button type="button" data-testid={"Nouveau"} onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" data-testid={"Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" data-testid={"Supprimer"} onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" data-testid={"Imprimer"} onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" data-testid={"BtnGarder"} onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Consulte"} onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" data-testid={"BtnToutVoir"} onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+            {groupes.map((groupe) => (
+              <GroupeLignesSupprimees
+                key={texte(groupe.idOperation) || 'lignes'}
+                groupe={groupe}
+                replie={replies.has(texte(groupe.idOperation))}
+                choisie={choisie}
+                onBasculer={basculerGroupe}
+                onChoisir={(ligne) => setChoisie(cle(ligne))}
+                onDetail={montrerDetail}
+              />
+            ))}
+          </Tableau>
+        </ZoneTableau>
+      </Carte>
+      <section className="stack" id="fiche" ref={detail} tabIndex={-1} aria-labelledby="t-fiche">
+        <Carte accent>
+          <CarteEnTete>
+            <CarteTitre id="t-fiche">{titreFiche}</CarteTitre>
+          </CarteEnTete>
+          {ligneChoisie && (
+            <CarteSousTitre>
+              {[
+                texte(ligneChoisie.ligne.LIBELLE_PRODUIT),
+                ligneChoisie.ligne.LIBELLE_CUVE ? `cuve ${ligneChoisie.ligne.LIBELLE_CUVE}` : '',
+                ligneChoisie.ligne.DEGRE === undefined ? '' : `${formatNombre(ligneChoisie.ligne.DEGRE, 2)} % vol.`,
+                texte(ligneChoisie.entete?.RAISON_SOCIALE_FOURNISSEUR),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </CarteSousTitre>
+          )}
+        </Carte>
+        <DetailLigneSupprimee ligne={ligneChoisie} />
+      </section>
+      <MessagesEcran titre="Messages de la liste" messages={MESSAGES} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>{nombreDeLignes(filtrees.length, false)}</Montant>
+        <Espace />
+        <Bouton variante="principal" hidden={!OUVERTURE_EN_SELECTION} onClick={selectionner}>
+          <Icone nom="check" />
+          Sélectionner
+        </Bouton>
+        <Bouton onClick={() => fermer()}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+    </div>
   );
 }

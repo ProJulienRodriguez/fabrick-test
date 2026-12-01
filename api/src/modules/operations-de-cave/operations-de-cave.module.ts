@@ -16,14 +16,40 @@ import { OperationsLignesService } from './application/operations-lignes.service
 import { OperationsLignesRepository } from './application/ports/operations-lignes.repository';
 import { InMemoryOperationsLignesRepository, PgOperationsLignesRepository } from './infrastructure/persistence/operations-lignes.repository';
 import { OperationsLignesController } from './presentation/http/operations-lignes.controller';
+import { FOURNISSEURS_DU_SOCLE } from '../../core/socle/fournisseurs';
+import { SupprimerOperationService } from './application/supprimer-operation.service';
+import { MouvementsStockService } from './application/mouvements-stock.service';
+import { StockAuPort } from './application/ports/stock-au.port';
+import { StockAuSurOperations } from './infrastructure/persistence/stock-au';
+import { ValiderOperationService } from './application/valider-operation.service';
+import { ActionsOperationsController } from './presentation/http/actions-operations.controller';
+import { RecalculerStocksService } from './application/recalculer-stocks.service';
+import { ActionsStocksController } from './presentation/http/actions-stocks.controller';
 
 /**
  * L2 — Opérations de cave.
- * Écrans d'origine : Fen_Generation_Operation_Apport_sur_Apport, Fen_Operation_Achat, Fen_Operation_Apport, Fen_Operation_Dilution_Alcoolique, Fen_Operation_Distillation, Fen_Operation_Embouteillage, Fen_Operation_Inventaire, Fen_Operation_Regularisation, Fen_Operation_Relogement_Entree, Fen_Operation_Relogement_Sortie, Fen_Operation_Repasse, Fen_Operation_Vente, Table_OPERATIONS_LIGNES, Table_OPERATIONS_LIGNES_SUPPRIMEES.
+ * Écrans d'origine : Génération des opérations d'apport, Opération d'achat, Opération d'apport, Opération de dilution alcoolique, Opération de distillation, Opération d'embouteillage, Opération de manquant/inventaire, Opération de régularisation, Opération de relogement entrée, Opération de relogement sortie, Opération de repasse, Opération de vente, Historique des opérations, Historique des opérations supprimées.
  */
 @Module({
-  controllers: [CompteursAlcoolController, OperationsEntetesController, StocksProduitsController, OperationsLignesController],
+  // ActionsOperationsController d'abord : ses routes POST (controler, valider) passent avant les routes génériques.
+  controllers: [ActionsOperationsController, ActionsStocksController, CompteursAlcoolController, OperationsEntetesController, StocksProduitsController, OperationsLignesController],
   providers: [
+    // Ports du socle, dont TransactionPort (PostgreSQL si DATABASE_URL est défini, en mémoire sinon) : validation,
+    // suppression et numérotation s'écrivent dans la même transaction.
+    ...FOURNISSEURS_DU_SOCLE,
+    ValiderOperationService,
+    SupprimerOperationService,
+    MouvementsStockService,
+    // Req_Stock_AU pour Recalcule_Stocks ([COM-R108]) : lecture déduite (hypothèse du référent), par les dépôts du module.
+    {
+      provide: StockAuPort,
+      useFactory: (entetes: OperationsEntetesRepository, lignes: OperationsLignesRepository): StockAuPort => new StockAuSurOperations(entetes, lignes),
+      inject: [OperationsEntetesRepository, OperationsLignesRepository],
+    },
+    // Recalcul des stocks à la demande ([COM-R232]) : verrou de STOCKS_PRODUITS (VERROU_STOCKS_PRODUITS) pris par le
+    // verrou nommé commun du cœur (VerrouPort de FOURNISSEURS_DU_SOCLE : verrou consultatif PostgreSQL avec base,
+    // en mémoire sans base).
+    RecalculerStocksService,
     CompteursAlcoolService,
     {
       provide: CompteursAlcoolRepository,

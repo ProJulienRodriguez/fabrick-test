@@ -1,0 +1,11 @@
+/* Historiques des opérations (et des opérations supprimées) : le tableau compte onze colonnes et déborde
+   de la zone principale sur grand et moyen écran. La colonne d'actions collée à droite du kit
+   (position: sticky) recouvrait alors les colonnes Degré, Qté entrée, Qté sortie et alcool, valeurs et
+   en-têtes compris. Elle reprend sa place dans le flux : la zone de tableau (.table-wrap) défile
+   horizontalement et chaque colonne se lit entièrement, sans en retirer aucune. */
+[data-page='historique-des-operations'] .table td.table__actions,
+[data-page='historique-des-operations'] .table th.table__actions,
+[data-page='historique-des-operations-supprimees'] .table td.table__actions,
+[data-page='historique-des-operations-supprimees'] .table th.table__actions {
+  position: static;
+}

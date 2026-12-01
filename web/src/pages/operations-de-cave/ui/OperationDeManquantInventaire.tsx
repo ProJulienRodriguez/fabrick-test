@@ -1,454 +1,1079 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
-import { compteursAlcoolGateway } from '../../../entities/compteurs-alcool';
+// Écran construit d'après sa maquette (page Opération de manquant/inventaire) : balisage de la zone principale, branché.
+import { useEffect, useState, type MouseEvent } from 'react';
+import './OperationDeManquantInventaire.css';
+import {
+  operationsEntetesGateway,
+  type FeuOperation,
+  type LigneOperationSaisie,
+  type OperationSaisie,
+  type OperationValidee,
+  type OperationsEntetes,
+} from '../../../entities/operations-entetes';
+import { operationsLignesGateway, type OperationsLignes } from '../../../entities/operations-lignes';
+import { sitesDistilleriesGateway, type SitesDistilleries } from '../../../entities/sites-distilleries';
+import { sousEntrepositairesGateway, type SousEntrepositaires } from '../../../entities/sous-entrepositaires';
+import { produitsGateway, type Produits } from '../../../entities/produits';
 import { useGateway } from '../../../shared/di';
 import { fermer, navigate } from '../../../shared/router';
+import { Aide, Badge, Bouton, Carte, CarteEnTete, CartePied, CarteSousTitre, CarteTitre, Case, Champ, GrilleFormulaire, Icone, Libelle, Liste, Montant, Saisie, Tableau, ZoneTableau } from '../../../shared/ds';
+import { Dialogue, EtapesParcours, Message, formatDateHeure, formatMontant, formatNombre } from '../../../shared/ui';
 
 /**
- * Écran d'origine Fen_Operation_Inventaire (« Opération de manquant/inventaire »), lot L2 — Opérations de cave.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Écran d'origine Opération de manquant/inventaire (« Opération de manquant/inventaire »), lot L2 — Opérations de cave.
+ *
+ * Déroulement d'origine : choix de la période (année, mois), du site apporteur et du sous entrepositaire, puis
+ * « Commencer la saisie » (reprise d'un inventaire existant du mois ou début d'un nouvel inventaire) ; saisie des
+ * quantités et degrés constatés ; « Valider ».
+ *
+ * Règles d'origine (contrôle de l'opération, `Cl_Operation_Generique.Controle_Operation`) : portées par le
+ * serveur (`POST /operations_entetes/controler` et `/valider`, CONTRAT-LOT.md) ; l'écran affiche les feux et le
+ * message de l'API tel quel. Celles qui concernent un inventaire (type d'opération 1) :
+ * - [COM-R48] « Date de l'opération non valide » ; [COM-R49] « D.R.M de [mois] [année] déjà déposée » ;
+ *   [COM-R50] « Heure de l'opération non valide » ; [COM-R51] « Libelle de l'opération non saisi » ;
+ *   [COM-R52] « Type de l'opération non défini » ; [COM-R53] « Site apporteur non saisi » ;
+ * - [COM-R54] « Aucun produits dans l'inventaire » ; [COM-R55] « Aucun produit saisi dans l'inventaire » ;
+ *   [COM-R56] « Jour et mois de l'opération : [JJ/MM] ne correspondent pas au paramétrage du jour et mois de
+ *   manquant : [JJ/MM] ».
+ * Les règles [COM-R57] à [COM-R106] portent sur les autres types d'opération : le même contrôle serveur les
+ * applique, elles ne peuvent pas se déclencher sur un inventaire. Lecture des paramètres ([COM-R3], [COM-R4],
+ * [COM-R5], [COM-R11]) : serveur.
+ *
+ * À reprendre :
+ * - chargement des produits à inventorier (« pour tout PRODUITS sur CODE_PRODUIT » › `Ajoute_Ligne_Operation`) :
+ *   la construction de la ligne (`Cl_Operation_Ligne_Generique.IDPRODUITS`, produit douane, type de droit,
+ *   unités, `MAJ_QTE_EN_STOCK`, `Calcule_StockConstate_Sur_Manquant`, `Fixe_Degre_Sur_Degre_En_Stock`) est dans la
+ *   classe de ligne, dont le code est absent (DEC-11) ; seules les lignes d'un inventaire repris sont chargées.
+ * - stock théorique d'une ligne reprise (`MAJ_QTE_EN_STOCK`) : même raison ; le manquant affiché est celui
+ *   enregistré, recalculé (stock − constaté, `Modifie_Quantite_Constatee_Operation_Ligne`) dès que le stock est connu.
+ * - recalcul de l'alcool constaté et manquant à la sortie des champs (`Calcule_Operation`, `Renvoyer_Ligne_Operation`) :
+ *   classe de ligne absente (DEC-11).
+ * - date proposée à l'ouverture : jour et mois du paramètre « DateManquant » (`Composant_Parametres`, sources
+ *   absentes, DEC-11) ; la page prend le repli d'origine, le jour même à 23:59.
+ * - impression automatique (`Int_Impression`, paramètre « OpImpAuto ») : non disponible au contrat
+ *   (CONTRAT-LOT.md, « Pas encore fait »).
+ * - « Déverrouiller les erreurs bloquantes » (`Debloquer_TousFeuxRouge`) : le contrôle du serveur ne renvoie pas
+ *   les feux déblocables ; l'action recalcule les feux (`Gerer_Allumage_Feux`).
+ * - verrou de l'opération reprise (`Charge_Operation(…, Vrai)`, `hBlocageEcriture`) : remplacé par le contrôle de
+ *   version à l'écriture (DEC-26, décision du référent) ; la reprise échoue, avec le message d'origine, si
+ *   l'opération ne peut pas être relue. Le conflit à l'écriture (409 de /valider) revient au back du lot L2.
+ * - libellé « aucun » du sous entrepositaire dans les questions (`variables.saucun`) : valeur absente du code fourni.
+ * - « Détail des messages » : la page du socle ne reçoit ses messages qu'ouverte en dialogue.
  */
+
+/** Type d'opération « inventaire » (constante `nOperation_Inventaire`, CONTRAT-LOT.md). */
+const TYPE_INVENTAIRE = 1;
+
+/** Mois de la liste (`Charge_Combo_Mois` : nom du mois, initiale en majuscule). */
+const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+
+/** Temps laissé à la lecture du message de validation avant la fermeture (choix de l'interface, absent de l'origine). */
+const DELAI_LECTURE_MS = 3000;
+
+const MESSAGE_AUTRE_POSTE ='Opération en cours de modification sur un autre poste';
+
+type Ligne = Record<string, unknown>;
+
+interface Question {
+  question: string;
+  detail?: string;
+  onOui: () => void;
+}
+
+interface DrapeauxValidation {
+  confirmeAvertissements?: boolean;
+  confirme?: boolean;
+}
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+/** Nombre saisi (virgule ou point décimal) ; `undefined` pour une saisie vide ou non numérique. */
+function nombre(valeur: unknown): number | undefined {
+  if (typeof valeur === 'number') return valeur;
+  const saisi = texte(valeur).trim().replace(',', '.');
+  if (saisi === '') return undefined;
+  const lu = Number(saisi);
+  return Number.isFinite(lu) ? lu : undefined;
+}
+
+function identifiant(valeur: unknown): number {
+  return nombre(valeur) ?? 0;
+}
+
+function quantiteUnite(valeur: unknown, unite: unknown): string {
+  const quantite = formatNombre(nombre(valeur), 2);
+  return quantite === '' ? '' : `${quantite} ${texte(unite)}`.trim();
+}
+
+function alcoolPuissance(valeur: unknown): string {
+  const quantite = formatNombre(nombre(valeur), 2);
+  return quantite === '' ? '' : `${quantite} hl AP`;
+}
+
+function deuxChiffres(valeur: number): string {
+  return String(valeur).padStart(2, '0');
+}
+
+/** Heure posée par l'origine à l'ouverture et au changement de mois (`+ "2359"`). */
+const HEURE_INVENTAIRE = '23:59';
+
+/**
+ * Dernier jour du mois, « AAAA-MM-JJ » (`MAJ_AAAAMM` : `DernierJourDuMois(dDate) + "2359"`, l'heure à part).
+ * L'année est prise telle quelle (une année saisie « 1 » est l'an 0001, comme `dDate..Année = SaiAnnee`).
+ */
+function finDeMois(annee: number, mois: number): string {
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(annee, mois, 0);
+  return `${String(date.getFullYear()).padStart(4, '0')}-${deuxChiffres(date.getMonth() + 1)}-${deuxChiffres(date.getDate())}`;
+}
+
+/** Ouverture : repli d'origine `gdate + "2359"` (voir « À reprendre » pour le paramètre « DateManquant »). */
+function valeursInitiales(): Record<string, string> {
+  const aujourdhui = new Date();
+  const date = `${aujourdhui.getFullYear()}-${deuxChiffres(aujourdhui.getMonth() + 1)}-${deuxChiffres(aujourdhui.getDate())}`;
+  return {
+    SaiAnnee: String(aujourdhui.getFullYear()),
+    Cmb_Mois: String(aujourdhui.getMonth() + 1),
+    // `SaiDateHEURE` (date et heure d'origine) : saisi en deux champs, la date et l'heure, comme les autres opérations du lot.
+    SaiDateHEURE_DATE: date,
+    SaiDateHEURE_HEURE: HEURE_INVENTAIRE,
+    SaiDATE_DEBUT: date,
+    Sai_LIBELLE_OPERATION: '',
+    Int_Impression: 'false',
+  };
+}
+
+/** Mois de l'opération « AAAAMM » d'après sa date (`MonOperation:AAAAMM`). */
+function aaaamm(dateHeure: string): string {
+  return dateHeure.slice(0, 7).replace('-', '');
+}
+
+/** `DateVersChaîne(AAAAMM + "01", "Mmmm") + " " + Gauche(AAAAMM, 4)`. */
+function moisEnLettres(valeur: string): string {
+  const mois = Number(valeur.slice(4, 6));
+  return `${MOIS[mois - 1] ?? ''} ${valeur.slice(0, 4)}`.trim();
+}
+
+/**
+ * Ligne enregistrée d'un inventaire repris (`Charge_Operation` : les lignes d'inventaire sont toutes montées en
+ * sortie ; une ligne en entrée reprend ses valeurs en entrée).
+ */
+function ligneReprise(ligne: OperationsLignes, produits: Produits[]): Ligne {
+  const produit = produits.find((p) => p.IDPRODUITS === ligne.IDPRODUITS);
+  const enEntree = ligne.PRODUIT_ENTREE === true;
+  const colonnes = ligne as Record<string, unknown>;
+  return {
+    ...ligne,
+    CODE_PRODUIT: produit?.CODE_PRODUIT ?? '',
+    DEGRE: texte(ligne.DEGRE),
+    QTE_CONSTATEE: texte(ligne.QTE_CONSTATEE),
+    QTE_PIQUETTE_CONSTATEE: texte(ligne.QTE_PIQUETTE_CONSTATEE),
+    ALCOOL_CONSTATE: ligne.QTE_ALCOOL_CONSTATEE,
+    MANQUANT_QTE: enEntree ? ligne.QTE_ENTREE : ligne.QTE_SORTIE,
+    MANQUANT_QTE_PIQUETTE: enEntree ? ligne.QTE_PIQUETTE_ENTREE : ligne.QTE_PIQUETTE_SORTIE,
+    MANQUANT_ALCOOL: enEntree ? ligne.QTE_ALCOOL_ENTREE : ligne.QTE_ALCOOL_SORTIE,
+    Sel: colonnes.SAISIE_PAR_OPERATEUR === true,
+  };
+}
+
+/** Ligne transmise à la validation (colonnes de OPERATIONS_LIGNES, quantités constatées de l'inventaire). */
+function ligneSaisie(ligne: Ligne): LigneOperationSaisie {
+  const enEntree = ligne.PRODUIT_ENTREE === true;
+  return {
+    ...(ligne.IDOPERATIONS_LIGNES === undefined ? {} : { IDOPERATIONS_LIGNES: ligne.IDOPERATIONS_LIGNES }),
+    IDPRODUITS: ligne.IDPRODUITS,
+    LIBELLE_PRODUIT: ligne.LIBELLE_PRODUIT,
+    IDPRODUITS_DOUANES: ligne.IDPRODUITS_DOUANES,
+    LIBELLE_PRODUIT_DOUANE: ligne.LIBELLE_PRODUIT_DOUANE,
+    ID_CATEGORIE_PRODUIT: ligne.ID_CATEGORIE_PRODUIT,
+    CODE_CATEGORIE_PRODUIT: ligne.CODE_CATEGORIE_PRODUIT,
+    IDTYPES_DROITS: ligne.IDTYPES_DROITS,
+    LIBELLE_TYPE_DROIT: ligne.LIBELLE_TYPE_DROIT,
+    DROIT_CIRCULATION: ligne.DROIT_CIRCULATION,
+    DROIT_SECU: ligne.DROIT_SECU,
+    IDUNITES_STOCKAGES_1: ligne.IDUNITES_STOCKAGES_1,
+    LIBELLE_UNITE_1: ligne.LIBELLE_UNITE_1,
+    IDUNITES_STOCKAGES_2: ligne.IDUNITES_STOCKAGES_2,
+    LIBELLE_UNITE_2: ligne.LIBELLE_UNITE_2,
+    IDFAMILLES_PRODUITS: ligne.IDFAMILLES_PRODUITS,
+    LIBELLE_FAMILLE: ligne.LIBELLE_FAMILLE,
+    CAPACITE_BOUTEILLE: ligne.CAPACITE_BOUTEILLE,
+    PRODUIT_ENTREE: enEntree,
+    DEGRE: nombre(ligne.DEGRE),
+    SAISIE_PAR_OPERATEUR: ligne.Sel === true,
+    QTE_CONSTATEE: nombre(ligne.QTE_CONSTATEE),
+    QTE_PIQUETTE_CONSTATEE: nombre(ligne.QTE_PIQUETTE_CONSTATEE),
+    QTE_ALCOOL_CONSTATEE: nombre(ligne.ALCOOL_CONSTATE),
+    ...(enEntree
+      ? { QTE_ENTREE: nombre(ligne.MANQUANT_QTE), QTE_PIQUETTE_ENTREE: nombre(ligne.MANQUANT_QTE_PIQUETTE), QTE_ALCOOL_ENTREE: nombre(ligne.MANQUANT_ALCOOL) }
+      : { QTE_SORTIE: nombre(ligne.MANQUANT_QTE), QTE_PIQUETTE_SORTIE: nombre(ligne.MANQUANT_QTE_PIQUETTE), QTE_ALCOOL_SORTIE: nombre(ligne.MANQUANT_ALCOOL) }),
+  };
+}
+
+interface EtatFeux {
+  bloquantes: string;
+  alertes: string;
+  detailBloquantes: string;
+  detailAlertes: string;
+  global: { ton: 'succes' | 'alerte' | 'danger'; libelle: string } | null;
+}
+
+function pluriel(nombreElements: number, singulier: string, plurielTexte: string): string {
+  return `${formatNombre(nombreElements)} ${nombreElements > 1 ? plurielTexte : singulier}`;
+}
+
+/**
+ * Feux tricolores de l'opération (`Gerer_Allumage_Feux`), avec leurs messages en info-bulle. Sans réponse du
+ * contrôle (en cours ou en échec, le message de l'API est affiché), aucun feu n'est affirmé.
+ */
+function etatFeux(feux: FeuOperation[] | null): EtatFeux {
+  if (feux === null) {
+    return { bloquantes: 'Erreurs bloquantes non contrôlées', alertes: 'Alertes non contrôlées', detailBloquantes: '', detailAlertes: '', global: null };
+  }
+  const rouges = feux.filter((feu) => feu.niveau === 2);
+  const oranges = feux.filter((feu) => feu.niveau === 1);
+  let global: EtatFeux['global'] = { ton: 'succes', libelle: 'Conforme' };
+  if (oranges.length > 0) global = { ton: 'alerte', libelle: 'Alerte' };
+  if (rouges.length > 0) global = { ton: 'danger', libelle: 'Erreur bloquante' };
+  return {
+    bloquantes: rouges.length === 0 ? "Pas d'erreur bloquante" : pluriel(rouges.length, 'erreur bloquante', 'erreurs bloquantes'),
+    alertes: oranges.length === 0 ? "Pas d'alerte" : pluriel(oranges.length, 'alerte', 'alertes'),
+    detailBloquantes: rouges.map((feu) => feu.message).join('\n'),
+    detailAlertes: oranges.map((feu) => feu.message).join('\n'),
+    global,
+  };
+}
+
+function messageErreur(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+/** Question d'origine reçue de l'API, sur une ou plusieurs lignes : la première est la question. */
+function decouperQuestion(question: string): { question: string; detail?: string } {
+  const [premiere, ...suite] = question.split(/\r?\n/);
+  const detail = suite.join(' ').trim();
+  return { question: premiere, detail: detail === '' ? undefined : detail };
+}
+
 export default function OperationDeManquantInventaire() {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(valeursInitiales);
   const [message, setMessage] = useState('');
+  const [tonMessage, setTonMessage] = useState<'info' | 'succes' | 'erreur'>('erreur');
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [sites, setSites] = useState<SitesDistilleries[]>([]);
+  const [sousEntrepositaires, setSousEntrepositaires] = useState<SousEntrepositaires[]>([]);
+  const [lignes, setLignes] = useState<Ligne[]>([]);
+  const [selection, setSelection] = useState(-1);
+  const [feux, setFeux] = useState<FeuOperation[] | null>(null);
+  /** Saisie commencée : l'en-tête est grisé et « Commencer la saisie » masqué (`GP_ENTETE`, `BtnOK_ENTETE`). */
+  const [saisieCommencee, setSaisieCommencee] = useState(false);
+  /** Inventaire repris (0 : nouvel inventaire). */
+  const [idOperation, setIdOperation] = useState(0);
+  const [numeroOperation, setNumeroOperation] = useState('');
+  /** Opération validée : le message d'origine reste affiché, puis la page se ferme (`ferme(MaFenêtre, Vrai)`). */
+  const [fermetureDemandee, setFermetureDemandee] = useState(false);
+  const operations = useGateway(operationsEntetesGateway);
+  const operationsLignes = useGateway(operationsLignesGateway);
+  const sitesPort = useGateway(sitesDistilleriesGateway);
+  const sousEntrepositairesPort = useGateway(sousEntrepositairesGateway);
+  const produitsPort = useGateway(produitsGateway);
+
   const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  const compteursAlcool = useGateway(compteursAlcoolGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()], ["/compteurs_alcool", () => compteursAlcool.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
-  }, []);
-
-  async function valider() {
-    // Règle d'origine : [Fen_Operation_Inventaire/RAD_VALIDE/R1] si PAS FeuxTricolores.Controle_Feux(Vrai, Faux) → le traitement est interrompu
-    // Règle d'origine : [Fen_Operation_Inventaire/RAD_VALIDE/R2] si Dialogue("Confirmez-vous la validation de l'opération ?") = 2 → le message « Confirmez-vous la validation de l'opération ? » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R1] si PAS Datevalide(dDateHeureOp..PartieDate) → le message « Date de l'opération non valide » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R2] si Datevalide(dDateHeureOp..PartieDate) ET PAS Controle_DepotDRM(:m_AAAAMM) → le message « D.R.M de [sMois] [Gauche(:m_AAAAMM, 4)] déjà déposée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R3] si PAS heureValide(dDateHeureOp..PartieHeure) OU dDateHeureOp..PartieHeure = repete(0, 9) → le message « Heure de l'opération non valide » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R4] si SansEspace(:LIBELLE_OPERATION) = "" → le message « Libelle de l'opération non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R5] si IDTYPE_OPERATION = 0 → le message « Type de l'opération non défini » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R6] si :IDSITES_DISTILLERIES = 0 → le message « Site apporteur non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R7] si :m_IDTYPE_OPERATION = nOperation_Inventaire ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits dans l'inventaire » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R8] si :m_IDTYPE_OPERATION = nOperation_Inventaire ET PAS (:tTab_Lignes_En_Sorties..Occurrence = 0) ET PAS bOk → le message « Aucun produit saisi dans l'inventaire » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R9] si :m_IDTYPE_OPERATION = nOperation_Inventaire ET Droite(Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "DateManquant"), 4) <> Droite(:m_DATE_MVT..PartieDate, 4) → le message « Jour et mois de l'opération : [DateVersChaîne(:m_DATE_MVT..PartieDate, "JJ/MM")] ne correspondent pas au paramétrage du jour et mois de manquant : [DateVersChaîne(Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "DateManquant"), "JJ/MM")] » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R10] si :m_IDTYPE_OPERATION = nOperation_Apport ET :tTab_Lignes_En_Sorties..Occurrence > 0 → le message « Présence de produits en sortie non autorisé en apport » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R11] si :m_IDTYPE_OPERATION = nOperation_Apport ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R12] si :m_IDTYPE_OPERATION = nOperation_Apport ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R13] si :m_IDTYPE_OPERATION = nOperation_Apport ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R14] si :m_IDTYPE_OPERATION = nOperation_Achat ET :tTab_Lignes_En_Sorties..Occurrence > 0 → le message « Présence de produits en sortie non autorisé en achat » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R15] si :m_IDTYPE_OPERATION = nOperation_Achat ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R16] si :m_IDTYPE_OPERATION = nOperation_Achat ET :IDFOURNISSEURS = 0 → le message « Fournisseur obligatoire en achat » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R17] si :m_IDTYPE_OPERATION = nOperation_Achat ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R18] si :m_IDTYPE_OPERATION = nOperation_Achat ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R19] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :tTab_Lignes_En_Sorties..Occurrence > 0 → le message « Présence de produits en sortie non autorisé en achat » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R20] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R21] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :IDSITES_DISTILLERIES_EXTERNE = 0 → le message « Site apporteur d'origine non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R22] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET :IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE → le message « Site apporteur d'origine identique à celui de destination » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R23] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R24] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R25] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R26] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R27] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..nom, :IDSITES_DISTILLERIES) → le message « Compteur alcoolique non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R28] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET PAS (HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..nom, :IDSITES_DISTILLERIES)) → le message « Le site apporteur : [:m_LIBELLE_SITE] ne contient pas de compteur alcoolique » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R29] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET PAS (:IDSITES_DISTILLERIES > 0) → le message « Compteur alcoolique non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R30] si :m_IDTYPE_OPERATION = nOperation_Distillation ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_ALCOOL_APRES = 0 → le message « Compteur alcoolique index alcool après à 0 » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R31] si :m_IDTYPE_OPERATION = nOperation_Distillation ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_volume_APRES = 0 → le message « Compteur alcoolique index volume après à 0 » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R32] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R33] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R34] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..Nom, :IDSITES_DISTILLERIES) → le message « Compteur alcoolique non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R35] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET PAS (HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..Nom, :IDSITES_DISTILLERIES)) → le message « Le site apporteur : [:m_LIBELLE_SITE] ne contient pas de compteur alcoolique » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R36] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET PAS (:IDSITES_DISTILLERIES > 0) → le message « Compteur alcoolique non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R37] si :m_IDTYPE_OPERATION = nOperation_Repasse ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_ALCOOL_APRES = 0 → le message « Compteur alcoolique index alcool après à 0 » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R38] si :m_IDTYPE_OPERATION = nOperation_Repasse ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_VOLUME_APRES = 0 → le message « Compteur alcoolique index volume après à 0 » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R39] si :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R40] si :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R41] si :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :NUM_TIMBRE = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R42] si :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R43] si :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R44] si :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :NUM_TIMBRE = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R45] si :m_IDTYPE_OPERATION = nOperation_Regularisation ET :tTab_Lignes_En_Entrees..Occurrence = 0 ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R46] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :tTab_Lignes_En_Entrees..Occurrence > 0 → le message « Présence de produits en entrée non autorisé en relogement sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R47] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R48] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :IDSITES_DISTILLERIES_EXTERNE = 0 → le message « Site apporteur de destination non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R49] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET :IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE → le message « Site apporteur de destination identique à celui d'origine » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R50] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET PAS (:IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE) ET :m_CODE_SOUS_ENTREPOSITAIRE <> :m_CODE_SOUS_ENTREPOSITAIRE_EXTERNE → le message « Sous entrepositaire : '[:m_CODE_SOUS_ENTREPOSITAIRE]' différent du sous entrepositaire externe : '[:m_CODE_SOUS_ENTREPOSITAIRE_EXTERNE]' » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R51] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R52] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R53] si :m_IDTYPE_OPERATION = nOperation_Vente ET :tTab_Lignes_En_Entrees..Occurrence > 0 → le message « Présence de produits en entrée non autorisé en vente/CF » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R54] si :m_IDTYPE_OPERATION = nOperation_Vente ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R55] si :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDCLIENTS = 0 → le message « Client obligatoire en vente/CF » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R56] si :m_IDTYPE_OPERATION = nOperation_Vente ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R57] si :m_IDTYPE_OPERATION = nOperation_Vente ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R58] si :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDTYPE_SORTIE = 0 → le message « Type de sortie non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R59] si :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDTYPE_REGIE = 0 → le message « Type de régie non saisi » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Surcharge_WL/HEnregistre/R1] si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → le message « [22] » est affiché
-    // À reprendre : création OPERATIONS_ENTETES (ligne ou valeurs à déterminer)
-    // À reprendre : modification COMPTEURS_ALCOOL (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue erreur
-    // À reprendre : appel RAD_VALIDE
-    fermer();
+  function afficherErreur(cause: unknown) {
+    setTonMessage('erreur');
+    setMessage(messageErreur(cause));
   }
 
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
+  function afficherInfo(texteInfo: string) {
+    setTonMessage('info');
+    setMessage(texteInfo);
+  }
+
+  // Ouverture : sites et sous entrepositaires (`Rempli_Combi_SITES_DISTILLERIES`).
+  useEffect(() => {
+    sitesPort.list().then(setSites).catch(afficherErreur);
+    sousEntrepositairesPort.list().then(setSousEntrepositaires).catch(afficherErreur);
+  }, []);
+
+  const site = sites.find((s) => texte(s.IDSITES_DISTILLERIES) === values.IDSITES_DISTILLERIES);
+  const sousEntrepositaire = sousEntrepositaires.find((s) => texte(s.IDSOUS_ENTREPOSITAIRES) === values.IDSOUS_ENTREPOSITAIRES);
+  const sousEntrepositairesDuSite = sousEntrepositaires.filter((s) => texte(s.IDSITES_DISTILLERIES) === values.IDSITES_DISTILLERIES);
+  const dateInventaire = values.SaiDateHEURE_DATE ?? '';
+  const heureInventaire = values.SaiDateHEURE_HEURE ?? '';
+  /** `SaiDateHEURE` : « AAAA-MM-JJTHH:MM », ou la date seule sans heure saisie. */
+  const dateHeure = dateInventaire === '' || heureInventaire === '' ? dateInventaire : `${dateInventaire}T${heureInventaire.slice(0, 5)}`;
+  /** `DATE_MVT` transmise : sans heure, la date seule, et le contrôle allume « Heure de l'opération non valide » ([COM-R50]). */
+  const dateMvt = dateHeure.includes('T') ? `${dateHeure}:00` : dateHeure;
+
+  function operationSaisie(): OperationSaisie {
+    return {
+      entete: {
+        ...(idOperation === 0 ? {} : { IDOPERATIONS_ENTETES: idOperation }),
+        IDTYPE_OPERATION: TYPE_INVENTAIRE,
+        DATE_MVT: dateMvt === '' ? undefined : dateMvt,
+        DATE_DEBUT: values.SaiDATE_DEBUT || undefined,
+        LIBELLE_OPERATION: values.Sai_LIBELLE_OPERATION ?? '',
+        IDSITES_DISTILLERIES: identifiant(values.IDSITES_DISTILLERIES),
+        LIBELLE_SITE: site?.LIBELLE,
+        IDSOUS_ENTREPOSITAIRES: identifiant(values.IDSOUS_ENTREPOSITAIRES),
+        LIBELLE_SOUS_ENTREPOSITAIRE: sousEntrepositaire?.LIBELLE,
+      },
+      lignesEntrees: [],
+      lignesSorties: lignes.map(ligneSaisie),
+    };
+  }
+
+  /** `controles_champs` : feux recalculés par le contrôle du serveur, sans écriture. */
+  async function controler(): Promise<FeuOperation[] | null> {
+    try {
+      const recus = await operations.controler(operationSaisie());
+      setFeux(recus);
+      return recus;
+    } catch (cause) {
+      setFeux(null);
+      afficherErreur(cause);
+      return null;
+    }
+  }
+
+  // À l'ouverture et à chaque changement de l'en-tête ou des lignes (sortie des champs à l'origine).
+  useEffect(() => {
+    const minuterie = window.setTimeout(() => void controler(), 300);
+    return () => window.clearTimeout(minuterie);
+  }, [values, lignes, sites, sousEntrepositaires, idOperation]);
+
+  // L'Info d'origine est modale : la fenêtre ne se ferme qu'une fois le message lu. Ici, le message reste affiché
+  // DELAI_LECTURE_MS avant la fermeture ; la minuterie est annulée si l'utilisateur quitte la page entre-temps.
+  useEffect(() => {
+    if (!fermetureDemandee) return undefined;
+    const minuterie = window.setTimeout(() => fermer(true), DELAI_LECTURE_MS);
+    return () => window.clearTimeout(minuterie);
+  }, [fermetureDemandee]);
+
+  function changerSite(valeur: string) {
+    setValues((current) => ({ ...current, IDSITES_DISTILLERIES: valeur, IDSOUS_ENTREPOSITAIRES: '' }));
+  }
+
+  /** `MAJ_AAAAMM` : la date de l'inventaire devient le dernier jour du mois choisi, à 23:59. */
+  function majAaaamm(annee: string, mois: string) {
+    const an = Number(annee);
+    const m = Number(mois);
+    if (!Number.isInteger(an) || an < 1 || an > 9999 || !Number.isInteger(m) || m < 1 || m > 12) return;
+    setValues((current) => ({ ...current, SaiDateHEURE_DATE: finDeMois(an, m), SaiDateHEURE_HEURE: HEURE_INVENTAIRE }));
+  }
+
+  function changerMois(valeur: string) {
+    change('Cmb_Mois', valeur);
+    majAaaamm(values.SaiAnnee ?? '', valeur);
+  }
+
+  function changerLigne(index: number, colonne: string, valeur: string) {
+    setLignes((courantes) =>
+      courantes.map((ligne, i) => {
+        if (i !== index) return ligne;
+        const modifiee: Ligne = { ...ligne, [colonne]: valeur };
+        // `Modifie_Quantite_Constatee_Operation_Ligne` : manquant = stock − constaté.
+        const stock = nombre(ligne.QTE_STOCK);
+        const constate = nombre(valeur);
+        if (colonne === 'QTE_CONSTATEE' && stock !== undefined && constate !== undefined) modifiee.MANQUANT_QTE = stock - constate;
+        // `Modifie_Quantite_Piquette_Constatee_Operation_Ligne` : manquant piquette = stock piquette − constaté.
+        const stockPiquette = nombre(ligne.QTE_PIQUETTE_STOCK);
+        if (colonne === 'QTE_PIQUETTE_CONSTATEE' && stockPiquette !== undefined && constate !== undefined) modifiee.MANQUANT_QTE_PIQUETTE = stockPiquette - constate;
+        return modifiee;
+      }),
+    );
+  }
+
+  /** `Sel` (à chaque modification) : `Modifie_SaisieParOperateur_Operation_Ligne`, puis `Fixe_Couleur_Ligne_Inventaire`. */
+  function changerSel(index: number, coche: boolean) {
+    setSelection(index);
+    setLignes((courantes) => courantes.map((ligne, i) => (i === index ? { ...ligne, Sel: coche } : ligne)));
+  }
+
+  /** Fin de « Commencer la saisie » : en-tête grisé, bouton masqué, tableau des produits (`GP_TABLE`). */
+  function commencer(lignesChargees: Ligne[]) {
+    setLignes(lignesChargees);
+    setSaisieCommencee(true);
+  }
+
+  /**
+   * Reprise de l'inventaire existant (`Charge_Operation(nIDOPERATIONS_ENTETES, Vrai)`), relu par
+   * `GET /operations_entetes/:id`. À l'origine, la lecture renvoie Faux si l'enregistrement est bloqué par un autre
+   * poste ou introuvable ; ici, aucun verrou n'est posé à la relecture (DEC-26 : contrôle de version à l'écriture,
+   * conflit au 409 de /valider, back du lot L2) : une relecture en échec ou sans opération vaut ce refus
+   * (décision du référent, valable pour les écrans qui appellent `Charge_Operation(…, Vrai)`).
+   */
+  async function reprendre(id: number) {
+    setQuestion(null);
+    let entete: OperationsEntetes | undefined;
+    try {
+      const relu = await operations.get(String(id));
+      entete = identifiant(relu.IDOPERATIONS_ENTETES) === id ? relu : undefined;
+    } catch {
+      entete = undefined;
+    }
+    // Règle d'origine : [OPE-R54] l'opération ne peut pas être chargée (bloquée ou introuvable) →
+    // info « Opération en cours de modification sur un autre poste », puis retour.
+    if (!entete) {
+      afficherInfo(MESSAGE_AUTRE_POSTE);
+      return;
+    }
+    try {
+      const [toutesLignes, listeProduits] = await Promise.all([operationsLignes.list(), produitsPort.list()]);
+      setIdOperation(id);
+      setNumeroOperation(texte(entete.NUM_OPERATION));
+      change('Sai_LIBELLE_OPERATION', texte(entete.LIBELLE_OPERATION));
+      // À reprendre : ajout des produits absents de l'inventaire repris (`Ajoute_Ligne_Operation`, DEC-11).
+      commencer(toutesLignes.filter((l) => l.IDOPERATIONS_ENTETES === id).map((l) => ligneReprise(l, listeProduits)));
+    } catch (cause) {
+      afficherErreur(cause);
+    }
+  }
+
+  /** Début d'un nouvel inventaire, après « Oui » à [OPE-R56]. */
+  function debuter() {
+    setQuestion(null);
+    // À reprendre : une ligne par produit (« pour tout PRODUITS sur CODE_PRODUIT », `Ajoute_Ligne_Operation`,
+    // produits inactifs sans stock écartés) : construction de la ligne dans la classe de ligne absente (DEC-11).
+    commencer([]);
   }
 
   async function commencerLaSaisie() {
-    // Règle d'origine : [Fen_Operation_Inventaire/BtnOK_ENTETE.Clic/R1] si MonOperation:IDSITES_DISTILLERIES < 1 → le traitement est interrompu
-    // Règle d'origine : [Fen_Operation_Inventaire/BtnOK_ENTETE.Clic/R2] si MonOPERATIONS_ENTETES:ENREGISTREMENTS_TROUVES() > 0 ET Dialogue("Une opération de Manquant/Inventaire existe déjà pour : Le mois de : %1 Le site apporteur : %2 Le sous entrepositaire : %3 Opération N° %4 Confirmez-vous la reprise de saisie de cette opération ?", DateVersChaîne(MonOPERATIONS_ENTETES:FicDonnees.AAAAMM + "01", "Mmmm") + " " + Gauche(MonOPERATIONS_ENTETES:FicDonnees.AAAAMM, 4), MonOperation.LIBELLE_SITE, sLibelle_Sous_Entrepositaire, sNUM_OPERATION) = 1 ET PAS MonOperation:Charge_Operation(nIDOPERATIONS_ENTETES, Vrai) → le message « Opération en cours de modification sur un autre poste » est affiché
-    // Règle d'origine : [Fen_Operation_Inventaire/BtnOK_ENTETE.Clic/R3] si MonOPERATIONS_ENTETES:ENREGISTREMENTS_TROUVES() > 0 ET Dialogue("Une opération de Manquant/Inventaire existe déjà pour : Le mois de : %1 Le site apporteur : %2 Le sous entrepositaire : %3 Opération N° %4 Confirmez-vous la reprise de saisie de cette opération ?", DateVersChaîne(MonOPERATIONS_ENTETES:FicDonnees.AAAAMM + "01", "Mmmm") + " " + Gauche(MonOPERATIONS_ENTETES:FicDonnees.AAAAMM, 4), MonOperation.LIBELLE_SITE, sLibelle_Sous_Entrepositaire, sNUM_OPERATION) = 2 → le message « Une opération de Manquant/Inventaire existe déjà pour : Le mois de : [DateVersChaîne(MonOPERATIONS_ENTETES:FicDonnees.AAAAMM + "01", "Mmmm") + " " + Gauche(MonOPERATIONS_ENTETES:FicDonnees.AAAAMM, 4)] Le site apporteur : [MonOperation.LIBELLE_SITE] Le sous entrepositaire : [sLibelle_Sous_Entrepositaire] Opération N° [sNUM_OPERATION] Confirmez-vous la reprise de saisie de cette opération ? » est affiché
-    // Règle d'origine : [Fen_Operation_Inventaire/BtnOK_ENTETE.Clic/R4] si PAS (MonOPERATIONS_ENTETES:ENREGISTREMENTS_TROUVES() > 0) ET Dialogue("Confirmez-vous le début d'inventaire pour : Site apporteur : %1 Sous entrepositaire : %2", MonOperation:LIBELLE_SITE, sLibelle_Sous_Entrepositaire) = 2 → le message « Confirmez-vous le début d'inventaire pour : Site apporteur : [MonOperation:LIBELLE_SITE] Sous entrepositaire : [sLibelle_Sous_Entrepositaire] » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Charge_Operation/R1] si bBloqueOp ET PAS bLectureOK → `MonOperation:Charge_Operation` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Cl_Operation_Generique/Charge_Operation/R2] si PAS (bBloqueOp) ET PAS HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, nIDOPERATIONS_ENTETES) → `MonOperation:Charge_Operation` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R1] si PAS Datevalide(dDateHeureOp..PartieDate) → le message « Date de l'opération non valide » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R2] si Datevalide(dDateHeureOp..PartieDate) ET PAS Controle_DepotDRM(:m_AAAAMM) → le message « D.R.M de [sMois] [Gauche(:m_AAAAMM, 4)] déjà déposée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R3] si PAS heureValide(dDateHeureOp..PartieHeure) OU dDateHeureOp..PartieHeure = repete(0, 9) → le message « Heure de l'opération non valide » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R4] si SansEspace(:LIBELLE_OPERATION) = "" → le message « Libelle de l'opération non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R5] si IDTYPE_OPERATION = 0 → le message « Type de l'opération non défini » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R6] si :IDSITES_DISTILLERIES = 0 → le message « Site apporteur non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R7] si :m_IDTYPE_OPERATION = nOperation_Inventaire ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits dans l'inventaire » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R8] si :m_IDTYPE_OPERATION = nOperation_Inventaire ET PAS (:tTab_Lignes_En_Sorties..Occurrence = 0) ET PAS bOk → le message « Aucun produit saisi dans l'inventaire » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R9] si :m_IDTYPE_OPERATION = nOperation_Inventaire ET Droite(Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "DateManquant"), 4) <> Droite(:m_DATE_MVT..PartieDate, 4) → le message « Jour et mois de l'opération : [DateVersChaîne(:m_DATE_MVT..PartieDate, "JJ/MM")] ne correspondent pas au paramétrage du jour et mois de manquant : [DateVersChaîne(Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "DateManquant"), "JJ/MM")] » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R10] si :m_IDTYPE_OPERATION = nOperation_Apport ET :tTab_Lignes_En_Sorties..Occurrence > 0 → le message « Présence de produits en sortie non autorisé en apport » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R11] si :m_IDTYPE_OPERATION = nOperation_Apport ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R12] si :m_IDTYPE_OPERATION = nOperation_Apport ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R13] si :m_IDTYPE_OPERATION = nOperation_Apport ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R14] si :m_IDTYPE_OPERATION = nOperation_Achat ET :tTab_Lignes_En_Sorties..Occurrence > 0 → le message « Présence de produits en sortie non autorisé en achat » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R15] si :m_IDTYPE_OPERATION = nOperation_Achat ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R16] si :m_IDTYPE_OPERATION = nOperation_Achat ET :IDFOURNISSEURS = 0 → le message « Fournisseur obligatoire en achat » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R17] si :m_IDTYPE_OPERATION = nOperation_Achat ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R18] si :m_IDTYPE_OPERATION = nOperation_Achat ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R19] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :tTab_Lignes_En_Sorties..Occurrence > 0 → le message « Présence de produits en sortie non autorisé en achat » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R20] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R21] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :IDSITES_DISTILLERIES_EXTERNE = 0 → le message « Site apporteur d'origine non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R22] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET :IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE → le message « Site apporteur d'origine identique à celui de destination » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R23] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R24] si :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R25] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R26] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R27] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..nom, :IDSITES_DISTILLERIES) → le message « Compteur alcoolique non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R28] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET PAS (HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..nom, :IDSITES_DISTILLERIES)) → le message « Le site apporteur : [:m_LIBELLE_SITE] ne contient pas de compteur alcoolique » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R29] si :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET PAS (:IDSITES_DISTILLERIES > 0) → le message « Compteur alcoolique non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R30] si :m_IDTYPE_OPERATION = nOperation_Distillation ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_ALCOOL_APRES = 0 → le message « Compteur alcoolique index alcool après à 0 » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R31] si :m_IDTYPE_OPERATION = nOperation_Distillation ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_volume_APRES = 0 → le message « Compteur alcoolique index volume après à 0 » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R32] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R33] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R34] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..Nom, :IDSITES_DISTILLERIES) → le message « Compteur alcoolique non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R35] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET PAS (HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..Nom, :IDSITES_DISTILLERIES)) → le message « Le site apporteur : [:m_LIBELLE_SITE] ne contient pas de compteur alcoolique » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R36] si :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET PAS (:IDSITES_DISTILLERIES > 0) → le message « Compteur alcoolique non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R37] si :m_IDTYPE_OPERATION = nOperation_Repasse ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_ALCOOL_APRES = 0 → le message « Compteur alcoolique index alcool après à 0 » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R38] si :m_IDTYPE_OPERATION = nOperation_Repasse ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_VOLUME_APRES = 0 → le message « Compteur alcoolique index volume après à 0 » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R39] si :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R40] si :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R41] si :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :NUM_TIMBRE = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R42] si :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :tTab_Lignes_En_Entrees..Occurrence = 0 → le message « Aucun produits en entrée » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R43] si :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R44] si :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :NUM_TIMBRE = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R45] si :m_IDTYPE_OPERATION = nOperation_Regularisation ET :tTab_Lignes_En_Entrees..Occurrence = 0 ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R46] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :tTab_Lignes_En_Entrees..Occurrence > 0 → le message « Présence de produits en entrée non autorisé en relogement sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R47] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R48] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :IDSITES_DISTILLERIES_EXTERNE = 0 → le message « Site apporteur de destination non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R49] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET :IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE → le message « Site apporteur de destination identique à celui d'origine » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R50] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET PAS (:IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE) ET :m_CODE_SOUS_ENTREPOSITAIRE <> :m_CODE_SOUS_ENTREPOSITAIRE_EXTERNE → le message « Sous entrepositaire : '[:m_CODE_SOUS_ENTREPOSITAIRE]' différent du sous entrepositaire externe : '[:m_CODE_SOUS_ENTREPOSITAIRE_EXTERNE]' » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R51] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R52] si :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R53] si :m_IDTYPE_OPERATION = nOperation_Vente ET :tTab_Lignes_En_Entrees..Occurrence > 0 → le message « Présence de produits en entrée non autorisé en vente/CF » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R54] si :m_IDTYPE_OPERATION = nOperation_Vente ET :tTab_Lignes_En_Sorties..Occurrence = 0 → le message « Aucun produits en sortie » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R55] si :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDCLIENTS = 0 → le message « Client obligatoire en vente/CF » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R56] si :m_IDTYPE_OPERATION = nOperation_Vente ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro de timbre non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R57] si :m_IDTYPE_OPERATION = nOperation_Vente ET :NUM_TIMBRE = "" ET :NUM_DOC_ACCOMPAGNEMENT = "" → le message « Numéro d'accompagnement non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R58] si :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDTYPE_SORTIE = 0 → le message « Type de sortie non saisi » est affiché
-    // Règle d'origine : [Cl_Operation_Generique/Controle_Operation/R59] si :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDTYPE_REGIE = 0 → le message « Type de régie non saisi » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel MonOPERATIONS_ENTETES:CHERCHE
-    // À reprendre : appel MonOPERATIONS_ENTETES:CHERCHE_DANS_SELECTION
-    // À reprendre : appel MonOPERATIONS_ENTETES:ENREGISTREMENTS_TROUVES
-    // À reprendre : appel Sablier
-    // À reprendre : appel MonOperation:Charge_Operation
-    // À reprendre : appel MonOperation:Renvoyer_Nombre_Ligne_Operation
-    // À reprendre : appel MonOperation:Renvoyer_Ligne_Operation_Sur_NumLigne
-    // À reprendre : appel sablier
-    // À reprendre : appel MonOperation.Ajoute_Ligne_Operation
-    // À reprendre : appel MonOperation:Renvoyer_Ligne_Operation
-    // À reprendre : appel Fixe_Couleur_Ligne_Inventaire
-    // À reprendre : appel MonOperation:Controle_Operation
-    // À reprendre : appel controles_champs
-    setMessage("« Commencer la saisie » : à réaliser.");
+    setMessage('');
+    // Règle d'origine : [OPE-R53] si MonOperation:IDSITES_DISTILLERIES < 1 → la liste des sites s'ouvre et le
+    // traitement est interrompu (`ComboOuvre`, `RepriseSaisie`).
+    if (identifiant(values.IDSITES_DISTILLERIES) < 1) {
+      document.getElementById('op-site')?.focus();
+      return;
+    }
+    const idSousEntrepositaire = identifiant(values.IDSOUS_ENTREPOSITAIRES);
+    // À reprendre : libellé « aucun » (`variables.saucun`) sans sous entrepositaire, valeur absente du code fourni.
+    const libelleSousEntrepositaire = idSousEntrepositaire > 0 ? texte(sousEntrepositaire?.LIBELLE) : '';
+    const libelleSite = texte(site?.LIBELLE);
+    let existantes: OperationsEntetes[];
+    try {
+      // Recherche de l'inventaire du mois : même site, même sous entrepositaire, même AAAAMM, type inventaire.
+      const mois = aaaamm(dateHeure);
+      existantes = (await operations.list()).filter(
+        (e) =>
+          e.IDTYPE_OPERATION === TYPE_INVENTAIRE &&
+          identifiant(e.IDSITES_DISTILLERIES) === identifiant(values.IDSITES_DISTILLERIES) &&
+          identifiant(e.IDSOUS_ENTREPOSITAIRES) === idSousEntrepositaire &&
+          texte(e.AAAAMM) === mois,
+      );
+    } catch (cause) {
+      afficherErreur(cause);
+      return;
+    }
+    const existante = existantes[0];
+    if (existante) {
+      const id = identifiant(existante.IDOPERATIONS_ENTETES);
+      // Règle d'origine : [OPE-R54] « Reprendre la saisie » puis échec du chargement → « Opération en cours de
+      // modification sur un autre poste » (voir `reprendre`).
+      // Règle d'origine : [OPE-R55] « Annuler » → retour, rien n'est fait.
+      setQuestion({
+        question: `Une opération de Manquant/Inventaire existe déjà pour : Le mois de : ${moisEnLettres(texte(existante.AAAAMM))} Le site apporteur :  ${libelleSite} Le sous entrepositaire :  ${libelleSousEntrepositaire} Opération N° ${texte(existante.NUM_OPERATION)} Confirmez-vous la reprise de saisie de cette opération ?`,
+        onOui: () => void reprendre(id),
+      });
+      return;
+    }
+    // Règle d'origine : [OPE-R56] « Annuler » → retour, rien n'est fait.
+    setQuestion({
+      question: `Confirmez-vous le début d'inventaire pour : Site apporteur : ${libelleSite} Sous entrepositaire : ${libelleSousEntrepositaire}`,
+      onOui: () => debuter(),
+    });
   }
 
-  async function btnDetail() {
-    // À reprendre : appel controles_champs
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
+  function terminer(operation: OperationValidee) {
+    // Message d'origine : Info("Opération de " + Minuscule(sCodeOperation) + " validée."), puis fermeture
+    // (ferme(MaFenêtre, Vrai)). La fermeture attend que le message ait été lu (voir `fermetureDemandee`).
+    setTonMessage('succes');
+    setMessage(`Opération de ${texte(operation.entete.CODE_TYPE_MOUVEMENT).toLowerCase()} validée.`);
+    setFermetureDemandee(true);
   }
 
-  async function actualiser() {
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
+  /**
+   * `RAD_VALIDE` (suite) : le serveur demande la confirmation des avertissements, puis [OPE-R52] « Confirmez-vous
+   * la validation de l'opération ? » (sur « Non », la saisie reprend), puis enregistre l'inventaire.
+   */
+  async function soumettre(drapeaux: DrapeauxValidation) {
+    setQuestion(null);
+    try {
+      const resultat = await operations.valider({ ...operationSaisie(), ...drapeaux });
+      if (resultat.statut === 'validee') {
+        terminer(resultat.operation);
+        return;
+      }
+      const suite: DrapeauxValidation =
+        resultat.statut === 'avertissements_a_confirmer' ? { ...drapeaux, confirmeAvertissements: true } : { ...drapeaux, confirme: true };
+      setQuestion({ ...decouperQuestion(resultat.question), onOui: () => void soumettre(suite) });
+    } catch (cause) {
+      afficherErreur(cause);
+    }
   }
 
-  async function deverrouillerLesErreursBloquantes() {
-    // À reprendre : appel controles_champs
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
+  async function valider() {
+    setMessage('');
+    // Règle d'origine : [OPE-R51] si PAS FeuxTricolores.Controle_Feux(Vrai, Faux) → le traitement est interrompu :
+    // un feu rouge arrête la validation. L'origine est silencieuse (bSilencieux = Vrai) et laisse les feux allumés ;
+    // ici, les messages des feux rouges (ceux du contrôle du serveur, tels quels) sont affichés dans le message.
+    const recus = await controler();
+    if (recus === null) return;
+    const rouges = recus.filter((feu) => feu.niveau === 2);
+    if (rouges.length > 0) {
+      afficherErreur(rouges.map((feu) => feu.message).join('\n'));
+      return;
+    }
+    // Règle d'origine : [OPE-R52] « Confirmez-vous la validation de l'opération ? » : question posée avant
+    // l'écriture, sur la réponse 409 du serveur.
+    await soumettre({});
   }
+
+  function fermerAction() {
+    // `ferme` : fermeture sans validation.
+    fermer(false);
+  }
+
+  function btnDetail() {
+    // À reprendre : transmission des feux à « Détail des messages » (page du socle, pas un dialogue).
+    navigate('detail-des-messages');
+  }
+
+  function actualiser() {
+    // `Actualiser_Feux` : recalcul des feux.
+    void controler();
+  }
+
+  function deverrouillerLesErreursBloquantes(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    // `Debloquer_TousFeuxRouge` puis `Gerer_Allumage_Feux` : à reprendre (feux déblocables absents du contrôle du
+    // serveur) ; les feux sont recalculés.
+    void controler();
+  }
+
+  const etat = etatFeux(feux);
+  const moisChoisi = MOIS[Number(values.Cmb_Mois) - 1] ?? '';
+  const enTete = [
+    idOperation === 0 ? 'Nouvelle opération' : `Reprise de l'opération N° ${numeroOperation}`,
+    site?.LIBELLE,
+    formatDateHeure(dateHeure),
+  ].filter((partie) => partie !== undefined && partie !== '');
 
   return (
-    <section className="screen" data-ecran={"Fen_Operation_Inventaire"}>
-      <h1>{"Opération de manquant/inventaire"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Libellé de l'opération :"}</span>
-          <input data-testid={"Sai_LIBELLE_OPERATION"} value={values["Sai_LIBELLE_OPERATION"] ?? ''} onChange={(event) => change("Sai_LIBELLE_OPERATION", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Site apporteur :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDSITES_DISTILLERIES"} value={values["IDSITES_DISTILLERIES"] ?? ''} onChange={(event) => change("IDSITES_DISTILLERIES", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sous entrepositaire :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDSOUS_ENTREPOSITAIRES"} value={values["IDSOUS_ENTREPOSITAIRES"] ?? ''} onChange={(event) => change("IDSOUS_ENTREPOSITAIRES", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Identifiant de OPERATIONS_LIGNES"}</span>
-          <input data-testid={"IDOPERATIONS_LIGNES"} value={values["IDOPERATIONS_LIGNES"] ?? ''} onChange={(event) => change("IDOPERATIONS_LIGNES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDOPERATIONS_ENTETES"}</span>
-          <input data-testid={"IDOPERATIONS_ENTETES"} value={values["IDOPERATIONS_ENTETES"] ?? ''} onChange={(event) => change("IDOPERATIONS_ENTETES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDPRODUITS"}</span>
-          <input data-testid={"IDPRODUITS"} value={values["IDPRODUITS"] ?? ''} onChange={(event) => change("IDPRODUITS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code produit"}</span>
-          <input data-testid={"CODE_PRODUIT"} value={values["CODE_PRODUIT"] ?? ''} onChange={(event) => change("CODE_PRODUIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDPRODUITS_DOUANES"}</span>
-          <input data-testid={"IDPRODUITS_DOUANES"} value={values["IDPRODUITS_DOUANES"] ?? ''} onChange={(event) => change("IDPRODUITS_DOUANES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Produit douane"}</span>
-          <input data-testid={"LIBELLE_PRODUIT_DOUANE"} value={values["LIBELLE_PRODUIT_DOUANE"] ?? ''} onChange={(event) => change("LIBELLE_PRODUIT_DOUANE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"ID_CATEGORIE_PRODUIT"}</span>
-          <input data-testid={"ID_CATEGORIE_PRODUIT"} value={values["ID_CATEGORIE_PRODUIT"] ?? ''} onChange={(event) => change("ID_CATEGORIE_PRODUIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Catégorie"}</span>
-          <input data-testid={"CODE_CATEGORIE_PRODUIT"} value={values["CODE_CATEGORIE_PRODUIT"] ?? ''} onChange={(event) => change("CODE_CATEGORIE_PRODUIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDTYPES_DROITS"}</span>
-          <input data-testid={"IDTYPES_DROITS"} value={values["IDTYPES_DROITS"] ?? ''} onChange={(event) => change("IDTYPES_DROITS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Type de droit"}</span>
-          <input data-testid={"LIBELLE_TYPE_DROIT"} value={values["LIBELLE_TYPE_DROIT"] ?? ''} onChange={(event) => change("LIBELLE_TYPE_DROIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Droit de circulation"}</span>
-          <input data-testid={"DROIT_CIRCULATION"} value={values["DROIT_CIRCULATION"] ?? ''} onChange={(event) => change("DROIT_CIRCULATION", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Droit de sécurité sociale"}</span>
-          <input data-testid={"DROIT_SECU"} value={values["DROIT_SECU"] ?? ''} onChange={(event) => change("DROIT_SECU", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDUNITES_STOCKAGES_1"}</span>
-          <input data-testid={"IDUNITES_STOCKAGES_1"} value={values["IDUNITES_STOCKAGES_1"] ?? ''} onChange={(event) => change("IDUNITES_STOCKAGES_1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Unité de stockage 1"}</span>
-          <input data-testid={"CODE_UNITE_1"} value={values["CODE_UNITE_1"] ?? ''} onChange={(event) => change("CODE_UNITE_1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDUNITES_STOCKAGES_2"}</span>
-          <input data-testid={"IDUNITES_STOCKAGES_2"} value={values["IDUNITES_STOCKAGES_2"] ?? ''} onChange={(event) => change("IDUNITES_STOCKAGES_2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Unité piquette"}</span>
-          <input data-testid={"CODE_UNITE_2"} value={values["CODE_UNITE_2"] ?? ''} onChange={(event) => change("CODE_UNITE_2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDFAMILLES_PRODUITS"}</span>
-          <input data-testid={"IDFAMILLES_PRODUITS"} value={values["IDFAMILLES_PRODUITS"] ?? ''} onChange={(event) => change("IDFAMILLES_PRODUITS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Famille"}</span>
-          <input data-testid={"LIBELLE_FAMILLE"} value={values["LIBELLE_FAMILLE"] ?? ''} onChange={(event) => change("LIBELLE_FAMILLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Degré d'alcool constaté"}</span>
-          <input data-testid={"DEGRE"} value={values["DEGRE"] ?? ''} onChange={(event) => change("DEGRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Capacité bouteille (l)"}</span>
-          <input data-testid={"CAPACITE_BOUTEILLE"} value={values["CAPACITE_BOUTEILLE"] ?? ''} onChange={(event) => change("CAPACITE_BOUTEILLE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"PRODUIT_ENTREE"} checked={values["PRODUIT_ENTREE"] === 'true'} onChange={(event) => change("PRODUIT_ENTREE", String(event.target.checked))} />
-          {"Produit en entrée"}
-        </label>
-        <label className="field">
-          <span>{"Qté constatée"}</span>
-          <input data-testid={"QTE_CONSTATEE"} value={values["QTE_CONSTATEE"] ?? ''} onChange={(event) => change("QTE_CONSTATEE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Qté piquette constatée"}</span>
-          <input data-testid={"QTE_PIQUETTE_CONSTATEE"} value={values["QTE_PIQUETTE_CONSTATEE"] ?? ''} onChange={(event) => change("QTE_PIQUETTE_CONSTATEE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Libellé"}</span>
-          <input data-testid={"LIBELLE_PRODUIT"} value={values["LIBELLE_PRODUIT"] ?? ''} onChange={(event) => change("LIBELLE_PRODUIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Unité"}</span>
-          <input data-testid={"LIBELLE_UNITE_1"} value={values["LIBELLE_UNITE_1"] ?? ''} onChange={(event) => change("LIBELLE_UNITE_1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Unité piquette"}</span>
-          <input data-testid={"LIBELLE_UNITE_2"} value={values["LIBELLE_UNITE_2"] ?? ''} onChange={(event) => change("LIBELLE_UNITE_2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Qté en stock"}</span>
-          <input data-testid={"QTE_STOCK"} value={values["QTE_STOCK"] ?? ''} onChange={(event) => change("QTE_STOCK", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Qté piquette en stock"}</span>
-          <input data-testid={"QTE_PIQUETTE_STOCK"} value={values["QTE_PIQUETTE_STOCK"] ?? ''} onChange={(event) => change("QTE_PIQUETTE_STOCK", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Manquant"}</span>
-          <input data-testid={"MANQUANT_QTE"} value={values["MANQUANT_QTE"] ?? ''} onChange={(event) => change("MANQUANT_QTE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Manquant piquette"}</span>
-          <input data-testid={"MANQUANT_QTE_PIQUETTE"} value={values["MANQUANT_QTE_PIQUETTE"] ?? ''} onChange={(event) => change("MANQUANT_QTE_PIQUETTE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"Sel"} checked={values["Sel"] === 'true'} onChange={(event) => change("Sel", String(event.target.checked))} />
-          {"sel"}
-        </label>
-        <label className="field">
-          <span>{"Degré en stock"}</span>
-          <input data-testid={"DEGRE_STOCK"} value={values["DEGRE_STOCK"] ?? ''} onChange={(event) => change("DEGRE_STOCK", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Alcool en stock"}</span>
-          <input data-testid={"ALCOOL_STOCk"} value={values["ALCOOL_STOCk"] ?? ''} onChange={(event) => change("ALCOOL_STOCk", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Alcool constaté"}</span>
-          <input data-testid={"ALCOOL_CONSTATE"} value={values["ALCOOL_CONSTATE"] ?? ''} onChange={(event) => change("ALCOOL_CONSTATE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Alcool manquant"}</span>
-          <input data-testid={"MANQUANT_ALCOOL"} value={values["MANQUANT_ALCOOL"] ?? ''} onChange={(event) => change("MANQUANT_ALCOOL", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"Int_Impression"} checked={values["Int_Impression"] === 'true'} onChange={(event) => change("Int_Impression", String(event.target.checked))} />
-          {"Interrupteur"}
-        </label>
-        <label className="field">
-          <span>{"Année :"}</span>
-          <input data-testid={"SaiAnnee"} value={values["SaiAnnee"] ?? ''} onChange={(event) => change("SaiAnnee", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Mois :"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Cmb_Mois"} value={values["Cmb_Mois"] ?? ''} onChange={(event) => change("Cmb_Mois", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Date de l'inventaire :"}</span>
-          <input data-testid={"SaiDateHEURE"} value={values["SaiDateHEURE"] ?? ''} onChange={(event) => change("SaiDateHEURE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date de début :"}</span>
-          <input data-testid={"SaiDATE_DEBUT"} value={values["SaiDATE_DEBUT"] ?? ''} onChange={(event) => change("SaiDATE_DEBUT", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <div className="stack" data-page="operation-de-manquant-inventaire">
+      <nav className="breadcrumb" aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">
+          Accueil
+        </a>
+        <a href="#/historique-des-operations">
+          Historique des opérations
+        </a>
+        <span aria-current="page">
+          Opération de manquant/inventaire
+        </span>
+      </nav>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">
+            Opération de manquant/inventaire
+          </h1>
+          <p className="page-subtitle">
+            Inventaire d'un site : stock théorique, quantités et degrés constatés, manquants calculés.
+          </p>
+        </div>
+      </div>
+      {/* Message et question en tête de page : visibles sans défiler, et avant les replis qui documentent les
+          mêmes textes (fermés, donc masqués). */}
+      <Message texte={message} ton={tonMessage} />
+      {/* `Dialogue(…)` d'origine : boîte du socle au titre de la fenêtre, la question d'origine affichée comme un
+          message (`.message`), « Non » (Annuler) par défaut. */}
+      {question && (
+        <Dialogue
+          titre="Opération de manquant/inventaire"
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestion(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setQuestion(null)}>
+                Non
+              </Bouton>
+              <Bouton variante="principal" onClick={question.onOui}>
+                Oui
+              </Bouton>
+            </>
+          }
+        >
+          <Message texte={question.question} ton="info" />
+          {question.detail && <p>{question.detail}</p>}
+        </Dialogue>
+      )}
+      <div className="card card--accent">
+        <CarteEnTete>
+          <CarteTitre>
+            {`Inventaire de ${moisChoisi.toLowerCase()} ${values.SaiAnnee ?? ''}`.trim()}
+          </CarteTitre>
+        </CarteEnTete>
+        <CarteSousTitre>
+          {enTete.join(' · ')}
+        </CarteSousTitre>
+      </div>
+      <EtapesParcours
+        libelle="Étapes de l'inventaire"
+        etapes={['Période et site', 'Saisie des quantités constatées', 'Validation']}
+        courante={saisieCommencee ? 1 : 0}
+      />
+      <Carte id="etat-controles" aria-labelledby="t-controles">
+        <CarteEnTete>
+          <CarteTitre id="t-controles">
+            État des contrôles
+          </CarteTitre>
+          <CarteSousTitre>
+            Feux des règles métier de l'opération
+          </CarteSousTitre>
+        </CarteEnTete>
+        <div className="row">
+          <Badge title={etat.detailBloquantes || undefined}>
+            {etat.bloquantes}
+          </Badge>
+          <Badge title={etat.detailAlertes || undefined}>
+            {etat.alertes}
+          </Badge>
+          {etat.global && (
+            <Badge ton={etat.global.ton}>
+              <span className="dot"></span>
+              {etat.global.libelle}
+            </Badge>
+          )}
+          <span className="spacer"></span>
+          <a className="btn btn--ghost btn--small" href="#/detail-des-messages" aria-describedby="t-controles" onClick={() => btnDetail()}>
+            <Icone nom="info" />
+            Détail des messages
+          </a>
+          <Bouton variante="fantome" taille="petit" aria-describedby="t-controles" onClick={() => actualiser()}>
+            <Icone nom="refresh" />
+            Actualiser
+          </Bouton>
+          {/* « Plus d'actions » toujours ouvert : le lien reste visible (DECISIONS.md, solution de la page du socle). */}
+          <details className="menu inventaire-menu" open>
+            <summary className="btn btn--ghost btn--small" onClick={(event) => event.preventDefault()}>
+              Plus d'actions
+            </summary>
+            <div className="menu__list">
+              <a className="btn" href="#/operation-de-manquant-inventaire" aria-describedby="t-controles" onClick={(event) => deverrouillerLesErreursBloquantes(event)}>
+                <Icone nom="lock" />
+                Déverrouiller les erreurs bloquantes
+              </a>
+            </div>
+          </details>
+        </div>
+        <Aide>
+          La validation est interrompue tant qu'une erreur bloquante reste allumée.
+        </Aide>
+      </Carte>
+      <Aide>
+        Les champs marqués * sont obligatoires.
+      </Aide>
+      <div className="grid-main">
+        <Carte aria-labelledby="t-entete">
+          <CarteEnTete>
+            <CarteTitre id="t-entete">
+              Période et site de l'inventaire
+            </CarteTitre>
+          </CarteEnTete>
+          <GrilleFormulaire>
+            <Champ>
+              <Libelle obligatoire htmlFor="inv-annee">
+                Année
+              </Libelle>
+              <Saisie id="inv-annee" inputMode="numeric" aria-required="true" disabled={saisieCommencee} value={values.SaiAnnee ?? ''} onChange={(event) => change('SaiAnnee', event.target.value)} onBlur={(event) => majAaaamm(event.target.value, values.Cmb_Mois ?? '')} />
+            </Champ>
+            <Champ>
+              <Libelle obligatoire htmlFor="inv-mois">
+                Mois
+              </Libelle>
+              <Liste id="inv-mois" aria-required="true" disabled={saisieCommencee} value={values.Cmb_Mois ?? ''} onChange={(event) => changerMois(event.target.value)}>
+                {MOIS.map((libelle, rang) => (
+                  <option key={libelle} value={String(rang + 1)}>
+                    {libelle}
+                  </option>
+                ))}
+              </Liste>
+            </Champ>
+            <Champ>
+              <Libelle obligatoire htmlFor="op-date">
+                Date de l'inventaire
+              </Libelle>
+              <Saisie id="op-date" type="date" aria-required="true" aria-describedby="op-date-aide" disabled={saisieCommencee} value={dateInventaire} onChange={(event) => change('SaiDateHEURE_DATE', event.target.value)} />
+              <Aide id="op-date-aide">
+                Jour et mois égaux au jour de manquant paramétré, dans un mois dont la DRM n'est pas encore déposée.
+              </Aide>
+            </Champ>
+            <Champ>
+              <Libelle obligatoire htmlFor="op-heure">
+                Heure de l'inventaire
+              </Libelle>
+              <Saisie id="op-heure" type="time" aria-required="true" aria-describedby="op-date-aide" disabled={saisieCommencee} value={heureInventaire} onChange={(event) => change('SaiDateHEURE_HEURE', event.target.value)} />
+            </Champ>
+            <Champ>
+              <Libelle obligatoire htmlFor="op-libelle">
+                Libellé de l'opération
+              </Libelle>
+              <Saisie id="op-libelle" aria-required="true" value={values.Sai_LIBELLE_OPERATION ?? ''} onChange={(event) => change('Sai_LIBELLE_OPERATION', event.target.value)} />
+            </Champ>
+            <Champ>
+              <Libelle obligatoire htmlFor="op-site">
+                Site apporteur
+              </Libelle>
+              <Liste id="op-site" aria-required="true" disabled={saisieCommencee} value={values.IDSITES_DISTILLERIES ?? ''} onChange={(event) => changerSite(event.target.value)}>
+                <option value="">—</option>
+                {sites.map((s) => (
+                  <option key={texte(s.IDSITES_DISTILLERIES)} value={texte(s.IDSITES_DISTILLERIES)}>
+                    {texte(s.LIBELLE)}
+                  </option>
+                ))}
+              </Liste>
+            </Champ>
+            <Champ>
+              <Libelle htmlFor="op-se">
+                Sous entrepositaire
+              </Libelle>
+              <Liste id="op-se" disabled={saisieCommencee} value={values.IDSOUS_ENTREPOSITAIRES ?? ''} onChange={(event) => change('IDSOUS_ENTREPOSITAIRES', event.target.value)}>
+                <option value="">—</option>
+                {sousEntrepositairesDuSite.map((s) => (
+                  <option key={texte(s.IDSOUS_ENTREPOSITAIRES)} value={texte(s.IDSOUS_ENTREPOSITAIRES)}>
+                    {texte(s.LIBELLE)}
+                  </option>
+                ))}
+              </Liste>
+            </Champ>
+          </GrilleFormulaire>
+          {!saisieCommencee && (
+            <div className="row">
+              <span className="spacer"></span>
+              <Bouton aria-describedby="entete-aide" onClick={() => void commencerLaSaisie()}>
+                <Icone nom="list" />
+                Commencer la saisie
+              </Bouton>
+            </div>
+          )}
+          <Aide id="entete-aide">
+            Charge, après confirmation, les produits en stock du site pour la saisie des quantités constatées ; la période et le site ne se modifient plus ensuite.
+          </Aide>
+        </Carte>
+        <aside className="stack" aria-label="Options et messages de l'opération">
+          <Carte aria-labelledby="t-options">
+            <CarteEnTete>
+              <CarteTitre id="t-options">
+                Options
+              </CarteTitre>
+            </CarteEnTete>
+            <Champ>
+              <Libelle className="check" htmlFor="op-impression">
+                <Case className="switch" id="op-impression" checked={values.Int_Impression === 'true'} onChange={(event) => change('Int_Impression', String(event.target.checked))} />
+                Impression de l'opération
+              </Libelle>
+            </Champ>
+            <Champ>
+              <Libelle htmlFor="op-debut">
+                Date de début
+              </Libelle>
+              <Saisie id="op-debut" type="date" value={values.SaiDATE_DEBUT ?? ''} onChange={(event) => change('SaiDATE_DEBUT', event.target.value)} />
+            </Champ>
+          </Carte>
+          <details className="fold">
+            <summary>
+              Messages des contrôles de l'opération
+            </summary>
+            <div className="fold__body">
+              <ul className="list">
+                <li className="list__item">
+                  <Badge ton="info">
+                    Question
+                  </Badge>
+                  <span className="list__main">
+                    <strong>
+                      Confirmez-vous la validation de l'opération ?
+                    </strong>
+                    <small>
+                      Valider · avant l'enregistrement de l'inventaire
+                    </small>
+                  </span>
+                </li>
+                {[
+                  ["Date de l'opération non valide", 'date absente ou incorrecte'],
+                  ['D.R.M de [mois] [année] déjà déposée', "la DRM du mois de l'inventaire est déposée"],
+                  ["Heure de l'opération non valide", 'heure absente ou à 00:00'],
+                  ["Libellé de l'opération non saisi", 'libellé vide'],
+                  ["Type de l'opération non défini", "type d'opération absent"],
+                  ['Site apporteur non saisi', 'aucun site choisi'],
+                  ["Aucun produit dans l'inventaire", 'aucune ligne chargée'],
+                  ["Aucun produit saisi dans l'inventaire", 'lignes chargées mais aucune quantité constatée saisie'],
+                  ["Jour et mois de l'opération : [JJ/MM] ne correspondent pas au paramétrage du jour et mois de manquant : [JJ/MM]", "date de l'inventaire différente du jour de manquant paramétré"],
+                ].map(([libelle, cas]) => (
+                  <li key={libelle} className="list__item">
+                    <Badge ton="alerte">
+                      Contrôle
+                    </Badge>
+                    <span className="list__main">
+                      <strong>
+                        {libelle}
+                      </strong>
+                      <small>
+                        {`Ouverture, Valider · ${cas}`}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+          <details className="fold">
+            <summary>
+              Messages des paramètres à l'ouverture
+            </summary>
+            <div className="fold__body">
+              <ul className="list">
+                {[
+                  ['La famille doit être comprise entre 0 et 50 caractères', 'famille du paramètre vide ou de plus de 50 caractères (le message peut être précédé de « Famille : [famille] Clé : [clé] »)'],
+                  ['La clé doit être comprise entre 0 et 50 caractères', 'clé du paramètre vide ou de plus de 50 caractères (le message peut être précédé de « Famille : [famille] Clé : [clé] »)'],
+                  ['Famille : [famille] Clé : [clé] Valeur : [valeur] — La valeur doit être comprise entre 0 et 255 caractères', 'valeur du paramètre de plus de 255 caractères'],
+                  ["Le paramètre [famille] [clé] n'est pas défini comme un paramètre valide", 'paramètre inconnu des définitions'],
+                  ['Le paramètre [titre] doit être un booléen (0,1)', "paramètre booléen d'une autre valeur que 0 ou 1"],
+                  ['Le paramètre [titre] doit être numérique', 'paramètre numérique non numérique'],
+                  ['Le paramètre [titre] a comme nombre de décimale(s) : [nombre de décimales]', 'trop de décimales'],
+                  ['Le paramètre [titre] a comme borne minimum : [borne minimum]', 'valeur numérique ou date sous la borne minimum'],
+                  ['Le paramètre [titre] a comme borne maximum : [borne maximum]', 'valeur numérique ou date au-dessus de la borne maximum'],
+                  ['Le paramètre [titre] doit être une date', "paramètre date dont la valeur n'est pas une date"],
+                ].map(([libelle, cas]) => (
+                  <li key={libelle} className="list__item">
+                    <Badge ton="danger">
+                      Erreur
+                    </Badge>
+                    <span className="list__main">
+                      <strong>
+                        {libelle}
+                      </strong>
+                      <small>
+                        {`Ouverture · ${cas}`}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        </aside>
+      </div>
+      <Carte id="lignes" aria-labelledby="t-lignes">
+        <CarteEnTete>
+          <CarteTitre id="t-lignes">
+            Quantités constatées
+          </CarteTitre>
+          <Badge>
+            {pluriel(lignes.length, 'produit', 'produits')}
+          </Badge>
+        </CarteEnTete>
+        <Aide>
+          Saisissez la quantité et le degré constatés ; le manquant est l'écart entre le stock et le constaté.
+        </Aide>
+        <ZoneTableau>
+          <Tableau>
+            <caption>
+              Produits de l'inventaire : stock, constaté et manquant
+            </caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col">
+                  Sélection
+                </th>
+                <th scope="col">
+                  <span>
+                    Libellé
+                  </span>
+                  <br />
+                  <small>
+                    {'Code · Famille · Capacité bouteille · Sens'}
+                  </small>
+                </th>
+                <th scope="col">
+                  <span>
+                    Produit douane
+                  </span>
+                  <br />
+                  <small>
+                    Catégorie
+                  </small>
+                </th>
+                <th scope="col">
+                  <span>
+                    Type de droit
+                  </span>
+                  <br />
+                  <small>
+                    {'Circulation · Sécurité sociale'}
+                  </small>
+                </th>
+                <th scope="col" className="table__num">
+                  <span>
+                    Qté en stock
+                  </span>
+                  <br />
+                  <small>
+                    {'Degré en stock · Piquette en stock'}
+                  </small>
+                </th>
+                <th scope="col" className="table__num">
+                  <span>
+                    Qté constatée
+                  </span>
+                  <br />
+                  <small>
+                    {'Unité · Unité de stockage 1'}
+                  </small>
+                </th>
+                <th scope="col" className="table__num">
+                  Degré constaté
+                </th>
+                <th scope="col" className="table__num">
+                  <span>
+                    Piquette constatée
+                  </span>
+                  <br />
+                  <small>
+                    {'Unité piquette · code'}
+                  </small>
+                </th>
+                <th scope="col" className="table__num">
+                  <span>
+                    Manquant
+                  </span>
+                  <br />
+                  <small>
+                    Manquant piquette
+                  </small>
+                </th>
+                <th scope="col" className="table__num">
+                  <span>
+                    Alcool manquant
+                  </span>
+                  <br />
+                  <small>
+                    {'En stock · Constaté'}
+                  </small>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
+              {lignes.map((ligne, index) => {
+                const produit = texte(ligne.LIBELLE_PRODUIT);
+                return (
+                  <tr key={`${texte(ligne.IDOPERATIONS_LIGNES)}-${index}`} className={index === selection ? 'is-selected' : undefined} aria-selected={index === selection} onClick={() => setSelection(index)}>
+                    <td>
+                      <Case aria-label={`Sélectionner ${produit}`} checked={ligne.Sel === true} onChange={(event) => changerSel(index, event.target.checked)} />
+                    </td>
+                    <td>
+                      <div className="cell-main">
+                        <Icone nom="tag" />
+                        <span>
+                          <strong>
+                            {produit}
+                          </strong>
+                          <small>
+                            {[texte(ligne.CODE_PRODUIT), texte(ligne.LIBELLE_FAMILLE), quantiteUnite(ligne.CAPACITE_BOUTEILLE, 'l'), ligne.PRODUIT_ENTREE === true ? 'entrée' : 'sortie'].join(' · ')}
+                          </small>
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <span>
+                        {texte(ligne.LIBELLE_PRODUIT_DOUANE)}
+                      </span>
+                      <br />
+                      <small className="muted">
+                        {texte(ligne.CODE_CATEGORIE_PRODUIT)}
+                      </small>
+                    </td>
+                    <td>
+                      <span>
+                        {texte(ligne.LIBELLE_TYPE_DROIT)}
+                      </span>
+                      <br />
+                      <small className="muted">
+                        {`${formatMontant(nombre(ligne.DROIT_CIRCULATION))} · ${formatMontant(nombre(ligne.DROIT_SECU))}`}
+                      </small>
+                    </td>
+                    <td className="table__num">
+                      <span>
+                        {quantiteUnite(ligne.QTE_STOCK, ligne.LIBELLE_UNITE_1)}
+                      </span>
+                      <br />
+                      <small className="muted">
+                        {`${quantiteUnite(ligne.DEGRE_STOCK, '% vol.')} · ${quantiteUnite(ligne.QTE_PIQUETTE_STOCK, ligne.LIBELLE_UNITE_2)}`}
+                      </small>
+                    </td>
+                    <td className="table__num">
+                      <Saisie inputMode="decimal" aria-label={`Quantité constatée, ${produit}`} value={texte(ligne.QTE_CONSTATEE)} onChange={(event) => changerLigne(index, 'QTE_CONSTATEE', event.target.value)} />
+                      <br />
+                      <small className="muted">
+                        {`${texte(ligne.LIBELLE_UNITE_1)} · ${texte(ligne.CODE_UNITE_1)}`}
+                      </small>
+                    </td>
+                    <td className="table__num">
+                      <Saisie inputMode="decimal" aria-label={`Degré d'alcool constaté en % vol., ${produit}`} value={texte(ligne.DEGRE)} onChange={(event) => changerLigne(index, 'DEGRE', event.target.value)} />
+                    </td>
+                    <td className="table__num">
+                      {/* `QTE_PIQUETTE_CONSTATEE` (entrée dans le champ) : sans unité piquette, la saisie est refusée. */}
+                      <Saisie inputMode="decimal" aria-label={`Quantité piquette constatée, ${produit}`} disabled={identifiant(ligne.IDUNITES_STOCKAGES_2) < 1} value={texte(ligne.QTE_PIQUETTE_CONSTATEE)} onChange={(event) => changerLigne(index, 'QTE_PIQUETTE_CONSTATEE', event.target.value)} />
+                      <br />
+                      <small className="muted">
+                        {`${texte(ligne.LIBELLE_UNITE_2)} · ${texte(ligne.CODE_UNITE_2)}`}
+                      </small>
+                    </td>
+                    <td className="table__num">
+                      <strong>
+                        {quantiteUnite(ligne.MANQUANT_QTE, ligne.LIBELLE_UNITE_1)}
+                      </strong>
+                      <br />
+                      <small className="muted">
+                        {`piquette ${quantiteUnite(ligne.MANQUANT_QTE_PIQUETTE, ligne.LIBELLE_UNITE_2)}`}
+                      </small>
+                    </td>
+                    <td className="table__num">
+                      <strong>
+                        {alcoolPuissance(ligne.MANQUANT_ALCOOL)}
+                      </strong>
+                      <br />
+                      <small className="muted">
+                        {`${formatNombre(nombre(ligne.ALCOOL_STOCk), 2)} · ${formatNombre(nombre(ligne.ALCOOL_CONSTATE), 2)}`}
+                      </small>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"BtnOK"} onClick={() => void valider()}>
-          {"Valider"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"BtnOK_ENTETE"} onClick={() => void commencerLaSaisie()}>
-          {"Commencer la saisie"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail()}>
-          {"Btn_Detail"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+      </Carte>
+      <CartePied>
+        <span className="muted">
+          Produits
+        </span>
+        <Montant>
+          {formatNombre(lignes.length)}
+        </Montant>
+        <span className="spacer"></span>
+        <Bouton variante="principal" disabled={fermetureDemandee} onClick={() => void valider()}>
+          <Icone nom="check" />
+          Valider l'inventaire
+        </Bouton>
+        <Bouton onClick={() => fermerAction()}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+    </div>
   );
 }

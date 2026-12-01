@@ -1,1293 +1,1294 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_Operation_Embouteillage (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Opération d'embouteillage » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L2 — Opérations de cave] Fen_Operation_Embouteillage (« Opération d'embouteillage »)", () => {
+test.describe("Opérations de cave › Opération d'embouteillage", { tag: ["@page-operation-d-embouteillage"] }, () => {
   test("Ajouter — cas nominal", { tag: ["@attend-L14"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.locator("[data-ecran=\"Table_PRODUITS\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.locator("[data-page=\"liste-des-produits\"]").first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R1 : PAS Datevalide(dDateHeureOp..PartieDate)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R48", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R48"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Date de l'opération non valide", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Date de l'opération non valide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R2 : Datevalide(dDateHeureOp..PartieDate) ET PAS Controle_DepotDRM(:m_AAAAMM)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R49", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R49"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    // Message calculé à l'origine : D.R.M de [sMois] [Gauche(:m_AAAAMM, 4)] déjà déposée.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    // Message attendu : D.R.M de … … déjà déposée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R3 : PAS heureValide(dDateHeureOp..PartieHeure) OU dDateHeureOp..PartieHeure = repete(0, 9)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R50", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R50"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Heure de l'opération non valide", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Heure de l'opération non valide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R4 : SansEspace(:LIBELLE_OPERATION) = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R51", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R51"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Libelle de l'opération non saisi", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Libelle de l'opération non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R5 : IDTYPE_OPERATION = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R52", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R52"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Type de l'opération non défini", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Type de l'opération non défini", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R6 : :IDSITES_DISTILLERIES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R53", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R53"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Site apporteur non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Site apporteur non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R7 : :m_IDTYPE_OPERATION = nOperation_Inventaire ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R54", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R54"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits dans l'inventaire", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits dans l'inventaire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R8 : :m_IDTYPE_OPERATION = nOperation_Inventaire ET PAS (:tTab_Lignes_En_Sorties..Occurrence = 0) ET PAS bOk", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R55", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R55"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produit saisi dans l'inventaire", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produit saisi dans l'inventaire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R9 : :m_IDTYPE_OPERATION = nOperation_Inventaire ET Droite(Composant_Parametres.Parametre_Lit(\"Dossier[Préférences]\", \"DateManquant\"), 4) <> Droite(:m_DATE_MVT..PartieDate, 4)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R56", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R56"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    // Message calculé à l'origine : Jour et mois de l'opération : [DateVersChaîne(:m_DATE_MVT..PartieDate, "JJ/MM")] ne correspondent pas au paramétrage du jour et mois de manquant : [DateVersChaîne(Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "DateManquant"), "JJ/MM")].
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    // Message attendu : Jour et mois de l'opération : … ne correspondent pas au paramétrage du jour et mois de manquant : …", "DateManquant"), "JJ/MM")].
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R10 : :m_IDTYPE_OPERATION = nOperation_Apport ET :tTab_Lignes_En_Sorties..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R57", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R57"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Présence de produits en sortie non autorisé en apport", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Présence de produits en sortie non autorisé en apport", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R11 : :m_IDTYPE_OPERATION = nOperation_Apport ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R58", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R58"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R12 : :m_IDTYPE_OPERATION = nOperation_Apport ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R59", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R59"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R13 : :m_IDTYPE_OPERATION = nOperation_Apport ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R60", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R60"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R14 : :m_IDTYPE_OPERATION = nOperation_Achat ET :tTab_Lignes_En_Sorties..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R61", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R61"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Présence de produits en sortie non autorisé en achat", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Présence de produits en sortie non autorisé en achat", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R15 : :m_IDTYPE_OPERATION = nOperation_Achat ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R62", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R62"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R16 : :m_IDTYPE_OPERATION = nOperation_Achat ET :IDFOURNISSEURS = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R63", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R63"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Fournisseur obligatoire en achat", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Fournisseur obligatoire en achat", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R17 : :m_IDTYPE_OPERATION = nOperation_Achat ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R64", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R64"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R18 : :m_IDTYPE_OPERATION = nOperation_Achat ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R65", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R65"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R19 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :tTab_Lignes_En_Sorties..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R66", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R66"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Présence de produits en sortie non autorisé en achat", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Présence de produits en sortie non autorisé en achat", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R20 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R67", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R67"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R21 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :IDSITES_DISTILLERIES_EXTERNE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R68", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R68"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Site apporteur d'origine non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Site apporteur d'origine non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R22 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET :IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R69", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R69"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
-    // IDSOUS_ENTREPOSITAIRES laissé vide : la règle doit se déclencher.
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Site apporteur d'origine identique à celui de destination", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
+    // « Sous entrepositaire » laissé vide : la règle doit se déclencher.
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Site apporteur d'origine identique à celui de destination", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R23 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R70", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R70"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R24 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R71", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R71"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R25 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R72", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R72"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R26 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R73", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R73"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R27 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..nom, :IDSITES_DISTILLERIES)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R74", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R74"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R28 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET PAS (HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..nom, :IDSITES_DISTILLERIES))", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R75", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R75"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    // Message calculé à l'origine : Le site apporteur : [:m_LIBELLE_SITE] ne contient pas de compteur alcoolique.
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    // Message attendu : Le site apporteur : … ne contient pas de compteur alcoolique.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R29 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET PAS (:IDSITES_DISTILLERIES > 0)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R76", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R76"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R30 : :m_IDTYPE_OPERATION = nOperation_Distillation ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_ALCOOL_APRES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R77", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R77"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Compteur alcoolique index alcool après à 0", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique index alcool après à 0", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R31 : :m_IDTYPE_OPERATION = nOperation_Distillation ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_volume_APRES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R78", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R78"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Compteur alcoolique index volume après à 0", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique index volume après à 0", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R32 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R79", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R79"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R33 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R80", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R80"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R34 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..Nom, :IDSITES_DISTILLERIES)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R81", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R81"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R35 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET PAS (HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..Nom, :IDSITES_DISTILLERIES))", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R82", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R82"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    // Message calculé à l'origine : Le site apporteur : [:m_LIBELLE_SITE] ne contient pas de compteur alcoolique.
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    // Message attendu : Le site apporteur : … ne contient pas de compteur alcoolique.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R36 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET PAS (:IDSITES_DISTILLERIES > 0)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R83", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R83"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R37 : :m_IDTYPE_OPERATION = nOperation_Repasse ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_ALCOOL_APRES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R84", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R84"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Compteur alcoolique index alcool après à 0", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique index alcool après à 0", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R38 : :m_IDTYPE_OPERATION = nOperation_Repasse ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_VOLUME_APRES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R85", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R85"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Compteur alcoolique index volume après à 0", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique index volume après à 0", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R39 : :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R86", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R86"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R40 : :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R87", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R87"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R41 : :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :NUM_TIMBRE = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R88", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R88"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R42 : :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R89", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R89"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R43 : :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R90", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R90"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R44 : :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :NUM_TIMBRE = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R91", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R91"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R45 : :m_IDTYPE_OPERATION = nOperation_Regularisation ET :tTab_Lignes_En_Entrees..Occurrence = 0 ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R92", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R92"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits saisi", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R46 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :tTab_Lignes_En_Entrees..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R93", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R93"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Présence de produits en entrée non autorisé en relogement sortie", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Présence de produits en entrée non autorisé en relogement sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R47 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R94", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R94"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R48 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :IDSITES_DISTILLERIES_EXTERNE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R95", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R95"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Site apporteur de destination non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Site apporteur de destination non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R49 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET :IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R96", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R96"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
-    // IDSOUS_ENTREPOSITAIRES laissé vide : la règle doit se déclencher.
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Site apporteur de destination identique à celui d'origine", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
+    // « Sous entrepositaire » laissé vide : la règle doit se déclencher.
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Site apporteur de destination identique à celui d'origine", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R50 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET PAS (:IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE) ET :m_CODE_SOUS_ENTREPOSITAIRE <> :m_CODE_SOUS_ENTREPOSITAIRE_EXTERNE", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R97", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R97"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES laissé vide : la règle doit se déclencher.
-    // IDSOUS_ENTREPOSITAIRES laissé vide : la règle doit se déclencher.
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    // Message calculé à l'origine : Sous entrepositaire : '[:m_CODE_SOUS_ENTREPOSITAIRE]' différent du sous entrepositaire externe : '[:m_CODE_SOUS_ENTREPOSITAIRE_EXTERNE]'.
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » laissé vide : la règle doit se déclencher.
+    // « Sous entrepositaire » laissé vide : la règle doit se déclencher.
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    // Message attendu : Sous entrepositaire : '…' différent du sous entrepositaire externe : '…'.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R51 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R98", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R98"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R52 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R99", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R99"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R53 : :m_IDTYPE_OPERATION = nOperation_Vente ET :tTab_Lignes_En_Entrees..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R100", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R100"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Présence de produits en entrée non autorisé en vente/CF", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Présence de produits en entrée non autorisé en vente/CF", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R54 : :m_IDTYPE_OPERATION = nOperation_Vente ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R101", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R101"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R55 : :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDCLIENTS = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R102", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R102"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Client obligatoire en vente/CF", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Client obligatoire en vente/CF", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R56 : :m_IDTYPE_OPERATION = nOperation_Vente ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R103", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R103"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R57 : :m_IDTYPE_OPERATION = nOperation_Vente ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R104", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R104"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    // « Produit » : choisir une valeur dans la liste.
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R58 : :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDTYPE_SORTIE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R105", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R105"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Type de sortie non saisi", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Type de sortie non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajouter — règle Cl_Operation_Generique/Controle_Operation/R59 : :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDTYPE_REGIE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Ajouter — règle COM-R106", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R106"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
     {
-      const choix = ecran.getByTestId("IDSITES_DISTILLERIES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSITES_DISTILLERIES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("IDSOUS_ENTREPOSITAIRES").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Sous entrepositaire", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Sous entrepositaire", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    await ecran.getByTestId("Btn_Ajouter").click();
-    await expect(page.getByText("Type de régie non saisi", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    await ecran.getByRole("link", { name: "Ajouter un produit", exact: true }).click();
+    await expect(page.getByText("Type de régie non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Enlever — cas nominal", async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Enlever").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("button", { name: "Enlever la ligne", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    // Dialogue attendu : Dialogue (à vérifier).
+    // Question à l'utilisateur attendue.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Enlever — règle Fen_Operation_Embouteillage/Supprimer_Selection/R1 : Dialogue(\"Confirmez-vous la suppression de la ligne N° : %1 Produit : %2 Quantité : %3\", nIndex, Table_OPERATIONS_LIGNES[nIndex].CODE_PRODUIT, Table_OPERATIONS_LIGNES[nIndex].QTE) = 2", async ({ page }) => {
+  test("Enlever — règle OPE-R10", { tag: ["@attend-L14", "@regle-OPE-R10"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // IDSOUS_ENTREPOSITAIRES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("Btn_Enlever").click();
-    // Message calculé à l'origine : Confirmez-vous la suppression de la ligne N° : [nIndex] Produit : [Table_OPERATIONS_LIGNES[nIndex].CODE_PRODUIT] Quantité : [Table_OPERATIONS_LIGNES[nIndex].QTE].
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » : choisir une valeur dans la liste.
+    // « Sous entrepositaire » : choisir une valeur dans la liste.
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("button", { name: "Enlever la ligne", exact: true }).click();
+    // Message attendu : Confirmez-vous la suppression de la ligne N° : … Produit : ….CODE_PRODUIT] Quantité : ….QTE].
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider — cas nominal", { tag: ["@attend-L0", "@procedure-partagee"] }, async ({ page }) => {
+  test("Valider — cas nominal", { tag: ["@attend-L0", "@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").last();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").last();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // IDSOUS_ENTREPOSITAIRES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » : choisir une valeur dans la liste.
+    // « Sous entrepositaire » : choisir une valeur dans la liste.
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("BtnOK").click();
-    await page.getByTestId("BTN_Oui").click();
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Ouvre Composant_Jauge.FEN_jauge à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Ouvre FEN_jauge_Libre à l'origine : remplacé par les dialogues communs, rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
-    // Dialogue attendu : ouinon (à vérifier).
+    // Question à l'utilisateur attendue.
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
     // Écriture attendue : création OPERATIONS_ENTETES.
     // Écriture attendue : modification COMPTEURS_ALCOOL.
     // Écriture attendue : suppression OPERATIONS_LIGNES.
@@ -1296,178 +1297,178 @@ test.describe("[L2 — Opérations de cave] Fen_Operation_Embouteillage (« Opé
     // Écriture attendue : création STOCKS_PRODUITS.
   });
 
-  test("Valider — règle Fen_Operation_Embouteillage/RAD_VALIDE/R1 : PAS FeuxTricolores.Controle_Feux(Vrai, Faux)", async ({ page }) => {
+  test("Valider — règle OPE-R11", { tag: ["@regle-OPE-R11"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Valider — règle Fen_Operation_Embouteillage/RAD_VALIDE/R2 : Dialogue(\"Confirmez-vous la validation de l'opération ?\") = 2", async ({ page }) => {
+  test("Valider — règle OPE-R12", { tag: ["@attend-L14", "@regle-OPE-R12"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
-    await expect(page.getByText("Confirmez-vous la validation de l'opération ?", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
+    await expect(page.getByText("Confirmez-vous la validation de l'opération ?", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle Fen_Operation_Embouteillage/RAD_VALIDE/R3 : PAS (nIDOPERATIONS_ENTETES = 0) ET PAS Supprime_Operation(nIDOPERATIONS_ENTETES, Vrai)", async ({ page }) => {
+  test("Valider — règle OPE-R13", { tag: ["@regle-OPE-R13"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // IDSOUS_ENTREPOSITAIRES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("BtnOK").click();
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » : choisir une valeur dans la liste.
+    // « Sous entrepositaire » : choisir une valeur dans la liste.
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Valider — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider — règle COM-R3", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider — règle COM-R4", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider — règle COM-R5", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider — règle Surcharge_WL/HEnregistre/R1 : HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider — règle COM-R11", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R11"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
-    // Message calculé à l'origine : [22].
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider — règle Gestion_Operations/Supprime_Operation/R1 : (bSilencieux _OU_ Gestion_Niveau_Securite.Demande_Autorisation(3, \"Suppression d'une opération\")) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, nIDOPERATIONS_ENTETES) ET Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) ET ((OPERATIONS_ENTETES.IDTYPE_OPERATION DANS (nOperation_Distillation, nOperation_Repasse)) = Faux _OU_ bSilencieux _OU_ ouinon(non, \"Les opérations de distillation et de repasse modifient les compteurs alcooliques.\", \"Leur suppression entraine un decalage entre l'index du compteur et le volume d'alcool produit.\", \"Vous devrez modifier l'index du compteur concerné par l'opération de façon manuelle.\", \"Confirmez-vous la suppression ?\")) ET (bSilencieux _OU_ ouinon(non, \"Confirmez-vous la suppression complète de l'opération N° \" + OPERATIONS_ENTETES.NUM_OPERATION + \" ?\", \"L'intégralité de l'opération sera supprimée.\") = Oui) ET (bSilencieux _OU_ ouinon(non, \"La suppression de l'opération N° \" + OPERATIONS_ENTETES.NUM_OPERATION + \" est irréversible et supprimera l'intégralité de l'opération.\", \"Confirmez-vous la suppression complète de l'opération N° \" + OPERATIONS_ENTETES.NUM_OPERATION + \" ?\")) ET PAS (bRetour)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider — règle COM-R107", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R107"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SaiDateHEURE").isVisible()) await ecran.getByTestId("SaiDateHEURE").fill("2026-01-01");
-    if (await ecran.getByTestId("Sai_LIBELLE_OPERATION").isVisible()) await ecran.getByTestId("Sai_LIBELLE_OPERATION").fill("Essai");
-    // IDSITES_DISTILLERIES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // IDSOUS_ENTREPOSITAIRES : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // Cmb_Produit : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUM_TIMBRE").isVisible()) await ecran.getByTestId("NUM_TIMBRE").fill("1");
-    if (await ecran.getByTestId("Sai_Degré").isVisible()) await ecran.getByTestId("Sai_Degré").fill("Essai");
-    if (await ecran.getByTestId("Sai_Qte").isVisible()) await ecran.getByTestId("Sai_Qte").fill("1");
-    if (await ecran.getByTestId("Sai_Unite_1").isVisible()) await ecran.getByTestId("Sai_Unite_1").fill("Essai");
-    if (await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").isVisible()) await ecran.getByTestId("Sai_CAPACITE_BOUTEILLE").fill("Essai");
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Sai_QTE_EN_STOCK").isVisible()) await ecran.getByTestId("Sai_QTE_EN_STOCK").fill("1");
-    if (await ecran.getByTestId("SaiDATE_DEBUT").isVisible()) await ecran.getByTestId("SaiDATE_DEBUT").fill("2026-01-01");
-    await ecran.getByTestId("BtnOK").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Suppression d'opération [sErreur].
+    if (await ecran.getByLabel("Date de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Date de l'opération", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Libellé de l'opération", { exact: true }).isVisible()) await ecran.getByLabel("Libellé de l'opération", { exact: true }).fill("Essai");
+    // « Site apporteur » : choisir une valeur dans la liste.
+    // « Sous entrepositaire » : choisir une valeur dans la liste.
+    // « Produit » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Qté", { exact: true }).isVisible()) await ecran.getByLabel("Qté", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Unité", { exact: true }).isVisible()) await ecran.getByLabel("Unité", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Capacité bouteille", { exact: true }).isVisible()) await ecran.getByLabel("Capacité bouteille", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression de l'opération", exact: true }).check();
+    if (await ecran.getByLabel("Stock", { exact: true }).isVisible()) await ecran.getByLabel("Stock", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de début", { exact: true }).isVisible()) await ecran.getByLabel("Date de début", { exact: true }).fill("2026-01-01");
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Suppression d'opération ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider — règle Gestion_Niveau_Securite/Demande_Autorisation/R1 : Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> \"\" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider — règle COM-R6", { tag: ["@attend-L14", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
-    // Message calculé à l'origine : Accès protégé niveau [nNiveauDemande] refusé..
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
+    // Message attendu : Accès protégé niveau … refusé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // La règle se déclenche quand l'écriture HSupprimeTout échoue : cela dépend de l'état de la base
   // (doublon, contrainte), pas des valeurs saisies. Préparer cette donnée, puis retirer `fixme`.
-  test.fixme("Valider — règle Gestion_Stocks/Recalcule_Stocks/R3 : HExécuteRequête(Req_Constate_Dernier_Inventaire) ET HExécuteRequête(Req_Mouvement_Depuis_Dernier_Inventaire) ET HExécuteRequête(Req_Stock_AU) ET PAS HSupprimeTout(STOCKS_PRODUITS)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Valider — règle COM-R108", { tag: ["@depend-appelant", "@regle-COM-R108"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Suppression des lignes de stocks échouées, opération abandonnée [sErreur].
+    await ecran.getByRole("button", { name: "Valider l'opération", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Suppression des lignes de stocks échouées, opération abandonnée ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/operation-d-embouteillage");
-    const ecran = page.locator("[data-ecran=\"Fen_Operation_Embouteillage\"]");
+    const ecran = page.locator("[data-page=\"operation-d-embouteillage\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDOPERATIONS_LIGNES").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Ligne d'opération" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 });

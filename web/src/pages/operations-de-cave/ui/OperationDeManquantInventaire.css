@@ -1,0 +1,7 @@
+/* Menu « Plus d'actions » toujours ouvert : sa liste reste dans le flux de la carte
+   au lieu de se superposer au contenu voisin (menu latéral, aide). */
+details.menu.inventaire-menu > .menu__list {
+  position: static;
+  min-width: 0;
+  margin-top: 4px;
+}
