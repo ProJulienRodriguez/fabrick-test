@@ -11,6 +11,7 @@ import {
   champsObligatoiresManquantsCollecte,
   champsObligatoiresManquantsExport,
   champsObligatoiresManquantsRacine,
+  champsObligatoiresManquantsTva,
   champsObligatoiresManquantsVirement,
   montantCollecte,
   ribSuitIban,
@@ -31,6 +32,10 @@ export function verifierFiches(): void {
   // Fiche racine comptable — Controle_Fiche_Local l. 745-749 : code, libellé, racine obligatoires.
   attendre(champsObligatoiresManquantsRacine({}).join(',') === 'CODE,LIBELLE,RACINE_COMPTABLE', 'racine vide');
   attendre(champsObligatoiresManquantsRacine({ CODE: 'C', LIBELLE: 'L', RACINE_COMPTABLE: '411' }).length === 0, 'racine complète');
+  // Fiche taux de TVA — Controle_Fiche_Local l. 744-747 : code, libellé obligatoires.
+  attendre(champsObligatoiresManquantsTva({}).join(',') === 'CODE,LIBELLE', 'taux de TVA vide');
+  attendre(champsObligatoiresManquantsTva({ CODE: 'C', LIBELLE: 'L' }).length === 0, 'taux de TVA complet');
+  attendre(champsObligatoiresManquantsTva({ CODE: '', LIBELLE: 'L' }).join(',') === 'CODE', 'taux de TVA sans code');
   // Fiche extraction comptable — Controle_Fiche_Local l. 731-733.
   attendre(champsObligatoiresManquantsExport({}).join(',') === 'DATE_EXPORT,LIBELLE', 'extraction vide');
   attendre(aucuneGenerationCochee({}), 'aucune génération cochée');

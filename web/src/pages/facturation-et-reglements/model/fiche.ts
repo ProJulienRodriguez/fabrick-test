@@ -7,6 +7,7 @@
 import type { Banques } from '../../../entities/banques';
 import type { ExportsComptables } from '../../../entities/exports-comptables';
 import type { RacineComptable } from '../../../entities/racine-comptable';
+import type { TvaTaux } from '../../../entities/tva-taux';
 import type { Virements } from '../../../entities/virements';
 
 /** Message d'origine de gclFiche:Validation (nResultat = 0), procedures-4.md l. 1525. */
@@ -42,6 +43,15 @@ export function champsObligatoiresManquantsVirement(fiche: Virements): Array<key
  */
 export function champsObligatoiresManquantsRacine(fiche: RacineComptable): Array<keyof RacineComptable> {
   const champs: Array<keyof RacineComptable> = ['CODE', 'LIBELLE', 'RACINE_COMPTABLE'];
+  return champs.filter((champ) => vide(fiche[champ]));
+}
+
+/**
+ * Fiche taux de TVA, Controle_Fiche_Local (docs/origine/fiche_tva_taux.md l. 744-747) : code et libellé
+ * (Controle_Champ_Obligatoire_Unitaire).
+ */
+export function champsObligatoiresManquantsTva(fiche: TvaTaux): Array<keyof TvaTaux> {
+  const champs: Array<keyof TvaTaux> = ['CODE', 'LIBELLE'];
   return champs.filter((champ) => vide(fiche[champ]));
 }
 
