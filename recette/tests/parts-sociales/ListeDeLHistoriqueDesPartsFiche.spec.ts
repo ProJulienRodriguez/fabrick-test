@@ -15,7 +15,7 @@ test.describe("Parts sociales › Fiche mouvement part sociale", { tag: ["@page-
     await expect(page.locator("[data-page=\"liste-des-libelles-des-mouvements\"]").first()).toBeVisible();
   });
 
-  test("Dévalider — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Dévalider — cas nominal", { tag: ["@attend-L19", "@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/ecran-principal");
     await page.locator("[data-page=\"ecran-principal\"]").getByRole("link", { name: "Nouveau mouvement", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-de-l-historique-des-parts-fiche\"]");
@@ -49,7 +49,7 @@ test.describe("Parts sociales › Fiche mouvement part sociale", { tag: ["@page-
     // Écriture attendue : modification PARTS_HISTORIQUE_MVT.
   });
 
-  test("Dévalider — règle COM-R6", { tag: ["@attend-connexion", "@depend-appelant", "@attend-L0", "@regle-COM-R6"] }, async ({ page }) => {
+  test("Dévalider — règle COM-R6", { tag: ["@attend-L19", "@attend-connexion", "@depend-appelant", "@attend-L0", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/ecran-principal");
     await page.locator("[data-page=\"ecran-principal\"]").getByRole("link", { name: "Nouveau mouvement", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-de-l-historique-des-parts-fiche\"]");
