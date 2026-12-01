@@ -103,6 +103,9 @@ test.describe("Parts sociales › Liste de l'historique des parts sociales", { t
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [PS-R4] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -151,6 +154,9 @@ test.describe("Parts sociales › Liste de l'historique des parts sociales", { t
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [PS-R6] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });

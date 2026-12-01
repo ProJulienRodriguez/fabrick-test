@@ -8,6 +8,7 @@ import { ContextePartsPort } from './application/ports/contexte-parts.port';
 import { PartsHistoriqueMvtRepository } from './application/ports/parts-historique-mvt.repository';
 import { ContextePartsEnMemoire, ContextePartsSurBase } from './infrastructure/persistence/contexte-parts.adapter';
 import { InMemoryPartsHistoriqueMvtRepository, PgPartsHistoriqueMvtRepository } from './infrastructure/persistence/parts-historique-mvt.repository';
+import { AmorcageJeuEssaiPartsSociales, JEU_ESSAI_EN_MEMOIRE } from './infrastructure/recette/amorcage-jeu-essai';
 import { PartsHistoriqueMvtController } from './presentation/http/parts-historique-mvt.controller';
 
 /**
@@ -31,6 +32,13 @@ import { PartsHistoriqueMvtController } from './presentation/http/parts-historiq
       // Lectures sur la base si DATABASE_URL est défini ; sans base, doublure vide (aucun code mouvement, solde 0).
       useFactory: (): ContextePartsPort => (hasDatabase() ? new ContextePartsSurBase() : new ContextePartsEnMemoire()),
     },
+    {
+      // Jeu d'essai amorcé au démarrage sans base seulement (recette avec l'API en mémoire) ; avec une base, c'est
+      // database/jeu-essai/parts-sociales.sql qui est chargé.
+      provide: JEU_ESSAI_EN_MEMOIRE,
+      useFactory: (): boolean => !hasDatabase(),
+    },
+    AmorcageJeuEssaiPartsSociales,
   ],
 })
 export class PartsSocialesModule {}

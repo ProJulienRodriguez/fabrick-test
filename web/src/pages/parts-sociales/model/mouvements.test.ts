@@ -8,6 +8,8 @@ import {
   AUCUNE_LIGNE,
   champsSaisissables,
   deciderOuverture,
+  deciderSuppression,
+  QUESTION_SUPPRESSION,
   devalidationVisible,
   estContrepartie,
   libelleAutomatique,
@@ -27,6 +29,13 @@ export function verifierMouvements(): void {
   verifier(deciderOuverture(999).nature === 'ouvrir', '[PS-R5] 999 lignes : ouverture directe');
   const longue = deciderOuverture(1000);
   verifier(longue.nature === 'question' && longue.question.startsWith('Vous avez demandé à passer en modification sur 1000 fiche(s).'), '[PS-R5] 1000 lignes : question d\'origine');
+
+  // [PS-R6] Supprimer sans ligne choisie.
+  const suppressionVide = deciderSuppression(0);
+  verifier(suppressionVide.nature === 'erreur' && suppressionVide.message === AUCUNE_LIGNE, '[PS-R6] aucune ligne choisie → Aucune ligne sélectionnée');
+  // [PS-R7] question de confirmation avant toute écriture.
+  const suppression = deciderSuppression(2);
+  verifier(suppression.nature === 'question' && suppression.question === QUESTION_SUPPRESSION, '[PS-R7] lignes choisies → question de confirmation avant toute écriture');
 
   // Maj_champ.
   const credit = champsSaisissables({ SENS: 'C', CONTREPARTIE: false });

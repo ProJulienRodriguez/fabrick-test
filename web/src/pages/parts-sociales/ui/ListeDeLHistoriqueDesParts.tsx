@@ -8,8 +8,8 @@ import { societeGateway } from '../../../entities/societe';
 import { Badge, BarreOutils, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Espace, FilAriane, Icone, Liste, Libelle, MenuDeroulant, Montant, Point, Saisie, Tableau, Vide, ZoneTableau } from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
 import { fermer, ouvrir } from '../../../shared/router';
-import { Dialogue, Message, MessagesEcran, actionsQuestionGarder, deciderGarder, formatDate, formatNombre, ONGLET_DONNEES, type MessageDocumente } from '../../../shared/ui';
-import { AUCUNE_LIGNE, ENREGISTRE, deciderOuverture, type ModeFicheMouvement } from '../model/mouvements';
+import { Dialogue, Message, MessagesEcran, QuestionOuiNon, actionsQuestionGarder, deciderGarder, formatDate, formatNombre, ONGLET_DONNEES, type MessageDocumente } from '../../../shared/ui';
+import { AUCUNE_LIGNE, ENREGISTRE, QUESTION_SUPPRESSION, deciderOuverture, deciderSuppression, type ModeFicheMouvement } from '../model/mouvements';
 
 /**
  * Liste de l'historique des parts sociales (page `#/liste-de-l-historique-des-parts`, lot L11), fenêtre d'origine
@@ -40,7 +40,7 @@ const CAVE = -2;
 const MESSAGES_HISTORIQUE: MessageDocumente[] = [
   { nature: 'Erreur', texte: AUCUNE_LIGNE, contexte: 'Modifier, Consulter, Supprimer, Garder · aucune ligne choisie' },
   { nature: 'Question', texte: 'Vous avez demandé à passer en modification sur [nombre] fiche(s). Cette opération peut être relativement longue.', contexte: 'Modifier, Consulter · 1 000 lignes choisies ou plus' },
-  { nature: 'Question', texte: 'Confirmez vous la suppression des lignes sélectionnées ?', contexte: 'Supprimer (Suppr)' },
+  { nature: 'Question', texte: QUESTION_SUPPRESSION, contexte: 'Supprimer (Suppr) · Oui / Non' },
   { nature: 'Erreur', texte: 'La sélection possède des mouvements de contrepartie Suppression impossible', contexte: 'Supprimer (Suppr) · mouvement de contrepartie choisi' },
   { nature: 'Erreur', texte: 'La sélection possède des mouvements validés Suppression impossible', contexte: 'Supprimer (Suppr) · mouvement validé choisi' },
   { nature: 'Erreur', texte: 'Saisie de la fiche incorrecte. Les champs * sont obligatoires.', contexte: 'Fiche · OK (F5)' },
@@ -224,7 +224,7 @@ function EnTeteHistorique() {
 }
 
 type Avis = { texte: string; ton: 'info' | 'succes' | 'erreur' };
-type QuestionListe = { nature: 'ouverture'; texte: string; mode: ModeFicheMouvement } | { nature: 'suppression'; texte: string } | { nature: 'garder'; texte: string };
+type QuestionListe = { nature: 'ouverture'; texte: string; mode: ModeFicheMouvement } | { nature: 'garder'; texte: string };
 
 export default function ListeDeLHistoriqueDesParts() {
   const mouvementsPort = useGateway(partsHistoriqueMvtGateway);
@@ -246,6 +246,7 @@ export default function ListeDeLHistoriqueDesParts() {
   const [choisies, setChoisies] = useState<Set<number>>(new Set());
   const [avis, setAvis] = useState<Avis | null>(null);
   const [question, setQuestion] = useState<QuestionListe | null>(null);
+  const [questionSuppression, setQuestionSuppression] = useState<string | null>(null);
 
   async function relire() {
     try {
@@ -260,15 +261,20 @@ export default function ListeDeLHistoriqueDesParts() {
     try {
       const [codes, types, apporteurs, societe] = await Promise.all([codesPort.list(), typesPort.list(), apporteursPort.list(), societePort.list()]);
       setReferentiels({ codes, types, apporteurs });
-      setCampagneEnCours(societe[0]?.CampagneEnCours);
+      // Variables.nCampagneEnCours : HLitPremier(SOCIETE) → société de plus petit identifiant (ports-du-socle.ts) ;
+      // sans société lue, l'entier garde sa valeur par défaut, 0 (comme la liste des collectes).
+      const premiere = [...societe].sort((a, b) => (a.IdSocieteSoc ?? 0) - (b.IdSocieteSoc ?? 0))[0];
+      setCampagneEnCours(premiere?.CampagneEnCours ?? 0);
     } catch (cause) {
       setAvis({ texte: (cause as Error).message, ton: 'erreur' });
     }
   }
 
+  /** Origine (fin d'initialisation → RAD_AFFICHE) : la page ne s'annonce (`data-page`) qu'avec ses lignes. */
+  const [prete, setPrete] = useState(false);
+
   useEffect(() => {
-    void relire();
-    void chargerReferentiels();
+    void Promise.all([relire(), chargerReferentiels()]).finally(() => setPrete(true));
   }, []);
 
   const filtres: FiltresHistorique = { campagneEnCours, selCampagne, proprietaire, recherche: recherche.trim().toLowerCase(), gardes };
@@ -315,25 +321,29 @@ export default function ListeDeLHistoriqueDesParts() {
     ouvrirChoisies('Visu', [id]);
   }
 
-  /** Supprimer (modèle de liste) : question d'origine du serveur, puis suppression de toute la sélection. */
-  async function supprimer(confirme: boolean) {
+  /** Supprimer : la question est posée d'abord, sans écriture ([PS-R6], [PS-R7]). */
+  function supprimer() {
     setAvis(null);
-    // Règle d'origine : [PS-R6] aucune ligne choisie → Erreur d'origine.
-    if (idsChoisis.length === 0) {
-      setAvis({ texte: AUCUNE_LIGNE, ton: 'erreur' });
-      return;
-    }
-    // Règle d'origine : [PS-R7] la suppression s'arrête si le contrôle du serveur la refuse ([COM-R37], [COM-R38]).
+    // Règle d'origine : [PS-R6] aucune ligne choisie → Erreur d'origine ; [PS-R7] sinon question avant toute écriture.
+    const decision = deciderSuppression(idsChoisis.length);
+    if (decision.nature === 'erreur') setAvis({ texte: decision.message, ton: 'erreur' });
+    else setQuestionSuppression(decision.question);
+  }
+
+  /** Réponse « Oui » : suppression de toute la sélection ; le refus du serveur est affiché tel quel ([COM-R37], [COM-R38]). */
+  async function confirmerSuppression() {
     try {
-      const issue = await mouvementsPort.supprimerSelection(idsChoisis, confirme);
+      const issue = await mouvementsPort.supprimerSelection(idsChoisis, true);
       if (issue.statut === 'confirmation_requise') {
-        setQuestion({ nature: 'suppression', texte: issue.question });
+        setQuestionSuppression(issue.question);
         return;
       }
+      setQuestionSuppression(null);
       setChoisies(new Set());
       setAvis({ texte: ENREGISTRE, ton: 'succes' });
       await relire();
     } catch (cause) {
+      setQuestionSuppression(null);
       setAvis({ texte: (cause as Error).message, ton: 'erreur' });
     }
   }
@@ -400,26 +410,11 @@ export default function ListeDeLHistoriqueDesParts() {
         </>
       );
     }
-    return (
-      <>
-        <Bouton variante="fantome" autoFocus onClick={fermerQuestion}>
-          Ne pas supprimer
-        </Bouton>
-        <Bouton
-          variante="danger"
-          onClick={() => {
-            fermerQuestion();
-            void supprimer(true);
-          }}
-        >
-          Supprimer
-        </Bouton>
-      </>
-    );
+    return null;
   }
 
   return (
-    <div data-page={PAGE}>
+    <div data-page={prete ? PAGE : undefined} aria-busy={!prete}>
       <FilAriane aria-label="Fil d'Ariane">
         <a href="#/ecran-principal">Accueil</a>
         <span aria-current="page">Liste de l'historique des parts sociales</span>
@@ -497,7 +492,7 @@ export default function ListeDeLHistoriqueDesParts() {
               Garder (Ctrl+G)
             </Bouton>
           </MenuDeroulant>
-          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={() => void supprimer(false)}>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={supprimer}>
             <Icone nom="trash" />
             Supprimer (Suppr)
           </Bouton>
@@ -533,6 +528,9 @@ export default function ListeDeLHistoriqueDesParts() {
       </CartePied>
       {question && (
         <Dialogue titre={question.texte} icone="i-alert" ton="warning" onFermer={fermerQuestion} actions={actionsQuestion(question)} />
+      )}
+      {questionSuppression && (
+        <QuestionOuiNon danger question={questionSuppression} onNon={() => setQuestionSuppression(null)} onOui={() => void confirmerSuppression()} />
       )}
     </div>
   );

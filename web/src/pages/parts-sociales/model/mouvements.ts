@@ -32,6 +32,17 @@ export function deciderOuverture(nombreChoisies: number): DecisionOuverture {
   return { nature: 'ouvrir' };
 }
 
+/** Question d'origine avant suppression (Supprimer, l. 578). */
+export const QUESTION_SUPPRESSION = 'Confirmez vous la suppression des lignes sélectionnées ?';
+
+export type DecisionSuppression = { nature: 'erreur'; message: string } | { nature: 'question'; question: string };
+
+/** Supprimer : [PS-R6] aucune ligne choisie → erreur ; sinon [PS-R7] question avant toute écriture. */
+export function deciderSuppression(nombreChoisies: number): DecisionSuppression {
+  if (nombreChoisies === 0) return { nature: 'erreur', message: AUCUNE_LIGNE };
+  return { nature: 'question', question: QUESTION_SUPPRESSION };
+}
+
 /** Code mouvement tel que la fiche le lit (PARTS_CODEMVT.SENS, PARTS_CODEMVT.CONTREPARTIE). */
 export interface CodeMouvementLu {
   SENS?: string;
