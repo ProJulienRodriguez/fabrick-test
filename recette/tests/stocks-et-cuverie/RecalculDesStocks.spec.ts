@@ -1,75 +1,76 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_Recalcul_Stocks (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Recalcul des stocks » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L16 — Stocks et cuverie] Fen_Recalcul_Stocks (« Recalcul des stocks »)", () => {
+test.describe("Stocks et cuverie › Recalcul des stocks", { tag: ["@page-recalcul-des-stocks"] }, () => {
   test("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/recalcul-des-stocks");
-    const ecran = page.locator("[data-ecran=\"Fen_Recalcul_Stocks\"]");
+    const ecran = page.locator("[data-page=\"recalcul-des-stocks\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BtnOK").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("button", { name: "Valider le recalcul", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Dialogue (à vérifier).
+    // Question à l'utilisateur attendue.
   });
 
-  test("Valider — règle Fen_Recalcul_Stocks/RAD_VALIDE/R1 : Sel_Periode = 2 ET Cmb_Inventaire..ValeurMémorisée < 1", async ({ page }) => {
+  test("Valider — règle STO-R16", { tag: ["@regle-STO-R16"] }, async ({ page }) => {
     await page.goto("/#/recalcul-des-stocks");
-    const ecran = page.locator("[data-ecran=\"Fen_Recalcul_Stocks\"]");
+    const ecran = page.locator("[data-page=\"recalcul-des-stocks\"]");
     await expect(ecran.first()).toBeVisible();
-    // Sel_Periode laissé vide : la règle doit se déclencher.
-    // Cmb_Inventaire laissé vide : la règle doit se déclencher.
-    await ecran.getByTestId("BtnOK").click();
+    // « Un inventaire » laissé vide : la règle doit se déclencher.
+    // « Inventaire de départ » laissé vide : la règle doit se déclencher.
+    await ecran.getByRole("button", { name: "Valider le recalcul", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Valider — règle Fen_Recalcul_Stocks/RAD_VALIDE/R2 : Dialogue(\"Confirmez-vous le recalcul des stocks depuis : %1\", sPeriode) = 2", async ({ page }) => {
+  test("Valider — règle STO-R17", { tag: ["@regle-STO-R17"] }, async ({ page }) => {
     await page.goto("/#/recalcul-des-stocks");
-    const ecran = page.locator("[data-ecran=\"Fen_Recalcul_Stocks\"]");
+    const ecran = page.locator("[data-page=\"recalcul-des-stocks\"]");
     await expect(ecran.first()).toBeVisible();
-    // Sel_Periode : liste à choisir (valeurs à reprendre de l'écran d'origine).
+    // « Un inventaire » : choisir une valeur dans la liste.
     {
-      const choix = ecran.getByTestId("Cmb_Inventaire").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Cmb_Inventaire").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Inventaire de départ", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Inventaire de départ", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("BtnOK").click();
-    // Message calculé à l'origine : Confirmez-vous le recalcul des stocks depuis : [sPeriode].
+    await ecran.getByRole("button", { name: "Valider le recalcul", exact: true }).click();
+    // Message attendu : Confirmez-vous le recalcul des stocks depuis : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/recalcul-des-stocks");
-    const ecran = page.locator("[data-ecran=\"Fen_Recalcul_Stocks\"]");
+    const ecran = page.locator("[data-page=\"recalcul-des-stocks\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/recalcul-des-stocks");
-    const ecran = page.locator("[data-ecran=\"Fen_Recalcul_Stocks\"]");
+    const ecran = page.locator("[data-page=\"recalcul-des-stocks\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/recalcul-des-stocks");
-    const ecran = page.locator("[data-ecran=\"Fen_Recalcul_Stocks\"]");
+    const ecran = page.locator("[data-page=\"recalcul-des-stocks\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/recalcul-des-stocks");
-    const ecran = page.locator("[data-ecran=\"Fen_Recalcul_Stocks\"]");
+    const ecran = page.locator("[data-page=\"recalcul-des-stocks\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 });
