@@ -74,6 +74,11 @@ interface OptionsListe<T> {
   supprimerLigne: (id: number) => Promise<void>;
   /** Formatage d'un nombre pour les messages (socle : formatNombre). */
   nombre: (valeur: number) => string;
+  /**
+   * Filtres propres à l'écran (campagne, type, recherche) : une ligne choisie puis masquée par eux ne compte plus dans la
+   * sélection (TableSelectOccurrence d'origine ne compte que les lignes de la table affichée). Par défaut, toutes.
+   */
+  estAffichee?: (ligne: T) => boolean;
 }
 
 /**
@@ -81,7 +86,7 @@ interface OptionsListe<T> {
  * le mode (« Création », « Modif », « Visu ») et l'identifiant de la première ligne choisie ; à sa fermeture, la liste
  * est relue (Set_Refresh_Sur_Focus).
  */
-export function useListe<T>({ fiche, charger, idDe, supprimerLigne, nombre }: OptionsListe<T>) {
+export function useListe<T>({ fiche, charger, idDe, supprimerLigne, nombre, estAffichee }: OptionsListe<T>) {
   const [lignes, setLignes] = useState<T[]>([]);
   const [choisies, setChoisies] = useState<ReadonlySet<number>>(new Set());
   const [gardees, setGardees] = useState<ReadonlySet<number> | null>(null);
@@ -113,7 +118,8 @@ export function useListe<T>({ fiche, charger, idDe, supprimerLigne, nombre }: Op
     const id = idDe(ligne);
     return gardees === null || (id !== undefined && gardees.has(id));
   });
-  const idsChoisis = visibles.map(idDe).filter((id): id is number => id !== undefined && choisies.has(id));
+  const affichees = estAffichee === undefined ? visibles : visibles.filter(estAffichee);
+  const idsChoisis = affichees.map(idDe).filter((id): id is number => id !== undefined && choisies.has(id));
 
   function afficherFiche(mode: ModeFiche, ids: number[]) {
     if (ficheOuverte) return;

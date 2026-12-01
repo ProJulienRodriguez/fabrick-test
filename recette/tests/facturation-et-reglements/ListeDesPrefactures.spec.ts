@@ -552,6 +552,8 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // [FR-R22] ne vaut que sans ligne choisie (TableSelectOccurrence = 0) : Ctrl+clic retire la ligne de la sélection.
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -561,9 +563,13 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
+    // Liste chargée (jeu d'essai : plus de 1 000 préfactures non facturées de la campagne en cours).
+    await ligne.waitFor({ state: 'visible' });
     if (await ligne.isVisible()) await ligne.click();
     // « Campagne » : choisir une valeur dans la liste.
     // « Type » : choisir une valeur dans la liste.
+    // [FR-R23] 1 000 lignes choisies ou plus : tout choisir (Ctrl+A dans la table d'origine).
+    await ligne.press('Control+a');
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();

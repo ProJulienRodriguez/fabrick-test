@@ -155,7 +155,7 @@ function EtatControles({ controle, onActualiser, onDetail }: Readonly<{ controle
           <Icone nom="refresh" />
           Actualiser
         </Bouton>
-        <MenuDeroulant libelle="Plus d'actions" open>
+        <MenuDeroulant libelle="Plus d'actions">
           {/* Déblocage des feux rouges (Debloquer_TousFeuxRouge) : les feux viennent du serveur, sans paramètre de déblocage. */}
           <a className="btn" href="#/liste-des-prefactures" aria-describedby="fpf-t-feux" onClick={(event) => event.preventDefault()}>
             <Icone nom="lock" />
@@ -824,7 +824,7 @@ export default function ListeDesPrefacturesFiche() {
                 Nouveau (Ins.)
               </Bouton>
               <Espace />
-              <MenuDeroulant libelle="Plus d'actions" open>
+              <MenuDeroulant libelle="Plus d'actions">
                 {/* Edition préfacture : masquée sur une préfacture facturée (RADAffiche, l. 356-359). */}
                 <Bouton hidden={facturee} onClick={editionPrefacture}>
                   <Icone nom="file" />

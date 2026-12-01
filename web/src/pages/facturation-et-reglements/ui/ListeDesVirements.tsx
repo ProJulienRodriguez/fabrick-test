@@ -119,12 +119,22 @@ export default function ListeDesVirements() {
   const [campagneEnCours, setCampagneEnCours] = useState<number | undefined>(undefined);
   const [selCampagne, setSelCampagne] = useState<1 | 2>(1);
   const [recherche, setRecherche] = useState('');
+  const banqueDe = (v: Virements) => banques.find((b) => b.IDBANQUES === v.IDBANQUES);
+  const siteDe = (v: Virements) => sites.find((s) => s.IDSITES_DISTILLERIES === v.IDSITES_DISTILLERIES)?.LIBELLE ?? '';
+  const cherche = recherche.trim().toLowerCase();
+  /** Sel_Campagne et la recherche : seules les lignes qu'ils laissent affichées comptent dans la sélection. */
+  const estAffiche = (v: Virements) => {
+    if (selCampagne === 1 && v.CAMPAGNE !== campagneEnCours) return false;
+    if (cherche === '') return true;
+    return [texte(v.IDVIREMENTS), texte(v.LIBELLE), texte(banqueDe(v)?.T4RIBNOMBANQ)].some((valeur) => valeur.toLowerCase().includes(cherche));
+  };
   const liste = useListe<Virements>({
     fiche: FICHE,
     charger: async () => [...(await virements.list())].sort((a, b) => (b.IDVIREMENTS ?? 0) - (a.IDVIREMENTS ?? 0)),
     idDe: (v) => v.IDVIREMENTS,
     supprimerLigne: (id) => virements.remove(String(id)),
     nombre: formatNombre,
+    estAffichee: estAffiche,
   });
 
   useEffect(() => {
@@ -137,14 +147,7 @@ export default function ListeDesVirements() {
       .catch(signaler);
   }, []);
 
-  const banqueDe = (v: Virements) => banques.find((b) => b.IDBANQUES === v.IDBANQUES);
-  const siteDe = (v: Virements) => sites.find((s) => s.IDSITES_DISTILLERIES === v.IDSITES_DISTILLERIES)?.LIBELLE ?? '';
-  const cherche = recherche.trim().toLowerCase();
-  const affichees = liste.visibles.filter((v) => {
-    if (selCampagne === 1 && v.CAMPAGNE !== campagneEnCours) return false;
-    if (cherche === '') return true;
-    return [texte(v.IDVIREMENTS), texte(v.LIBELLE), texte(banqueDe(v)?.T4RIBNOMBANQ)].some((valeur) => valeur.toLowerCase().includes(cherche));
-  });
+  const affichees = liste.visibles.filter(estAffiche);
   const ids = affichees.map((v) => v.IDVIREMENTS ?? 0);
 
   const lien = (action: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {

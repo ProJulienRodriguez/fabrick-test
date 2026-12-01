@@ -82,7 +82,7 @@ export default function Collecte() {
               <Icone nom="refresh" />
               Actualiser
             </Bouton>
-            <MenuDeroulant libelle="Plus d'actions" open>
+            <MenuDeroulant libelle="Plus d'actions">
               <a
                 className="btn"
                 href="#/collecte"

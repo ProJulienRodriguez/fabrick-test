@@ -225,7 +225,7 @@ function TableauPrefacturesCalculees({ prefactures, choisie, sites, onChoisir }:
                 </td>
                 <td className="table__actions">
                   <GroupeBoutons>
-                    {/* Aperçu (Image_Apercu) : édition hors du lot (DEC-16). */}
+                    {/* Aperçu (Image_Apercu, Lance_Edition_PreFactures) : édition du document attendue du lot L20 (DEC-16). */}
                     <Bouton variante="fantome" taille="petit" aria-describedby={`gp-l${rang}`} disabled>
                       <Icone nom="print" />
                       Aperçu
@@ -784,11 +784,14 @@ export default function GenerationDesPrefactures() {
               Préfacture en alerte
             </Badge>
             <Espace />
-            {/* Aperçu de toutes les préfactures (Lance_Edition_PreFactures) : édition hors du lot (DEC-16). */}
-            <Bouton taille="petit" disabled>
-              <Icone nom="print" />
-              Aperçu de toutes les préfactures
-            </Bouton>
+            {/* Aperçu de toutes les préfactures (Btn_Apercu, Lance_Edition_PreFactures) : visible seulement quand le tableau
+                a des préfactures (Btn_Apercu..Visible, l. 453) ; édition du document attendue du lot L20 (DEC-16). */}
+            {prefactures.length > 0 && (
+              <Bouton taille="petit" disabled>
+                <Icone nom="print" />
+                Aperçu de toutes les préfactures
+              </Bouton>
+            )}
             <MenuDeroulant libelle="Plus d'actions" open>
               {/* « État » (BTN_Etat) : aucun traitement à l'origine. */}
               <Bouton>

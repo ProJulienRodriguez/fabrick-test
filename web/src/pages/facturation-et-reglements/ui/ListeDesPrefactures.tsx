@@ -365,12 +365,17 @@ export default function ListeDesPrefactures() {
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<number | null>(null);
   const [question, setQuestion] = useState<{ texte: string; ids: number[] } | null>(null);
+  const cherche = recherche.trim().toLowerCase();
+  /** Sel_Type, Sel_Campagne et la recherche : seules les lignes qu'ils laissent affichées comptent dans la sélection. */
+  const estAffichee = (l: LignePrefacture) =>
+    (selType !== '1' || !l.facture) && (selType !== '2' || l.facture !== undefined) && (selCampagne !== '1' || l.p.CAMPAGNE === campagneEnCours) && correspond(l, cherche);
   const liste = useListe<PrefacturesEntetes>({
     fiche: FICHE,
     charger: async () => [...(await prefacturesPort.list())].sort((a, b) => texte(b.NUM_PREFACTURE).localeCompare(texte(a.NUM_PREFACTURE), 'fr')),
     idDe: (p) => p.IDPREFACTURES_ENTETES,
     supprimerLigne: (id) => prefacturesPort.remove(String(id)),
     nombre: formatNombre,
+    estAffichee: (p) => estAffichee(construire(p, referentiels)),
   });
 
   async function chargerReferentiels() {
@@ -395,12 +400,7 @@ export default function ListeDesPrefactures() {
     void chargerReferentiels();
   }, []);
 
-  const cherche = recherche.trim().toLowerCase();
-  const affichees = liste.visibles
-    .map((p) => construire(p, referentiels))
-    .filter((l) => (selType !== '1' || !l.facture) && (selType !== '2' || l.facture !== undefined))
-    .filter((l) => selCampagne !== '1' || l.p.CAMPAGNE === campagneEnCours)
-    .filter((l) => correspond(l, cherche));
+  const affichees = liste.visibles.map((p) => construire(p, referentiels)).filter(estAffichee);
   const nombrePages = Math.max(1, Math.ceil(affichees.length / LIGNES_PAR_PAGE));
   const pageCourante = Math.min(page, nombrePages - 1);
   const lignesPage = affichees.slice(pageCourante * LIGNES_PAR_PAGE, (pageCourante + 1) * LIGNES_PAR_PAGE);
@@ -504,7 +504,7 @@ export default function ListeDesPrefactures() {
               Tout Voir
             </Bouton>
             <Espace />
-            <details className="menu" open>
+            <details className="menu">
               <summary className="btn btn--small">
                 <Icone nom="print" />
                 Éditions
@@ -535,7 +535,7 @@ export default function ListeDesPrefactures() {
                 </a>
               </div>
             </details>
-            <MenuDeroulant libelle="Plus d'actions" open>
+            <MenuDeroulant libelle="Plus d'actions">
               <Bouton aria-keyshortcuts="Control+G" onClick={liste.garder}>
                 <Icone nom="filter" />
                 Garder (Ctrl+G)

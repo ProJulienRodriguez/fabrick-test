@@ -88,8 +88,9 @@ Réponse `201` : `{ "factures": [FacturesEntetes, …] }`.
 | Étape | Règle | Réponse |
 | --- | --- | --- |
 | Aucune préfacture | [COM-R206] | `400` « Aucune Préfacture ne correspond à la sélection » |
+| Chargement avec blocage | [COM-R304] | chaque préfacture est prise sous le verrou nommé commun `PREFACTURES_ENTETES/<id>` ; tenue par un autre traitement, elle donne le rejet « Préfacture N ° … ↵Préfacture en cours de traitement sur un autre poste » (phrase de la cible : aucun message à l'origine), donc le `400` des anomalies. Les verrous sont rendus en fin de traitement. |
 | Confirmation | [COM-R202] | `409 confirmation_requise` « Confirmez-vous le passage de N préfactures en factures ? Total H.T=    1 234,75 € Total T.V.A= … € Total T.T.C= … € » |
-| Anomalies | [COM-R203] [COM-R204] [COM-R205] | `400` « Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s).↵Traitement annulé. », ligne vide, puis un rejet par ligne : « Préfacture N ° … ↵<message du feu rouge> » ou « Préfacture N ° … déjà facturée ». Rien n'est créé. |
+| Anomalies | [COM-R203] [COM-R204] [COM-R205] | `400` « Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s).↵Traitement annulé. », ligne vide, puis un rejet par ligne : « Préfacture N ° … ↵<message du feu rouge> » ou « Préfacture N ° … déjà facturée ». Rien n'est créé. La liste des rejets tient lieu de l'état des rejets de `RejetFin` ([COM-R41]). |
 | Facturation | Genere_Facture(Faux) | une facture par préfacture (une transaction chacune), feux orange admis |
 
 Origine : `Etats.Lance_Edition_CasParticulier_ApresSelection`, cas « CO-FA-02 » (docs/origine/procedures-4.md l. 173-255).

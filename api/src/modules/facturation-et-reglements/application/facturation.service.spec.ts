@@ -1,6 +1,8 @@
 import { CODE_CONFIRMATION_REQUISE } from '../../../core/confirmation';
 import { BusinessError } from '../../../core/errors/business-error';
+import { corpsDeReponse } from '../../../core/errors/business-error.filter';
 import { TransactionEnMemoire } from '../../../core/persistence/unite-de-travail';
+import { VerrouEnMemoire } from '../../../core/persistence/verrou';
 import { MESSAGES_PARAMETRE_LIT, verifierFamilleEtClefLues, verifierParametreLuDefini } from '../../../core/socle/parametre-lit';
 import { NumerotationEnMemoire, ParametresEnMemoire } from '../../../core/socle/ports-du-socle';
 import type { FacturesEntetes } from '../domain/factures-entetes';
@@ -8,6 +10,7 @@ import type { PrefactureAFacturer } from '../domain/prefacture-a-facturer';
 import { MESSAGES_CONTROLE_PREFACTURE, type TypesPrefacture } from '../domain/rules/controle-prefacture';
 import { CODE_AVERTISSEMENTS, MESSAGE_ERREURS_BLOQUANTES, QUESTION_AVERTISSEMENTS } from '../domain/rules/feux-facturation';
 import { PARAMETRE_PREFIXE_FACTURE } from '../domain/rules/numero-facture';
+import { MESSAGE_PREFACTURE_BLOQUEE, nomVerrouPrefacture } from '../domain/rules/chargement-prefacture';
 import { MESSAGE_ANOMALIES, MESSAGE_AUCUNE_PREFACTURE } from '../domain/rules/passage-en-factures';
 import { InMemoryFacturesEntetesRepository } from '../infrastructure/persistence/factures-entetes.repository';
 import { PrefacturesLectureEnMemoire } from '../infrastructure/persistence/prefactures-lecture.adapter';
@@ -48,6 +51,7 @@ interface Options {
   factures?: Partial<FacturesEntetes>[];
   parametres?: ParametresEnMemoire;
   types?: TypesPrefacture | null;
+  verrou?: VerrouEnMemoire;
 }
 
 async function preparer(options: Options = {}) {
@@ -61,6 +65,7 @@ async function preparer(options: Options = {}) {
     facturees,
   );
   const parametres = options.parametres ?? new ParametresControles([[PARAMETRE_PREFIXE_FACTURE.famille, PARAMETRE_PREFIXE_FACTURE.clef, '0']]);
+  const verrou = options.verrou ?? new VerrouEnMemoire();
   const service = new FacturationService(
     factures,
     lecture,
@@ -68,9 +73,13 @@ async function preparer(options: Options = {}) {
     parametres,
     new TransactionEnMemoire(),
     options.types === undefined ? TYPES : options.types,
+    verrou,
   );
-  return { service, factures };
+  return { service, factures, verrou };
 }
+
+/** Statut HTTP rendu par le filtre du socle pour une erreur métier. */
+const statut = (erreur: BusinessError): number => corpsDeReponse(erreur).statusCode;
 
 async function refus(promesse: Promise<unknown>): Promise<BusinessError> {
   try {
@@ -141,6 +150,25 @@ describe('FacturationService — contrôle de la préfacture (feux de la fiche)'
     expect(resultat.feux.map((f) => f.message)).toEqual([MESSAGES_CONTROLE_PREFACTURE.collecteDejaPrefacturee]);
   });
 
+  it('[COM-R301] accepté : montant HT égal au montant collecte, montant collecte à 0, ou préfacture déjà enregistrée', async () => {
+    const { service } = await preparer();
+    const collecte = { IDPREFACTURES_ENTETES: 0, TYPE: TYPES.collecte, MONTANT_HT: 100 };
+    expect(await service.controler(saisie({ ...collecte, MONTANT_COLLECTE: 100 }))).toEqual({ etat: 'OK', feux: [] });
+    expect(await service.controler(saisie({ ...collecte, MONTANT_COLLECTE: 0 }))).toEqual({ etat: 'OK', feux: [] });
+    // Préfacture enregistrée (IDPREFACTURES_ENTETES >= 1) : la règle ne porte que sur la création.
+    expect(await service.controler(saisie({ TYPE: TYPES.collecte, MONTANT_HT: 100, MONTANT_COLLECTE: 80 }))).toEqual({ etat: 'OK', feux: [] });
+    // Autre type que collecte : pas de contrôle du montant collecte.
+    expect(await service.controler(saisie({ ...collecte, TYPE: TYPES.manuel, MONTANT_COLLECTE: 80 }))).toEqual({ etat: 'OK', feux: [] });
+  });
+
+  it('[COM-R302] accepté : collecte sans préfacture, ou préfacture déjà enregistrée ; refusé en feu orange (Edition facture : 409 à confirmer)', async () => {
+    const { service } = await preparer();
+    expect(await service.controler(saisie({ IDPREFACTURES_ENTETES: 0, TYPE: TYPES.collecte, IDPREFACTURES_ENTETES_COLLECTE: 0 }))).toEqual({ etat: 'OK', feux: [] });
+    expect(await service.controler(saisie({ TYPE: TYPES.collecte, IDPREFACTURES_ENTETES_COLLECTE: 9 }))).toEqual({ etat: 'OK', feux: [] });
+    const refuse = await service.controler(saisie({ IDPREFACTURES_ENTETES: 0, TYPE: TYPES.collecte, IDPREFACTURES_ENTETES_COLLECTE: 9 }));
+    expect(refuse).toEqual({ etat: 'Orange', feux: [expect.objectContaining({ niveau: 1, message: 'La collecte a déjà générée une préfacture' })] });
+  });
+
   it('[COM-R303] préfacture affichée sans facture mais facturée en base : feu rouge « La préfacture a déjà été facturée »', async () => {
     const { service } = await preparer({ factures: [{ IDPREFACTURES_ENTETES: 100, NUM_FACTURE: '000000001' }] });
     expect((await service.controler(saisie())).feux.map((f) => f.message)).toEqual([MESSAGES_CONTROLE_PREFACTURE.dejaFacturee]);
@@ -169,8 +197,26 @@ describe('FacturationService — « Edition facture » (Genere_Facture)', () => 
 
   it('[COM-R305] préfacture introuvable : refus 404, rien n’est créé', async () => {
     const { service, factures } = await preparer();
-    expect(await refus(service.generer(999, false))).toMatchObject({ category: 'not_found' });
+    const erreur = await refus(service.generer(999, false));
+    expect(erreur).toMatchObject({ category: 'not_found' });
+    expect(statut(erreur)).toBe(404);
     expect(await factures.findAll()).toHaveLength(0);
+  });
+
+  it('[FR-R6] [FR-R6] Controle_Feux(Faux, Faux) : au vert la facture est créée ; un feu rouge refuse en 400 « Il y a des erreurs bloquantes. »', async () => {
+    const { service, factures } = await preparer({ prefactures: [prefacture(100), prefacture(101, { IDAPPORTEURS: 0 })] });
+    expect(await service.generer(100, false)).toMatchObject({ IDPREFACTURES_ENTETES: 100 });
+    const erreur = await refus(service.generer(101, false));
+    expect(statut(erreur)).toBe(400);
+    expect(erreur.message).toBe(`${MESSAGE_ERREURS_BLOQUANTES}\nApporteur non renseigné`);
+    expect((await factures.findAll()).map((f) => f.IDPREFACTURES_ENTETES)).toEqual([100]);
+  });
+
+  it('[FR-R6] [FR-R6] feu orange : 409 « Il y a des avertissements.↵Valider ? » tant que non confirmé', async () => {
+    const { service } = await preparer({ prefactures: [prefacture(100, { MONTANT_TTC: 0 })] });
+    const erreur = await refus(service.generer(100, false));
+    expect(statut(erreur)).toBe(409);
+    expect(erreur.message).toBe('Il y a des avertissements.\nValider ?');
   });
 
   it('[FR-R6] [COM-R295] campagne à 0 : « Il y a des erreurs bloquantes. » puis « Campagne non renseignée », rien n’est créé', async () => {
@@ -283,6 +329,36 @@ describe('FacturationService — passage des préfactures en factures (CO-FA-02)
     };
     const erreur = await refus(service.passerEnFactures({ IDPREFACTURES_ENTETES: [], IDAPPORTEURS: [], confirme: true }));
     expect(erreur.message).toContain('Préfacture N ° PF100 déjà facturée');
+  });
+
+  it('[COM-R304] une préfacture bloquée par un autre poste est rejetée et annule tout le passage (400) ; libre, elle est facturée et le verrou est rendu', async () => {
+    const verrou = new VerrouEnMemoire();
+    const { service, factures } = await preparer({ prefactures: [prefacture(100), prefacture(101)], verrou });
+    // Un autre traitement tient la préfacture 101 (HLitRecherchePremier(…, hBlocageEcriture) en échec).
+    await verrou.prendre(nomVerrouPrefacture(101));
+    const erreur = await refus(service.passerEnFactures({ IDPREFACTURES_ENTETES: [], IDAPPORTEURS: [], confirme: true }));
+    expect(statut(erreur)).toBe(400);
+    expect(erreur.message).toBe(`${MESSAGE_ANOMALIES}\n\nPréfacture N ° PF101\n${MESSAGE_PREFACTURE_BLOQUEE}`);
+    expect(await factures.findAll()).toHaveLength(0);
+    // Les verrous pris par le traitement annulé sont rendus ; celui de l'autre poste reste tenu.
+    expect(verrou.estTenu(nomVerrouPrefacture(100))).toBe(false);
+    expect(verrou.estTenu(nomVerrouPrefacture(101))).toBe(true);
+
+    await verrou.liberer(nomVerrouPrefacture(101));
+    const creees = await service.passerEnFactures({ IDPREFACTURES_ENTETES: [], IDAPPORTEURS: [], confirme: true });
+    expect(creees).toHaveLength(2);
+    expect(verrou.estTenu(nomVerrouPrefacture(100)) || verrou.estTenu(nomVerrouPrefacture(101))).toBe(false);
+  });
+
+  it('[COM-R41] RejetFin : avec des rejets, leur liste suit le refus et rien n’est facturé ; sans rejet, aucune liste et les factures sont créées', async () => {
+    const avecRejet = await preparer({ prefactures: [prefacture(100, { IDAPPORTEURS: 0 })] });
+    const erreur = await refus(avecRejet.service.passerEnFactures({ IDPREFACTURES_ENTETES: [], IDAPPORTEURS: [], confirme: true }));
+    expect(statut(erreur)).toBe(400);
+    expect(erreur.message.split('\n').slice(3)).toEqual(['Préfacture N ° PF100', 'Apporteur non renseigné']);
+    expect(await avecRejet.factures.findAll()).toHaveLength(0);
+
+    const sansRejet = await preparer();
+    expect(await sansRejet.service.passerEnFactures({ IDPREFACTURES_ENTETES: [], IDAPPORTEURS: [], confirme: true })).toHaveLength(1);
   });
 
   it('la sélection par apporteur ne facture que ses préfactures', async () => {

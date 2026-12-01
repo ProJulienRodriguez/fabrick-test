@@ -513,7 +513,7 @@ test.describe("Facturation et règlements › Génération des préfactures", { 
     await expect(page.locator("[data-page=\"liste-des-apports\"]").first()).toBeVisible();
   });
 
-  test("Image_Apercu — cas nominal", async ({ page }) => {
+  test("Image_Apercu — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
     const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -554,7 +554,7 @@ test.describe("Facturation et règlements › Génération des préfactures", { 
     await expect(page.getByText("Mot de passe RGPD incorrect", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Aperçu de toutes les préfactures — cas nominal", async ({ page }) => {
+  test("Aperçu de toutes les préfactures — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
     await page.goto("/#/generation-des-prefactures");
     const ecran = page.locator("[data-page=\"generation-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();

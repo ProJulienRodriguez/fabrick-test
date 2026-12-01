@@ -2,9 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { exigerConfirmation } from '../../../core/confirmation';
 import { BusinessError } from '../../../core/errors/business-error';
 import { TransactionPort } from '../../../core/persistence/unite-de-travail';
+import { VerrouPort } from '../../../core/persistence/verrou';
 import { NumerotationPort, ParametresPort } from '../../../core/socle/ports-du-socle';
 import type { FacturesEntetes } from '../domain/factures-entetes';
 import type { PrefactureAFacturer } from '../domain/prefacture-a-facturer';
+import { nomVerrouPrefacture, prefactureChargee, rejetsDeChargement } from '../domain/rules/chargement-prefacture';
 import { controlerPrefacture, etatDesFeux, type EtatPrefacture, type Feu, type TypesPrefacture } from '../domain/rules/controle-prefacture';
 import { exigerFeuxPourFacturation } from '../domain/rules/feux-facturation';
 import { COMPTEUR_FACTURES, numeroDejaUtilise, numeroFacture, PARAMETRE_PREFIXE_FACTURE, prefixeParCampagne } from '../domain/rules/numero-facture';
@@ -43,7 +45,10 @@ const introuvable = (id: number): BusinessError => new BusinessError('not_found'
  *   COMPTEURS.COMPTEUR_FACTURES (port « numérotation » du cœur), préfixe de campagne selon le paramètre
  *   « Comptabilité[Préférences] » / « Prefixe_Fact » (port « paramètres » du cœur : [COM-R3] [COM-R4] [COM-R5] y sont
  *   appliquées par Parametre_Lit, src/core/socle/parametre-lit.ts) ;
- * - [COM-R202] à [COM-R206] passage en lot « CO-FA-02 » : domain/rules/passage-en-factures.ts.
+ * - [COM-R202] à [COM-R206] passage en lot « CO-FA-02 » : domain/rules/passage-en-factures.ts ;
+ * - [COM-R41] MonRejet:RejetFin (état des rejets) : domain/rules/passage-en-factures.ts ;
+ * - [COM-R304] Charge_Prefacture avec blocage (passage en lot) : domain/rules/chargement-prefacture.ts, verrou nommé
+ *   commun du cœur (VerrouPort) ; [COM-R305] préfacture introuvable : 404.
  * Déduction : Genere_Facture recalcule et réenregistre la préfacture (Calcule_Prefacture, Valide_Prefacture) avant de
  * créer la facture ; une préfacture enregistrée dont l'éclaté TVA est à jour ([COM-R299]) donne les mêmes montants :
  * la cible ne réécrit pas PREFACTURES_* (tables d'autres lots) et crée seulement FACTURES_ENTETES.
@@ -57,6 +62,8 @@ export class FacturationService {
     private readonly parametres: ParametresPort,
     private readonly transaction: TransactionPort,
     @Inject(TYPES_PREFACTURE) private readonly types: TypesPrefacture | null,
+    /** Verrou nommé commun du cœur : blocage de Charge_Prefacture ([COM-R304]). */
+    private readonly verrou: VerrouPort,
   ) {}
 
   /** Controle_Prefacture d'une préfacture saisie (feux de la fiche : Actualiser, Btn_Detail, Actualiser la TVA). */
@@ -89,18 +96,35 @@ export class FacturationService {
     });
     verifierSelectionNonVide(prefactures);
     exigerConfirmation(demande.confirme, questionPassageEnFactures(prefactures));
-    // POUR TOUT Req_PREFACTURES_ENTETES DepuisFin : chaque préfacture est chargée et contrôlée.
+    // POUR TOUT Req_PREFACTURES_ENTETES DepuisFin : chaque préfacture est chargée (avec blocage) et contrôlée.
     const aTraiter = [...prefactures].reverse();
-    const rejets: string[] = [];
-    for (const prefacture of aTraiter) {
-      const facturee = (await this.factureDe(prefacture.IDPREFACTURES_ENTETES)) !== undefined;
-      rejets.push(...rejetsDePrefacture(prefacture.NUM_PREFACTURE, await this.feux(prefacture, facturee, facturee), facturee));
+    const verrous: string[] = [];
+    try {
+      const rejets: string[] = [];
+      for (const prefacture of aTraiter) rejets.push(...(await this.chargerEtControler(prefacture, verrous)));
+      // [COM-R41] [COM-R205] MonRejet:RejetFin puis « Présence d'anomalie(s)… » : rien n'est facturé.
+      verifierAucunRejet(rejets);
+      // Genere_Facture(Faux) pour chacune : une transaction par préfacture, comme à l'origine.
+      const creees: FacturesEntetes[] = [];
+      for (const prefacture of aTraiter) creees.push(await this.transaction.executer(() => this.genererFacture(prefacture)));
+      return creees;
+    } finally {
+      for (const nom of verrous) await this.verrou.liberer(nom);
     }
-    verifierAucunRejet(rejets);
-    // Genere_Facture(Faux) pour chacune : une transaction par préfacture, comme à l'origine.
-    const creees: FacturesEntetes[] = [];
-    for (const prefacture of aTraiter) creees.push(await this.transaction.executer(() => this.genererFacture(prefacture)));
-    return creees;
+  }
+
+  /**
+   * Charge_Prefacture(nIDPREFACTURES_ENTETES) avec bBloqueOp = Vrai ([COM-R304], verrou commun du cœur), puis
+   * Controle_Feux(Vrai) : rejets [COM-R203] [COM-R204]. Le verrou obtenu est noté pour être rendu en fin de traitement.
+   */
+  private async chargerEtControler(prefacture: PrefactureAFacturer, verrous: string[]): Promise<string[]> {
+    const nom = nomVerrouPrefacture(prefacture.IDPREFACTURES_ENTETES);
+    const verrouObtenu = await this.verrou.prendre(nom);
+    if (verrouObtenu) verrous.push(nom);
+    // La préfacture vient de la sélection (Req_PREFACTURES_ENTETES) : elle est trouvée.
+    if (!prefactureChargee(true, verrouObtenu, true)) return rejetsDeChargement(prefacture.NUM_PREFACTURE, false);
+    const facturee = (await this.factureDe(prefacture.IDPREFACTURES_ENTETES)) !== undefined;
+    return rejetsDePrefacture(prefacture.NUM_PREFACTURE, await this.feux(prefacture, facturee, facturee), facturee);
   }
 
   /**

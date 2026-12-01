@@ -51,9 +51,19 @@ export function rejetsDePrefacture(numero: string, feux: readonly Feu[], estFact
 }
 
 /**
+ * [COM-R41] clREJETSIMPORTS.RejetFin (docs/origine/procedures.md l. 973-1016) : SI TableauOccurrence(:ttabelements) > 0
+ * → l'état des rejets (Etat_REJETSIMPORTS, « Anomalies de facturation ») est produit et RejetFin renvoie Faux ; sans
+ * rejet, rien n'est produit et RejetFin renvoie Vrai. Dans la cible, l'état des rejets est la liste des rejets jointe
+ * au refus (verifierAucunRejet) : déduction, aucun état imprimé n'est produit par l'API.
+ */
+export function rejetFin(rejets: readonly string[]): boolean {
+  return rejets.length === 0;
+}
+
+/**
  * [COM-R205] SI PAS (MonRejet:Get_Nombre_Rejets() = 0) → avertissement « Présence d'anomalie(s)… Traitement annulé. ».
- * Les rejets (état Etat_REJETSIMPORTS à l'origine) suivent le message, une ligne vide les sépare.
+ * Les rejets (état Etat_REJETSIMPORTS à l'origine, [COM-R41]) suivent le message, une ligne vide les sépare.
  */
 export function verifierAucunRejet(rejets: readonly string[]): void {
-  if (rejets.length > 0) throw new BusinessError('invalid', [MESSAGE_ANOMALIES, '', ...rejets].join('\n'));
+  if (!rejetFin(rejets)) throw new BusinessError('invalid', [MESSAGE_ANOMALIES, '', ...rejets].join('\n'));
 }

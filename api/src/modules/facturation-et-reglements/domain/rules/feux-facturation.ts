@@ -16,6 +16,9 @@ export const CODE_AVERTISSEMENTS = 'avertissements_a_confirmer';
 
 /**
  * [FR-R6] SI PAS FeuxTricolores.Controle_Feux(Faux, Faux) → l'édition de la facture s'arrête.
+ * [FR-R6] même condition dans Valide_Prefacture de la fiche
+ * (docs/origine/fiche_prefactures_entetes.md l. 1129-1140) : SI PAS Controle_Feux(Faux, Faux) → renvoie Faux. Dans L8,
+ * elle garde Genere_Facture (« Edition facture ») ; l'enregistrement de PREFACTURES_ENTETES appartient au socle (L0).
  * Rouge : 400, « Il y a des erreurs bloquantes. » suivi des messages des feux rouges (Actualiser_Feux les affiche).
  * Orange non confirmé : 409 `avertissements_a_confirmer` avec la question d'origine.
  */

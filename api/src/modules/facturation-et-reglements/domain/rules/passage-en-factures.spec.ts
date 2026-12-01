@@ -6,6 +6,7 @@ import {
   MESSAGE_AUCUNE_PREFACTURE,
   montantDeuxDecimales,
   questionPassageEnFactures,
+  rejetFin,
   rejetsDePrefacture,
   verifierAucunRejet,
   verifierSelectionNonVide,
@@ -62,5 +63,10 @@ describe('Passage des préfactures en factures (CO-FA-02)', () => {
       expect((e as BusinessError).category).toBe('invalid');
       expect((e as BusinessError).message).toBe(`${MESSAGE_ANOMALIES}\n\nPréfacture N ° PF7 déjà facturée`);
     }
+  });
+
+  it('[COM-R41] RejetFin : faux dès qu’il y a un rejet (état des rejets produit), vrai sans rejet', () => {
+    expect(rejetFin([])).toBe(true);
+    expect(rejetFin(['Préfacture N ° PF7 déjà facturée'])).toBe(false);
   });
 });
