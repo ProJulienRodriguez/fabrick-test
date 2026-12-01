@@ -51,7 +51,7 @@ import QuestionsListe from './QuestionsListe';
  *
  * À reprendre :
  * - Imprimer (Ctrl+P), « Édition des préfactures » (CO-FA-01) et « Réédition des factures » (CO-FA-03) : édition du
- *   document (Lance_Edition, dialogue Sélection, envoi par courriel), sans service d'édition au contrat (DEC-16) ;
+ *   document (Lance_Edition, dialogue Sélection, envoi par courriel), hors du lot (DECISIONS.md l. 2323, DEC-16) ;
  *   l'édition qui suit le passage en factures non plus.
  * - Suppression d'une préfacture : demande de mot de passe [COM-R6] (Controle_Avant_Modifications), sans opération au
  *   contrat ; le refus éventuel de l'API est affiché tel quel.
@@ -510,7 +510,12 @@ export default function ListeDesPrefactures() {
                 Éditions
               </summary>
               <div className="menu__list">
-                {/* Éditions du document (CO-FA-01, CO-FA-03) : hors du lot (DEC-16). */}
+                {/* Edition de la liste (Imprimer, l. 802-810) : impression de la table, équivalent web : impression de la page. */}
+                <a className="btn" href={`#/${PAGE}`} onClick={lien(() => window.print())}>
+                  <Icone nom="print" />
+                  Edition de la liste
+                </a>
+                {/* À reprendre : édition des documents (Lance_Edition CO-FA-01, CO-FA-03) hors du lot (DECISIONS.md l. 2323, DEC-16). */}
                 <a className="btn" href={`#/${PAGE}`} aria-keyshortcuts="Control+P" onClick={lien(() => undefined)}>
                   <Icone nom="print" />
                   Imprimer (Ctrl+P)

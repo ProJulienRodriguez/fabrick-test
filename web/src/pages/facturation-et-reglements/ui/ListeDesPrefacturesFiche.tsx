@@ -39,7 +39,7 @@ import {
   ZoneTableau,
 } from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, useValeursDialogue } from '../../../shared/router';
+import { fermer, ouvrir, useValeursDialogue } from '../../../shared/router';
 import { ChampListe, ChampSaisie, ChampZoneTexte, Dialogue, DialogueSelection, Message, QuestionOuiNon, formatDateHeure, formatMontant, formatNombre } from '../../../shared/ui';
 import { ENREGISTRE, identifiant, messageErreur, type ModeFiche } from '../model/liste';
 
@@ -56,10 +56,22 @@ import { ENREGISTRE, identifiant, messageErreur, type ModeFiche } from '../model
  *   en 400 (« Il y a des erreurs bloquantes. », [FR-R6]), avertissements en 409 puis renvoi confirmé ; fermeture.
  * - « Edition facture » (Genere_Facture) : `POST /factures_entetes/generer` ; avertissements confirmés puis renvoyés.
  *
- * Hors du lot ou sans source : « Edition préfacture » et l'édition qui suit la facture (DEC-16) ; « Déverrouiller les
- * erreurs bloquantes » (les feux viennent du serveur, sans paramètre de déblocage) ; parcours Premier…Dernier (classe de
- * fiche absente de l'espace) ; recopie des rubriques de l'apporteur choisi (seuls identifiant, code et raison sociale).
+ * - « Edition préfacture » (l. 2510-2521) : Valide_Prefacture (`enregistrerPrefacture`, même gestion qu'OK), puis
+ *   l'édition du document.
+ *
+ * À reprendre :
+ * - Édition des documents (Lance_Edition, après « Edition préfacture » et après la facture) : hors du lot
+ *   (DECISIONS.md l. 2323, DEC-16).
+ * - « Déverrouiller les erreurs bloquantes » : les feux viennent du serveur, sans paramètre de déblocage.
+ * - Parcours Premier…Dernier : classe de fiche absente de l'espace.
+ * - Recopie des rubriques de l'apporteur choisi : seuls identifiant, code et raison sociale sont documentés.
+ * - Création : DATE_PREFACTURE = gdate (RADAffiche, l. 332), `gdate` n'est défini dans aucun document de l'espace.
+ * - « Imprimer » (RADImprime, l. 460-468) : RADImprime_Local absent, seul `info(Variables.sEnCoursDev)` s'exécute,
+ *   texte sEnCoursDev absent de l'espace.
  */
+
+/** Cl_Prefacture_Entete::nTypeFacture_Manuel (DECISIONS.md l. 2271 : 3 = Manuel), type imposé en création (RADAffiche, l. 330-331). */
+const TYPE_MANUEL = 3;
 
 function texte(valeur: unknown): string {
   return valeur === undefined || valeur === null ? '' : String(valeur);
@@ -88,7 +100,7 @@ function demandeControle(fiche: PrefacturesEntetes, facture: FacturesEntetes | u
 }
 
 /** État des contrôles : feux écrits en badges, liens et actions des feux. */
-function EtatControles({ controle, onActualiser }: Readonly<{ controle: ControlePrefacture | null; onActualiser: () => void }>) {
+function EtatControles({ controle, onActualiser, onDetail }: Readonly<{ controle: ControlePrefacture | null; onActualiser: () => void; onDetail: () => void }>) {
   const rouges = (controle?.feux ?? []).filter((feu) => feu.niveau === 2);
   const oranges = (controle?.feux ?? []).filter((feu) => feu.niveau === 1);
   const conforme = controle?.etat === 'OK';
@@ -126,7 +138,16 @@ function EtatControles({ controle, onActualiser }: Readonly<{ controle: Controle
           <Badge>Pas encore conforme</Badge>
         )}
         <Espace />
-        <a className="btn btn--ghost btn--small" href="#/detail-des-messages" aria-describedby="fpf-t-feux">
+        {/* Détail des messages (Btn_Detail) : dialogue commun, ouvert avec les feux de la fiche, sans quitter la fiche. */}
+        <a
+          className="btn btn--ghost btn--small"
+          href="#/detail-des-messages"
+          aria-describedby="fpf-t-feux"
+          onClick={(event) => {
+            event.preventDefault();
+            onDetail();
+          }}
+        >
           <Icone nom="info" />
           Détail des messages
         </a>
@@ -177,7 +198,8 @@ interface PropsLignes {
 /** Lignes de la préfacture (tTab_Prefactures_Lignes) et total H.T. */
 function LignesDeLaPrefacture({ lignes, numero, verrouillee, choisie, onChoisir, onAjouter, onEnlever, onDeplacer }: Readonly<PropsLignes>) {
   const total = lignes.reduce((somme, ligne) => somme + (ligne.PN ?? 0), 0);
-  const sansLigne = verrouillee || choisie === null;
+  // Grisés seulement sur fiche verrouillée (RADAffiche, l. 343-352) ; sans ligne choisie, le clic ne fait rien (l. 933).
+  const sansLigne = verrouillee;
   return (
     <Carte aria-labelledby="fpf-t-lignes">
       <CarteEnTete>
@@ -385,6 +407,7 @@ export default function ListeDesPrefacturesFiche() {
   /** Est_Facture : préfacture passée en facture, apporteur, site, lignes et TVA grisés. */
   const facturee = (facture?.IDFACTURES_ENTETES ?? 0) > 0;
 
+  // [COM-R294] à [COM-R303] : feux rendus par le serveur (controler-prefacture), affichés dans l'avis des contrôles.
   async function controler(courante: PrefacturesEntetes, f: FacturesEntetes | undefined, l: PrefacturesLignes[], t: PrefacturesTvaDetail[]): Promise<ControlePrefacture | null> {
     try {
       const resultat = await facturesPort.controlerPrefacture(demandeControle(courante, f, l, t));
@@ -409,13 +432,25 @@ export default function ListeDesPrefacturesFiche() {
     await controler(lue, saFacture, sesLignes, saTva);
   }
 
+  /** Préfacture vierge (RADAffiche, l. 330-334) : type Manuel imposé, puis les feux. */
+  function nouvelle() {
+    const vierge: PrefacturesEntetes = { TYPE: TYPE_MANUEL };
+    // À reprendre : DATE_PREFACTURE = gdate (l. 332), `gdate` n'est défini dans aucun document de l'espace.
+    setFiche(vierge);
+    setLignes([]);
+    setTva([]);
+    setFacture(undefined);
+    setLigneChoisie(null);
+    void controler(vierge, undefined, [], []);
+  }
+
   useEffect(() => {
     const signaler = (cause: unknown) => setMessage(messageErreur(cause));
     apporteursPort.list().then(setApporteurs).catch(signaler);
     sitesPort.list().then(setSites).catch(signaler);
     modesPort.list().then(setModes).catch(signaler);
     if (modeOuverture(ouverture.mode) !== 'Création' && idOuverture !== undefined) charger(idOuverture).catch(signaler);
-    else void controler({}, undefined, [], []);
+    else nouvelle();
   }, []);
 
   function chargerCodes() {
@@ -429,9 +464,19 @@ export default function ListeDesPrefacturesFiche() {
 
   const changer = <K extends keyof PrefacturesEntetes>(nom: K, valeur: PrefacturesEntetes[K]) => setFiche((courante) => ({ ...courante, [nom]: valeur }));
 
+  /** Choix dans une liste ou une case (controles_champs à la sélection, l. 953) : valeur appliquée, puis les feux sur la fiche à jour. */
+  function changerEtControler<K extends keyof PrefacturesEntetes>(nom: K, valeur: PrefacturesEntetes[K]) {
+    const suivante = { ...fiche, [nom]: valeur };
+    setFiche(suivante);
+    void controler(suivante, facture, lignes, tva);
+  }
+
+  /** Choix de l'apporteur dans la liste (sélection d'une ligne → controles_champs, l. 953). */
   function choisirApporteur(id: number | undefined) {
     const apporteur = apporteurs.find((a) => a.IDAPPORTEURS === id);
-    setFiche((courante) => ({ ...courante, IDAPPORTEURS: id, CODE_APPORTEUR: apporteur?.CODE_APPORTEUR, RAISON_SOCIALE: apporteur?.RAISON_SOCIALE }));
+    const suivante = { ...fiche, IDAPPORTEURS: id, CODE_APPORTEUR: apporteur?.CODE_APPORTEUR, RAISON_SOCIALE: apporteur?.RAISON_SOCIALE };
+    setFiche(suivante);
+    void controler(suivante, facture, lignes, tva);
   }
 
   function saisirCodeApporteur(code: string) {
@@ -448,7 +493,10 @@ export default function ListeDesPrefacturesFiche() {
     await controler(entete, facture, calcul.lignes, calcul.detailsTva);
   }
 
-  /** Calcule_Prefacture : lignes ajoutées, retirées ou réordonnées et TVA recalculées par le serveur, sans écriture. */
+  /**
+   * Calcule_Prefacture : lignes ajoutées, retirées ou réordonnées et TVA recalculées par le serveur, sans écriture.
+   * Les feux sont relancés même si le calcul échoue (Affiche_Objet → controles_champs).
+   */
   async function recalculer(nouvellesLignes: LigneCalculee[]) {
     setMessage('');
     setEnregistre('');
@@ -456,6 +504,7 @@ export default function ListeDesPrefacturesFiche() {
       await appliquer(await facturesPort.calculerPrefacture({ entete: { ...fiche }, lignes: nouvellesLignes }));
     } catch (cause) {
       setMessage(messageErreur(cause));
+      await controler(fiche, facture, lignes, tva);
     }
   }
 
@@ -485,32 +534,51 @@ export default function ListeDesPrefacturesFiche() {
       .catch((cause: unknown) => setMessage(messageErreur(cause)));
   }
 
-  /** Ajouter_Ligne_Prefacture : une ligne par produit de paiement choisi, calculée par le serveur. */
+  /** Ajouter_Ligne_Prefacture (l. 896-904) : seul le premier produit choisi est ajouté (ExtraitChaîne(…, 1, "|")), ligne calculée par le serveur. */
   function ajouterProduits() {
-    const ajoutees = (choixProduits ?? []).map((rang) => ({ IDPRODUITS_PAIEMENT: produits[rang]?.IDPRODUITS_PAIEMENT }));
+    const premier = (choixProduits ?? [])[0];
     setChoixProduits(null);
-    if (ajoutees.length > 0) void recalculer([...lignes, ...ajoutees]);
+    if (premier === undefined) return;
+    void recalculer([...lignes, { IDPRODUITS_PAIEMENT: produits[premier]?.IDPRODUITS_PAIEMENT }]);
   }
 
-  /** OK : Valide_Prefacture par le serveur (feux rouges : 400 ; feux orange : question puis renvoi confirmé), puis fermeture. */
-  async function okF5(confirmeAvertissements = false) {
+  /**
+   * Valide_Prefacture (l. 1129-1140) par le serveur : [FR-R6] feux rouges en 400 (« Il y a des erreurs bloquantes. … »),
+   * feux orange en 409 puis question et renvoi confirmé ; `suite` reçoit la préfacture enregistrée.
+   */
+  async function validerPrefacture(confirmeAvertissements: boolean, suite: (entete: PrefacturesEntetes) => void) {
     setMessage('');
     setEnregistre('');
-    if (lectureSeule) {
-      fermer();
-      return;
-    }
     try {
       const issue = await facturesPort.enregistrerPrefacture({ entete: { ...fiche }, lignes, confirmeAvertissements });
       if (issue.statut === 'confirmation_requise') {
-        setQuestion({ texte: issue.question, onOui: () => void okF5(true) });
+        setQuestion({ texte: issue.question, onOui: () => void validerPrefacture(true, suite) });
         return;
       }
       setEnregistre(ENREGISTRE);
-      fermer(issue.resultat.entete);
+      suite(issue.resultat.entete as PrefacturesEntetes);
     } catch (cause) {
       setMessage(messageErreur(cause));
     }
+  }
+
+  /** OK (Validation_Local → Valide_Prefacture), puis fermeture ; en consultation, fermeture seule. */
+  function okF5() {
+    if (lectureSeule) {
+      setMessage('');
+      setEnregistre('');
+      fermer();
+      return;
+    }
+    void validerPrefacture(false, (entete) => fermer(entete));
+  }
+
+  /** Edition préfacture (l. 2518-2520) : Valide_Prefacture, puis l'édition du document. */
+  function editionPrefacture() {
+    void validerPrefacture(false, (entete) => {
+      setFiche((courante) => ({ ...courante, ...entete }));
+      // À reprendre : Lance_Edition, édition du document hors du lot (DECISIONS.md l. 2323, DEC-16).
+    });
   }
 
   /** Edition facture : Genere_Facture par le serveur ; avertissements confirmés puis renvoyés. */
@@ -536,13 +604,18 @@ export default function ListeDesPrefacturesFiche() {
     // Premier, Précédent, Suivant, Dernier : la fiche reste sur la préfacture affichée (classe de fiche absente de l'espace).
   }
 
+  /** controles_champs sur la fiche courante (Actualiser, sortie d'un champ). */
   const actualiser = () => void controler(fiche, facture, lignes, tva);
+  /** Détail des messages (Détail des messages) : dialogue commun, ouvert avec les feux de la fiche. */
+  const detailDesMessages = () => ouvrir('detail-des-messages', { gestionFeux: { elements: controle?.feux ?? [] }, sTitreFenetre: 'Fiche préfacture' });
   const site = sites.find((s) => s.IDSITES_DISTILLERIES === fiche.IDSITES_DISTILLERIES);
   const villes = (codes ?? []).filter((code) => code.CodePostal === texte(fiche.CODEPOSTAL));
+  // Sortie du champ → controles_champs (l. 953).
   const saisie = (nom: keyof PrefacturesEntetes) => ({
     value: texte(fiche[nom]),
     readOnly: lectureSeule,
     onChange: (event: { target: { value: string } }) => changer(nom, event.target.value as never),
+    onBlur: actualiser,
   });
 
   return (
@@ -558,7 +631,7 @@ export default function ListeDesPrefacturesFiche() {
               .join(' · ')}
           </CarteSousTitre>
         </Carte>
-        <EtatControles controle={controle} onActualiser={actualiser} />
+        <EtatControles controle={controle} onActualiser={actualiser} onDetail={detailDesMessages} />
         <Grille colonnes="principale">
           <Carte aria-labelledby="fpf-t-saisie">
             <CarteEnTete>
@@ -585,7 +658,15 @@ export default function ListeDesPrefacturesFiche() {
             <GrilleFormulaire>
               <SectionFormulaire>Préfacture et facture</SectionFormulaire>
               <ChampSaisie id="fpf-num" libelle="N° préfacture" {...saisie('NUM_PREFACTURE')} />
-              <ChampSaisie id="fpf-date" libelle="Date préfacture" type="date" readOnly={lectureSeule} value={texte(fiche.DATE_PREFACTURE).slice(0, 10)} onChange={(event) => changer('DATE_PREFACTURE', event.target.value)} />
+              <ChampSaisie
+                id="fpf-date"
+                libelle="Date préfacture"
+                type="date"
+                readOnly={lectureSeule}
+                value={texte(fiche.DATE_PREFACTURE).slice(0, 10)}
+                onChange={(event) => changer('DATE_PREFACTURE', event.target.value)}
+                onBlur={actualiser}
+              />
               <ChampSaisie id="fpf-numfac" libelle="Numéro facture" readOnly placeholder="Pas encore facturée" value={texte(facture?.NUM_FACTURE)} />
               <ChampSaisie id="fpf-datefac" libelle="Date facture" type="date" readOnly value={texte(facture?.DATE_FACTURE).slice(0, 10)} />
               <ChampSaisie id="fpf-titre" libelle="Titre" pleineLargeur {...saisie('TITRE')} />
@@ -594,10 +675,7 @@ export default function ListeDesPrefacturesFiche() {
                 libelle="Site d'apport"
                 disabled={lectureSeule || facturee}
                 value={texte(fiche.IDSITES_DISTILLERIES)}
-                onChange={(event) => {
-                  changer('IDSITES_DISTILLERIES', identifiant(event.target.value));
-                  actualiser();
-                }}
+                onChange={(event) => changerEtControler('IDSITES_DISTILLERIES', identifiant(event.target.value))}
                 optionVide=""
                 options={sites.map((s) => ({ valeur: String(s.IDSITES_DISTILLERIES), libelle: texte(s.LIBELLE) }))}
               />
@@ -608,7 +686,7 @@ export default function ListeDesPrefacturesFiche() {
                     className={fiche.DESTINATION_GROUPEMENT ? 'switch' : 'switch switch--off'}
                     checked={fiche.DESTINATION_GROUPEMENT === true}
                     disabled={lectureSeule}
-                    onChange={(event) => changer('DESTINATION_GROUPEMENT', event.target.checked)}
+                    onChange={(event) => changerEtControler('DESTINATION_GROUPEMENT', event.target.checked)}
                   />{' '}
                   Destination groupement
                 </Libelle>
@@ -623,6 +701,7 @@ export default function ListeDesPrefacturesFiche() {
                     readOnly={lectureSeule || facturee}
                     value={texte(fiche.CODE_APPORTEUR)}
                     onChange={(event) => saisirCodeApporteur(event.target.value)}
+                    onBlur={actualiser}
                   />
                   <Liste
                     aria-label="Apporteur : choix dans la liste"
@@ -654,8 +733,15 @@ export default function ListeDesPrefacturesFiche() {
                     <Icone nom="search" />
                     CP et ville
                   </Bouton>
-                  <Saisie aria-label="Code postal" readOnly={lectureSeule} value={texte(fiche.CODEPOSTAL)} onFocus={chargerCodes} onChange={(event) => changer('CODEPOSTAL', event.target.value)} />
-                  <Liste aria-label="Ville" disabled={lectureSeule} value={texte(fiche.VILLE)} onFocus={chargerCodes} onChange={(event) => changer('VILLE', event.target.value)}>
+                  <Saisie
+                    aria-label="Code postal"
+                    readOnly={lectureSeule}
+                    value={texte(fiche.CODEPOSTAL)}
+                    onFocus={chargerCodes}
+                    onChange={(event) => changer('CODEPOSTAL', event.target.value)}
+                    onBlur={actualiser}
+                  />
+                  <Liste aria-label="Ville" disabled={lectureSeule} value={texte(fiche.VILLE)} onFocus={chargerCodes} onChange={(event) => changerEtControler('VILLE', event.target.value)}>
                     <option value=""></option>
                     {fiche.VILLE && !villes.some((code) => code.Ville === fiche.VILLE) && <option value={fiche.VILLE}>{fiche.VILLE}</option>}
                     {villes.map((code) => (
@@ -673,29 +759,53 @@ export default function ListeDesPrefacturesFiche() {
                     className={fiche.ASSUJETTITVA ? 'switch' : 'switch switch--off'}
                     checked={fiche.ASSUJETTITVA === true}
                     disabled={lectureSeule || facturee}
-                    onChange={(event) => changer('ASSUJETTITVA', event.target.checked)}
+                    onChange={(event) => changerEtControler('ASSUJETTITVA', event.target.checked)}
                   />{' '}
                   Assujetti à la TVA
                 </Libelle>
               </Champ>
               <SectionFormulaire>Textes</SectionFormulaire>
-              <ChampZoneTexte id="fpf-entete" libelle="En-tête" pleineLargeur readOnly={lectureSeule} value={texte(fiche.TEXTE_ENTETE)} onChange={(event) => changer('TEXTE_ENTETE', event.target.value)} />
-              <ChampZoneTexte id="fpf-pied" libelle="Pied" pleineLargeur readOnly={lectureSeule} value={texte(fiche.TEXTE_PIED)} onChange={(event) => changer('TEXTE_PIED', event.target.value)} />
+              <ChampZoneTexte
+                id="fpf-entete"
+                libelle="En-tête"
+                pleineLargeur
+                readOnly={lectureSeule}
+                value={texte(fiche.TEXTE_ENTETE)}
+                onChange={(event) => changer('TEXTE_ENTETE', event.target.value)}
+                onBlur={actualiser}
+              />
+              <ChampZoneTexte
+                id="fpf-pied"
+                libelle="Pied"
+                pleineLargeur
+                readOnly={lectureSeule}
+                value={texte(fiche.TEXTE_PIED)}
+                onChange={(event) => changer('TEXTE_PIED', event.target.value)}
+                onBlur={actualiser}
+              />
               <SectionFormulaire>Règlement</SectionFormulaire>
-              <ChampSaisie id="fpf-datereg" libelle="Date règlement" type="date" readOnly={lectureSeule} value={texte(fiche.DATE_REGLEMENT).slice(0, 10)} onChange={(event) => changer('DATE_REGLEMENT', event.target.value)} />
+              <ChampSaisie
+                id="fpf-datereg"
+                libelle="Date règlement"
+                type="date"
+                readOnly={lectureSeule}
+                value={texte(fiche.DATE_REGLEMENT).slice(0, 10)}
+                onChange={(event) => changer('DATE_REGLEMENT', event.target.value)}
+                onBlur={actualiser}
+              />
               <ChampListe
                 id="fpf-modereg"
                 libelle="Mode règlement"
                 disabled={lectureSeule}
                 value={texte(fiche.IDMODE_REGLEMENT)}
-                onChange={(event) => changer('IDMODE_REGLEMENT', identifiant(event.target.value))}
+                onChange={(event) => changerEtControler('IDMODE_REGLEMENT', identifiant(event.target.value))}
                 optionVide=""
                 options={modes.map((m) => ({ valeur: String(m.IDMODE_REGLEMENT), libelle: texte(m.LIBELLE) }))}
               />
             </GrilleFormulaire>
             <CartePied>
               {/* OK grisé tant qu'un feu rouge est allumé (controles_champs, l. 992). */}
-              <Bouton variante="principal" aria-keyshortcuts="F5" disabled={controle?.etat === 'Rouge' && !lectureSeule} onClick={() => void okF5(false)}>
+              <Bouton variante="principal" aria-keyshortcuts="F5" disabled={controle?.etat === 'Rouge' && !lectureSeule} onClick={okF5}>
                 <Icone nom="check" />
                 OK (F5)
               </Bouton>
@@ -707,11 +817,7 @@ export default function ListeDesPrefacturesFiche() {
                 aria-keyshortcuts="Insert"
                 onClick={() => {
                   setMode('Création');
-                  setFiche({});
-                  setLignes([]);
-                  setTva([]);
-                  setFacture(undefined);
-                  void controler({}, undefined, [], []);
+                  nouvelle();
                 }}
               >
                 <Icone nom="plus" />
@@ -719,11 +825,17 @@ export default function ListeDesPrefacturesFiche() {
               </Bouton>
               <Espace />
               <MenuDeroulant libelle="Plus d'actions" open>
+                {/* Edition préfacture : masquée sur une préfacture facturée (RADAffiche, l. 356-359). */}
+                <Bouton hidden={facturee} onClick={editionPrefacture}>
+                  <Icone nom="file" />
+                  Edition préfacture
+                </Bouton>
                 <Bouton onClick={() => void editionFacture(false)} disabled={fiche.IDPREFACTURES_ENTETES === undefined}>
                   <Icone nom="file" />
                   Edition facture
                 </Bouton>
-                <Bouton onClick={() => window.print()}>
+                {/* À reprendre : Imprimer (RADImprime, l. 460-468), RADImprime_Local absent, texte sEnCoursDev absent de l'espace. */}
+                <Bouton onClick={() => undefined}>
                   <Icone nom="print" />
                   Imprimer
                 </Bouton>
@@ -770,7 +882,7 @@ export default function ListeDesPrefacturesFiche() {
       </section>
       {choixProduits && (
         <DialogueSelection
-          ecran="liste-des-produits-de-paiement-selection"
+          ecran="liste-des-produits-de-paiement"
           titre="Liste des produits de paiement"
           colonnes={[
             { nom: 'CODE', libelle: 'Code' },

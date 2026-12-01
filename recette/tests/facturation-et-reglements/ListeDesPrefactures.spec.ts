@@ -48,7 +48,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     // Écriture attendue : création SYS_PARAMS_VALEURS.
   });
 
-  test("Edition des préfactures — règle COM-R190", { tag: ["@depend-appelant", "@regle-COM-R190"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R190", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R190"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -59,7 +59,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R192", { tag: ["@depend-appelant", "@regle-COM-R192"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R192", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R192"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -70,7 +70,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R3", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -80,7 +80,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R4", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -90,7 +90,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R5", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -101,7 +101,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R201", { tag: ["@depend-appelant", "@regle-COM-R201"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R201", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R201"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -113,7 +113,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.getByText("Mot de passe RGPD incorrect", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R202", { tag: ["@depend-appelant", "@regle-COM-R202"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R202", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R202"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -124,7 +124,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R203", { tag: ["@depend-appelant", "@regle-COM-R203"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R203", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R203"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -135,7 +135,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R204", { tag: ["@depend-appelant", "@regle-COM-R204"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R204", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R204"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -146,7 +146,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R205", { tag: ["@depend-appelant", "@regle-COM-R205"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R205", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R205"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -158,7 +158,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.getByText("Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R206", { tag: ["@depend-appelant", "@regle-COM-R206"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R206", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R206"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -168,7 +168,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.getByText("Aucune Préfacture ne correspond à la sélection", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R127", { tag: ["@depend-appelant", "@regle-COM-R127"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R127", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R127"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -179,7 +179,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R128", { tag: ["@depend-appelant", "@regle-COM-R128"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R128", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R128"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -190,7 +190,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R129", { tag: ["@depend-appelant", "@regle-COM-R129"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R129", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R129"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -201,7 +201,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R130", { tag: ["@depend-appelant", "@regle-COM-R130"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R130", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R130"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -212,7 +212,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R131", { tag: ["@depend-appelant", "@regle-COM-R131"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R131", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R131"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -225,7 +225,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R132", { tag: ["@depend-appelant", "@regle-COM-R132"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R132", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R132"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -238,7 +238,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R133", { tag: ["@depend-appelant", "@regle-COM-R133"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R133", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R133"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -251,7 +251,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R134", { tag: ["@depend-appelant", "@regle-COM-R134"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R134", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R134"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -264,7 +264,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R135", { tag: ["@depend-appelant", "@regle-COM-R135"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R135", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R135"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -277,7 +277,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R136", { tag: ["@depend-appelant", "@regle-COM-R136"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R136", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R136"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -290,7 +290,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R137", { tag: ["@depend-appelant", "@regle-COM-R137"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R137", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R137"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -303,7 +303,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R138", { tag: ["@depend-appelant", "@regle-COM-R138"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R138", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R138"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -316,7 +316,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R208", { tag: ["@depend-appelant", "@regle-COM-R208"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R208", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R208"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -386,7 +386,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition des préfactures — règle COM-R214", { tag: ["@depend-appelant", "@regle-COM-R214"] }, async ({ page }) => {
+  test("Edition des préfactures — règle COM-R214", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R214"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
