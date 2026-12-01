@@ -49,4 +49,7 @@ identifiant à l'origine, `controlerVille` dans `domain/rules/villes-par-code-po
 - Contrôle `Controle_Fiche_Local` de la fiche des produits douanes (code, libellé et catégorie obligatoires ; catégorie 1
   sans type de droit, autre catégorie avec un type de droit) : fait provisoirement côté écran ; le module `referentiel`
   (propriétaire de PRODUITS_DOUANES) doit l'exposer côté serveur.
-- [IMP-R30], [IMP-R6], [IMP-R42] : confirmations des écrans d'import (lot L15), pas des écrans de ce lot.
+- [IMP-R30], [IMP-R6], [IMP-R42] : confirmations des écrans d'import (lot L18 « Imports de données », module
+  `imports-de-donnees`), pas des écrans de ce lot : aucun écran ni procédure de `docs/origine` de ce lot ne les
+  contient. « L15 Imports » était l'ancien numéro (docs/plan-migration.md) ; DECISIONS.md « Quels numéros de lot font
+  foi ? » retient L18, comme le module `dialogues-communs`.

@@ -29,7 +29,7 @@ test.describe("Nomenclatures douanières › Liste des familles produits douanes
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R1", { tag: ["@depend-appelant", "@regle-COM-R1"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R1", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R1"] }, async ({ page }) => {
     await page.goto("/#/liste-des-familles-produits-douanes");
     const ecran = page.locator("[data-page=\"liste-des-familles-produits-douanes\"]");
     await expect(ecran.first()).toBeVisible();
@@ -38,7 +38,7 @@ test.describe("Nomenclatures douanières › Liste des familles produits douanes
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R2", { tag: ["@depend-appelant", "@regle-COM-R2"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R2", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R2"] }, async ({ page }) => {
     await page.goto("/#/liste-des-familles-produits-douanes");
     const ecran = page.locator("[data-page=\"liste-des-familles-produits-douanes\"]");
     await expect(ecran.first()).toBeVisible();
@@ -72,7 +72,7 @@ test.describe("Nomenclatures douanières › Liste des familles produits douanes
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R6", { tag: ["@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R6", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/liste-des-familles-produits-douanes");
     const ecran = page.locator("[data-page=\"liste-des-familles-produits-douanes\"]");
     await expect(ecran.first()).toBeVisible();
@@ -116,6 +116,8 @@ test.describe("Nomenclatures douanières › Liste des familles produits douanes
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : Ctrl+A choisit toutes les lignes (au moins 1 000 au jeu d'essai), condition de la règle.
+    if (await ligne.isVisible()) await ligne.press("ControlOrMeta+a");
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();

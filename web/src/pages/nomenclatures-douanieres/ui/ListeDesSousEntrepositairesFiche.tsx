@@ -138,7 +138,7 @@ function FicheSousEntrepositaire({ mode, fiches, sites, siteTransmis }: Readonly
     setModifie(false);
   }
 
-  /** Premier, Precedent, Suivant, Dernier (gclFiche:premier…) : parcours des fiches transmises ; sans objet en création. */
+  /** Premier, Précédent, Suivant, Dernier (gclFiche:premier…) : parcours des fiches transmises ; sans objet en création. */
   function parcourir(rang: number) {
     if (modeCourant === 'Création') return;
     setAvis(null);
@@ -221,7 +221,7 @@ function FicheSousEntrepositaire({ mode, fiches, sites, siteTransmis }: Readonly
             </Bouton>
             <Bouton variante="fantome" taille="petit" onClick={() => parcourir(position - 1)}>
               <Icone nom="up" />
-              Precedent
+              Précédent
             </Bouton>
             <Bouton variante="fantome" taille="petit" onClick={() => parcourir(position + 1)}>
               <Icone nom="down" />

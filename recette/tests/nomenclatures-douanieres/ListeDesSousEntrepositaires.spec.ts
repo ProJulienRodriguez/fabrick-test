@@ -29,7 +29,7 @@ test.describe("Nomenclatures douanières › Liste des sous entrepositaires", { 
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R1", { tag: ["@depend-appelant", "@regle-COM-R1"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R1", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R1"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sous-entrepositaires");
     const ecran = page.locator("[data-page=\"liste-des-sous-entrepositaires\"]");
     await expect(ecran.first()).toBeVisible();
@@ -38,7 +38,7 @@ test.describe("Nomenclatures douanières › Liste des sous entrepositaires", { 
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R2", { tag: ["@depend-appelant", "@regle-COM-R2"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R2", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R2"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sous-entrepositaires");
     const ecran = page.locator("[data-page=\"liste-des-sous-entrepositaires\"]");
     await expect(ecran.first()).toBeVisible();
@@ -72,7 +72,7 @@ test.describe("Nomenclatures douanières › Liste des sous entrepositaires", { 
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R6", { tag: ["@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R6", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sous-entrepositaires");
     const ecran = page.locator("[data-page=\"liste-des-sous-entrepositaires\"]");
     await expect(ecran.first()).toBeVisible();

@@ -48,9 +48,12 @@ export class ZcodespostauxService {
   }
 
   create(input: Partial<Zcodespostaux>): Promise<Zcodespostaux> {
-    // Aucune de ces règles ne vient d'un écran du lot L6 : ce sont les confirmations des écrans d'import (lot L15
-    // « Imports », module imports-de-donnees), qui écrivent ZCODESPOSTAUX parmi d'autres tables. Les appliquer ici
-    // exigerait une confirmation d'import à chaque création de ville : aucune règle ajoutée à la création générique.
+    // Aucune de ces règles ne vient d'un écran du lot L6 : aucun des écrans du lot (docs/origine/*.md) ni des
+    // procédures globales (docs/origine/procedures*.md) ne contient ces dialogues ; seules la fiche recette douanière
+    // (SC_CP_Ville) et Reinitialise_CP_Ville lisent ZCODESPOSTAUX. Ce sont les confirmations des écrans d'import
+    // (lot L18 « Imports de données », module imports-de-donnees ; « L15 Imports » est l'ancien numéro de
+    // docs/plan-migration.md, DECISIONS.md « Quels numéros de lot font foi ? »). Les appliquer ici exigerait une
+    // confirmation d'import à chaque création de ville : aucune règle ajoutée à la création générique.
     // Règles d'origine relevées sur les écrans (à réécrire ici) :
     // - [IMP-R30] Importation des apporteurs › Valider : si Dialogue("Confirmez-vous l'importation du fichier apporteur ?") = 2 → le message « Confirmez-vous l'importation du fichier apporteur ? » est affiché
     // - [IMP-R6] Importation des contacts › Valider : si Dialogue("Confirmez-vous l'importation du fichier contact ?") = 2 → le message « Confirmez-vous l'importation du fichier contact ? » est affiché
