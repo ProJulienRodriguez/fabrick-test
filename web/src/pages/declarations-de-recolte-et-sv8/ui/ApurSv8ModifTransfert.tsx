@@ -100,7 +100,15 @@ function initiales(nom: string): string {
     .toUpperCase();
 }
 
-export default function ApurSv8ModifTransfert() {
+interface Props {
+  /**
+   * Fermeture quand la page est ouverte par l'Apurement SV8 au-dessus de son écran (Ouvre modal d'Ajuster_Transfert) :
+   * l'appelant reprend les transferts modifiés et recalcule ses feux. Sans appelant (route seule), fermer().
+   */
+  onFermer?: () => void;
+}
+
+export default function ApurSv8ModifTransfert({ onFermer }: Readonly<Props> = {}) {
   const alcoolObtenu = useGateway(alcoolObtenuGateway);
   const sitesDistilleries = useGateway(sitesDistilleriesGateway);
 
@@ -463,7 +471,7 @@ export default function ApurSv8ModifTransfert() {
           <Icone nom="check" />
           Valider
         </Bouton>
-        <Bouton onClick={() => fermer()}>
+        <Bouton onClick={() => (onFermer ? onFermer() : fermer())}>
           <Icone nom="x" />
           Fermer
         </Bouton>

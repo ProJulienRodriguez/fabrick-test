@@ -1,5 +1,5 @@
 // Écran construit sur sa maquette (docs/maquettes/fen_apurementsv8.html) : mêmes blocs et classes, branché.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import {
   alcoolObtenuGateway,
   type AlcoolObtenu,
@@ -9,11 +9,22 @@ import {
   type FeuApurementSv8,
   type LectureApurementSv8,
   type LigneControleApurement,
+  type TransfertApurementSv8,
 } from '../../../entities/alcool-obtenu';
 import { apportTransfertRepartitionGateway } from '../../../entities/apport-transfert-repartition';
 import { sitesDistilleriesGateway } from '../../../entities/sites-distilleries';
 import { societeGateway } from '../../../entities/societe';
-import { LECTURE_VIDE, cleLigne, couleurFeu, elementsDuFeu, transfertsDeLaLigne, transmettreApurement } from '../model/apurement';
+import {
+  LECTURE_VIDE,
+  cleLigne,
+  couleurFeu,
+  elementsDuFeu,
+  recupererTransfertsModifies,
+  texteInfoAlcoolObtenu,
+  transfertsAEnregistrer,
+  transfertsDeLaLigne,
+  transmettreApurement,
+} from '../model/apurement';
 import {
   Aide,
   Avatar,
@@ -48,6 +59,7 @@ import {
 import { useGateway } from '../../../shared/di';
 import { fermer, navigate, ouvrir } from '../../../shared/router';
 import { Message, QuestionOuiNon, formatNombre } from '../../../shared/ui';
+import ApurSv8ModifTransfert from './ApurSv8ModifTransfert';
 
 /**
  * Apurement SV8 (page `#/apurement-sv8`, lot L10), fenêtre d'origine sur le modèle Modele_Traitement_Mere
@@ -109,6 +121,9 @@ interface LigneSynthese {
 }
 
 type Ton = 'info' | 'succes' | 'erreur';
+
+/** Ton d'un message de feu selon son niveau (Ajouter_Element : 0 vert, 1 orange, 2 rouge). */
+const TON_NIVEAU: Record<number, 'succes' | 'avertissement' | 'erreur'> = { 0: 'succes', 1: 'avertissement', 2: 'erreur' };
 
 interface Question {
   texte: string;
@@ -203,6 +218,14 @@ export default function ApurementSv8() {
   const [message, setMessage] = useState('');
   const [ton, setTon] = useState<Ton>('info');
   const [question, setQuestion] = useState<Question | null>(null);
+  const [questionFermeture, setQuestionFermeture] = useState(false);
+  /** Transferts modifiés par la page Modification des transferts, en attente d'enregistrement (bTransfertsModifies). */
+  const [transfertsModifies, setTransfertsModifies] = useState<TransfertApurementSv8[]>([]);
+  /** Modification des transferts ouverte au-dessus de l'écran (fenêtre modale d'origine). */
+  const [transfertsOuverts, setTransfertsOuverts] = useState(false);
+
+  const alcoolObtenuModifie = lignes.some((ligne) => ligne.modifie);
+  const infoAlcoolObtenu = texteInfoAlcoolObtenu(elements, alcoolObtenuModifie);
 
   function afficher(texte: string, nouveauTon: Ton) {
     setMessage(texte);
@@ -210,15 +233,19 @@ export default function ApurementSv8() {
   }
 
   /** controles_champs : feux calculés par le serveur ; rien n'est enregistré. */
-  async function controler(courantes: LigneSynthese[] = lignes, apporteurs: ApporteurApurementSv8[] = lecture.apporteurs) {
+  async function controler(
+    courantes: LigneSynthese[] = lignes,
+    apporteurs: ApporteurApurementSv8[] = lecture.apporteurs,
+    trsModifies: boolean = transfertsModifies.length > 0,
+  ) {
     const demande: DemandeControleApurementSv8 = {
       idSiteTravail: ID_SITE_TRAVAIL,
       prctMin: nombreSaisi(prctMin),
       prctMax: nombreSaisi(prctMax),
       alcoolObtenuModifie: courantes.some((ligne) => ligne.modifie),
-      // Degrés et transferts : aucune modification possible dans cette page (affectations À reprendre).
+      // Degrés : aucune modification possible dans cette page (Affecter_Degre À reprendre).
       degresModifies: false,
-      transfertsModifies: false,
+      transfertsModifies: trsModifies,
       lignes: courantes.map((ligne) => ({ ...ligne.source, HLAlcoolObtenu: nombreSaisi(ligne.obtenu) })),
       apporteurs: apporteurs.map((apporteur) => ({
         IDAPPORTEURS: apporteur.IDAPPORTEURS,
@@ -235,6 +262,22 @@ export default function ApurementSv8() {
       setElements(resultat.elements);
     } catch (cause) {
       afficher((cause as Error).message, 'erreur');
+      // Bornes non saisies, lues par le serveur (Parametre_Lit d'Initialiser_Ecran) : après l'Erreur d'origine ([COM-R3],
+      // [COM-R4], [COM-R5]), Parametre_Lit renvoie sa valeur par défaut "" et controles_champs se poursuit avec
+      // nPrctMinALCP / nPrctMaxALCP = Val("") = 0 (docs/origine/procedures.md l. 1879-1905). L'écran envoie alors 0
+      // (CONTRAT.md) ; le message d'erreur reste affiché.
+      if (demande.prctMin === undefined || demande.prctMax === undefined) {
+        await controlerAvecBornesParDefaut(demande);
+      }
+    }
+  }
+
+  async function controlerAvecBornesParDefaut(demande: DemandeControleApurementSv8) {
+    try {
+      const resultat = await alcoolObtenu.controlerApurementSv8({ ...demande, prctMin: demande.prctMin ?? 0, prctMax: demande.prctMax ?? 0 });
+      setElements(resultat.elements);
+    } catch (cause) {
+      afficher((cause as Error).message, 'erreur');
     }
   }
 
@@ -242,11 +285,16 @@ export default function ApurementSv8() {
   async function charger() {
     try {
       const [lue, societes, sites, obtenus] = await Promise.all([alcoolObtenu.lireApurementSv8(ID_SITE_TRAVAIL), societe.list(), sitesDistilleries.list(), alcoolObtenu.list()]);
-      setLecture(lue);
+      // Retour de la Modification des transferts (DireTransfertModife) : les transferts modifiés remplacent ceux lus.
+      const modifies = recupererTransfertsModifies() ?? [];
+      const parId = new Map(modifies.map((transfert) => [transfert.IDAPPORT_TRANSFERT, transfert]));
+      const lecturePage = { ...lue, transferts: lue.transferts.map((transfert) => parId.get(transfert.IDAPPORT_TRANSFERT) ?? transfert) };
+      setLecture(lecturePage);
+      setTransfertsModifies(modifies);
       setLibellesSites(new Map(sites.map((site) => [site.IDSITES_DISTILLERIES ?? 0, site.LIBELLE ?? ''])));
       const synthese = lignesSynthese(lue.lignes, obtenus, societes[0]?.CampagneEnCours);
       setLignes(synthese);
-      await controler(synthese, lue.apporteurs);
+      await controler(synthese, lue.apporteurs, modifies.length > 0);
     } catch (cause) {
       afficher((cause as Error).message, 'erreur');
     }
@@ -301,13 +349,17 @@ export default function ApurementSv8() {
     }
   }
 
-  /** « Enregistrer » des transferts (Enreg_Transferts) : aucun transfert modifié dans cette page. */
+  /**
+   * « Enregistrer » des transferts (Enreg_Transferts) : transferts modifiés par la page Modification des transferts ;
+   * sans modification, le serveur répond [DEC-R37]. Puis Initialiser_Ecran (relecture).
+   * À reprendre : transferts modifiés par « Affecter les transferts » (Affecter_transferts, sans opération serveur).
+   */
   async function enregistrerTransferts() {
     try {
-      // À reprendre : transferts modifiés par « Affecter les transferts » ou par la page des transferts (en mémoire à l'origine).
-      await apportTransfertRepartition.enregistrerTransferts({ transferts: [] });
+      await apportTransfertRepartition.enregistrerTransferts({ transferts: transfertsAEnregistrer(transfertsModifies) });
+      setTransfertsModifies([]);
       afficher('Enregistré.', 'succes');
-      await controler();
+      await charger();
     } catch (cause) {
       afficher((cause as Error).message, 'erreur');
     }
@@ -426,12 +478,34 @@ export default function ApurementSv8() {
   /** Détail trs entrée / sortie (Ajuster_Transfert) : la ligne courante de la synthèse (la première cochée, sinon la première). */
   function detailTransferts(entrants: boolean) {
     const courante = selection[0] ?? lignes[0];
-    if (!courante) return;
-    // Détail trs entrée / Sortie : si COL_NbTrsIn / COL_NbTrsOut > 0 (nombre de transferts de la ligne, lu dans la lecture).
-    const choix = { entrants, idSite: courante.idSite, typeMLV: courante.typeMLV };
-    if (transfertsDeLaLigne(lecture.transferts, choix).length === 0) return;
-    transmettreApurement({ lecture, transferts: choix });
-    navigate('apur-sv8-modif-transfert');
+    // À l'origine, le bouton est sur chaque ligne et n'est visible que si COL_NbTrsIn / COL_NbTrsOut > 0 (l. 310-311).
+    // Ici, il est dans la barre d'outils (maquette) : la ligne a des transferts → ils sont transmis ; sinon, la page des
+    // transferts reçoit la lecture sans choix et affiche tous les transferts (DECISIONS.md, lecture de l'apurement L10).
+    const choix = courante ? { entrants, idSite: courante.idSite, typeMLV: courante.typeMLV } : null;
+    if (choix && transfertsDeLaLigne(lecture.transferts, choix).length > 0) {
+      transmettreApurement({ lecture, transferts: choix });
+    } else {
+      transmettreApurement({ lecture });
+    }
+    // monApurement:ModifierTransferts ouvre Fen_ApurSV8_ModifTransfert en fenêtre modale : l'Apurement reste ouvert
+    // dessous, avec ses feux et ses messages, et reprend la main à la fermeture.
+    setTransfertsOuverts(true);
+  }
+
+  /**
+   * Retour de la Modification des transferts (fin d'Ajuster_Transfert, l. 856-859) : les transferts modifiés remplacent
+   * ceux de la lecture (objet monApurementSV8 partagé à l'origine), puis TableAffiche et controles_champs.
+   */
+  async function retourDesTransferts() {
+    setTransfertsOuverts(false);
+    const rendus = recupererTransfertsModifies();
+    if (!rendus) return;
+    const parId = new Map(rendus.map((transfert) => [transfert.IDAPPORT_TRANSFERT, transfert]));
+    const nouvelleLecture = { ...lecture, transferts: lecture.transferts.map((transfert) => parId.get(transfert.IDAPPORT_TRANSFERT) ?? transfert) };
+    const modifies = [...transfertsModifies.filter((transfert) => !parId.has(transfert.IDAPPORT_TRANSFERT)), ...rendus];
+    setLecture(nouvelleLecture);
+    setTransfertsModifies(modifies);
+    await controler(lignes, nouvelleLecture.apporteurs, modifies.length > 0);
   }
 
   /** Valider (RAD_VALIDE) : procédure vide à l'origine. */
@@ -439,7 +513,29 @@ export default function ApurementSv8() {
     // RAD_VALIDE ne contient aucun traitement (docs/origine/fen_apurementsv8.md l. 123).
   }
 
+  /** Fermer (RAD_FERME, l. 599-603) : question si l'alcool obtenu, les degrés ou les transferts sont modifiés. */
+  function fermerPage() {
+    // Règle d'origine (sans identifiant) : si monApurement:EstModifie(Vrai, Vrai, Vrai) ET ouinon("Des modifications ont
+    // été saisies" + rc + "Quitter sans enregistrer?") <> oui → RepriseSaisie
+    if (alcoolObtenuModifie || transfertsModifies.length > 0) {
+      setQuestionFermeture(true);
+      return;
+    }
+    fermer();
+  }
+
+  /** Garde un menu déroulant ouvert : le clic sur son titre ne le replie pas. */
+  function garderOuvert(event: MouseEvent<HTMLDetailsElement>) {
+    if ((event.target as HTMLElement).closest('summary')) event.preventDefault();
+  }
+
   return (
+    <>
+    {transfertsOuverts && (
+      <section aria-label="Modification des transferts">
+        <ApurSv8ModifTransfert onFermer={() => void retourDesTransferts()} />
+      </section>
+    )}
     <div data-page="apurement-sv8">
       <FilAriane aria-label="Fil d'Ariane">
         <a href="#/ecran-principal">Accueil</a>
@@ -453,7 +549,7 @@ export default function ApurementSv8() {
         </div>
       </div>
 
-      <Pile data-page="apurement-sv8">
+      <Pile>
         <Carte aria-labelledby="titre-controles">
           <CarteEnTete>
             <CarteTitre id="titre-controles">État des contrôles</CarteTitre>
@@ -472,7 +568,7 @@ export default function ApurementSv8() {
                 </tr>
               </thead>
               <tbody>
-                {CONTROLES.map((controle) => (
+                {CONTROLES.map((controle, rang) => (
                   <tr key={controle.id}>
                     <th scope="row" id={controle.id}>
                       {controle.titre}
@@ -482,6 +578,7 @@ export default function ApurementSv8() {
                     </td>
                     <td className="table__actions">
                       <GroupeBoutons>
+                        {/* Libellés de la maquette : « Détail(s) » sur la 1re ligne, « Détail » ensuite ; noms accessibles uniques. */}
                         <a
                           className="btn btn--ghost btn--small"
                          
@@ -493,14 +590,27 @@ export default function ApurementSv8() {
                           }}
                         >
                           <Icone nom="info" />
-                          Détail(s)
+                          {rang === 0 ? 'Détail(s)' : 'Détail'}
                         </a>
-                        <Bouton variante="fantome" taille="petit" aria-describedby={controle.id} onClick={() => void controler()}>
+                        <Bouton
+                          variante="fantome"
+                          taille="petit"
+                         
+                          aria-label={rang === 0 ? undefined : `Actualiser — ${controle.titre}`}
+                          aria-describedby={controle.id}
+                          onClick={() => void controler()}
+                        >
                           <Icone nom="refresh" />
                           Actualiser
                         </Bouton>
-                        <MenuDeroulant libelle="Plus d'actions">
-                          <Bouton aria-describedby={controle.id} onClick={deverrouiller}>
+                        {/* « Plus d'actions » toujours ouvert (DECISIONS.md, question du lot L0 sur « Déverrouiller les erreurs bloquantes »). */}
+                        <MenuDeroulant libelle="Plus d'actions" open onClick={garderOuvert}>
+                          <Bouton
+                           
+                            aria-label={rang === 0 ? undefined : `Déverrouiller les erreurs bloquantes — ${controle.titre}`}
+                            aria-describedby={controle.id}
+                            onClick={deverrouiller}
+                          >
                             <Icone nom="lock" />
                             Déverrouiller les erreurs bloquantes
                           </Bouton>
@@ -512,6 +622,15 @@ export default function ApurementSv8() {
               </tbody>
             </Tableau>
           </ZoneTableau>
+          {/*
+            Messages des feux (Ajouter_Element de controles_champs, [DEC-R6] à [DEC-R35]), dans l'ordre de l'origine,
+            recalculés à chaque contrôle : rouge = erreur, orange = alerte, vert = information.
+          */}
+          <div role="group" aria-label="Messages des contrôles">
+            {elements.map((element) => (
+              <Message key={`${element.feu}-${element.cle}-${element.message}`} texte={element.message} ton={TON_NIVEAU[element.niveau] ?? 'info'} />
+            ))}
+          </div>
         </Carte>
 
         <Repli open titre={<h2 className="card__title" id="titre-sites">Synthèse par site</h2>}>
@@ -527,7 +646,7 @@ export default function ApurementSv8() {
               <Icone nom="up" />
               Détail trs sortie
             </a>
-            <MenuDeroulant libelle="Affecter les transferts">
+            <MenuDeroulant libelle="Affecter les transferts" open onClick={garderOuvert}>
               <Bouton onClick={() => affecterTransferts(true, false)}>Affecter les transferts entrants</Bouton>
               <Bouton onClick={() => affecterTransferts(false, true)}>Affecter les transferts sortants</Bouton>
               <Bouton onClick={() => affecterTransferts(true, true)}>Affecter les transferts entrants et sortants</Bouton>
@@ -656,11 +775,12 @@ export default function ApurementSv8() {
           </Ligne>
         </Repli>
 
-        <Repli titre={<h2 className="card__title" id="titre-degre">Affectation du degré</h2>}>
+        <Repli open titre={<h2 className="card__title" id="titre-degre">Affectation du degré</h2>}>
           <GrilleFormulaire>
             <Champ>
               <Libelle htmlFor="sai-degre">Degré à appliquer</Libelle>
-              <Saisie id="sai-degre" inputMode="decimal" aria-describedby="sai-degre-aide" value={degre} onChange={(event) => setDegre(event.target.value)} />
+              {/* SAI_Degre est numérique à l'origine (rDegreAAffecter est un monétaire = SAI_Degre). */}
+              <Saisie id="sai-degre" type="number" step="any" inputMode="decimal" aria-describedby="sai-degre-aide" value={degre} onChange={(event) => setDegre(event.target.value)} />
               <Aide id="sai-degre-aide">En % vol.</Aide>
             </Champ>
             <Champ>
@@ -679,8 +799,8 @@ export default function ApurementSv8() {
           </Ligne>
         </Repli>
 
-        <Repli titre={<h2 className="card__title" id="titre-obtenu">Affectation de l'alcool obtenu</h2>}>
-          <GrilleFormulaire role="group" aria-labelledby="lbl-prct-min">
+        <Repli open titre={<h2 className="card__title" id="titre-obtenu">Affectation de l'alcool obtenu</h2>}>
+          <GrilleFormulaire role="group" aria-labelledby="titre-obtenu">
             <Champ>
               <Libelle htmlFor="sai-prct-min" id="lbl-prct-min">L'alcool obtenu doit être compris entre</Libelle>
               <Saisie id="sai-prct-min" inputMode="decimal" aria-describedby="prct-aide" value={prctMin} onChange={(event) => setPrctMin(event.target.value)} onBlur={() => void controler()} />
@@ -694,6 +814,19 @@ export default function ApurementSv8() {
               <CaseLibellee libelle=" Affecter aussi les d° non analysés" checked={affecterFictifs} onChange={(event) => setAffecterFictifs(event.target.checked)} />
             </Champ>
           </GrilleFormulaire>
+          {/* Texte d'information de la répartition (fin de controles_champs) : masqué quand il est vide. */}
+          {infoAlcoolObtenu !== '' && (
+            <Aide role="status">
+              {infoAlcoolObtenu
+                .split('\n\n\n')
+                .map((partie, indice) => (
+                  <span key={partie}>
+                    {indice > 0 && <br />}
+                    {partie}
+                  </span>
+                ))}
+            </Aide>
+          )}
           <Ligne>
             <Espace />
             <Bouton variante="principal" aria-describedby="titre-obtenu" onClick={() => void enregistrerAffectation()}>
@@ -706,7 +839,7 @@ export default function ApurementSv8() {
           </Ligne>
         </Repli>
 
-        <Repli titre={<h2 className="card__title" id="titre-apporteurs">Répartition par apporteur</h2>}>
+        <Repli open titre={<h2 className="card__title" id="titre-apporteurs">Répartition par apporteur</h2>}>
           <BarreOutils>
             <a className="btn btn--ghost btn--small" href="#/ajustement-obtenu" onClick={(event) => { event.preventDefault(); ajusterApporteur(); }}>
               <Icone nom="edit" />
@@ -820,11 +953,23 @@ export default function ApurementSv8() {
           <Icone nom="check" />
           Valider
         </Bouton>
-        <Bouton onClick={() => fermer()}>
+        <Bouton onClick={fermerPage}>
           <Icone nom="x" />
           Fermer
         </Bouton>
       </CartePied>
+
+      {questionFermeture && (
+        <QuestionOuiNon
+          question="Des modifications ont été saisies"
+          detail="Quitter sans enregistrer?"
+          onOui={() => {
+            setQuestionFermeture(false);
+            fermer();
+          }}
+          onNon={() => setQuestionFermeture(false)}
+        />
+      )}
 
       {question && <QuestionOuiNon question={question.texte} detail={question.detail} onOui={confirmerAffectationTransferts} onNon={() => setQuestion(null)} />}
       {questionAjustement && (
@@ -836,5 +981,6 @@ export default function ApurementSv8() {
         />
       )}
     </div>
+    </>
   );
 }

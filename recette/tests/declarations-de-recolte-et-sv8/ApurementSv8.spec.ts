@@ -250,7 +250,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Tous les apporteurs apurent", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R21", { tag: ["@regle-DEC-R21"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R21", { tag: ["@attend-L15", "@regle-DEC-R21"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -260,7 +260,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Présence d'apporteurs sans SV8", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R22", { tag: ["@regle-DEC-R22"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R22", { tag: ["@attend-L15", "@regle-DEC-R22"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -270,7 +270,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Certains apporteurs n'apurent pas", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R23", { tag: ["@regle-DEC-R23"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R23", { tag: ["@attend-L0", "@regle-DEC-R23"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -280,7 +280,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Contrôle SV8 / apporteur inaccessible si un seul site sélectionné", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R24", { tag: ["@regle-DEC-R24"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R24", { tag: ["@attend-L15", "@regle-DEC-R24"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -290,7 +290,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R25", { tag: ["@regle-DEC-R25"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R25", { tag: ["@attend-L15", "@regle-DEC-R25"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -310,7 +310,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Alcool obtenu OK", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R27", { tag: ["@regle-DEC-R27"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R27", { tag: ["@attend-L15", "@regle-DEC-R27"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -330,7 +330,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Transferts OK", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R29", { tag: ["@regle-DEC-R29"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R29", { tag: ["@attend-L15", "@regle-DEC-R29"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -340,7 +340,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Anomalies sur les transferts", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R30", { tag: ["@regle-DEC-R30"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R30", { tag: ["@attend-L15", "@regle-DEC-R30"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -360,7 +360,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Degrés affectés OK", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R32", { tag: ["@regle-DEC-R32"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R32", { tag: ["@attend-L15", "@regle-DEC-R32"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -380,7 +380,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Transferts OK", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R34", { tag: ["@regle-DEC-R34"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R34", { tag: ["@attend-L15", "@regle-DEC-R34"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -390,7 +390,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Répartition de l'alcool obtenu à effectuer", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle DEC-R35", { tag: ["@regle-DEC-R35"] }, async ({ page }) => {
+  test("Bouton — règle DEC-R35", { tag: ["@attend-L15", "@regle-DEC-R35"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -535,7 +535,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Enregistrer — cas nominal (2)", { tag: ["@depend-appelant"] }, async ({ page }) => {
+  test("Enregistrer — cas nominal (2)", { tag: ["@attend-L15", "@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -546,6 +546,14 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
     if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
     if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    // Transferts modifiés d'abord : sans monApurement:bTransfertsModifies(), Enreg_Transferts répond « Aucune modification
+    // n'a été effectuée sur les transferts » sans écrire ([DEC-R37], Enregistrer grisé). Détail trs entrée
+    // (Ajuster_Transfert → Fen_ApurSV8_ModifTransfert), un apport lié retiré (RetirerSelection), retour à l'apurement.
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    const modifTransferts = page.locator("[data-page=\"apur-sv8-modif-transfert\"]").first();
+    await modifTransferts.getByRole("region", { name: "Apports affectés au transfert" }).getByRole("checkbox", { name: /^Choisir l'apport / }).first().check();
+    await modifTransferts.getByRole("button", { name: "Retirer les apports", exact: true }).click();
+    await modifTransferts.getByRole("button", { name: "Fermer", exact: true }).click();
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
@@ -602,7 +610,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter le degré — cas nominal", async ({ page }) => {
+  test("Affecter le degré — cas nominal", { tag: ["@attend-L19"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -643,7 +651,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Affecter le degré — règle DEC-R40", { tag: ["@regle-DEC-R40"] }, async ({ page }) => {
+  test("Affecter le degré — règle DEC-R40", { tag: ["@attend-L19", "@regle-DEC-R40"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -655,7 +663,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Aucune ligne affectable n'a été sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Affecter le degré — règle COM-R6", { tag: ["@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
+  test("Affecter le degré — règle COM-R6", { tag: ["@attend-L19", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -726,7 +734,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Affecter l'alcool obtenu — règle DEC-R43", { tag: ["@regle-DEC-R43"] }, async ({ page }) => {
+  test("Affecter l'alcool obtenu — règle DEC-R43", { tag: ["@attend-L19", "@regle-DEC-R43"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -826,12 +834,14 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Aucun ajustement n'a été effectué", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajustement de l'obtenu — cas nominal", async ({ page }) => {
+  test("Ajustement de l'obtenu — cas nominal", { tag: ["@attend-L15"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Apporteur sélectionné (Ajuster_Apporteur : TableSelect(Table_tabApporteurs) > 0, sinon « Aucune ligne sélectionnée »).
+    await ecran.getByRole("radio", { name: /^Choisir / }).first().check();
     await ecran.getByRole("link", { name: "Ajustement de l'obtenu", exact: true }).click();
     await page.getByRole("button", { name: "Oui", exact: true }).click();
     await expect(page.locator("[data-page=\"ajustement-obtenu\"]").first()).toBeVisible();
@@ -849,7 +859,7 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajustement de l'obtenu — règle DEC-R47", { tag: ["@regle-DEC-R47"] }, async ({ page }) => {
+  test("Ajustement de l'obtenu — règle DEC-R47", { tag: ["@attend-L15", "@regle-DEC-R47"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
@@ -860,6 +870,8 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
     if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
     if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    // Apporteur sélectionné (Ajuster_Apporteur : TableSelect(Table_tabApporteurs) > 0, sinon « Aucune ligne sélectionnée »).
+    await ecran.getByRole("radio", { name: /^Choisir / }).first().check();
     await ecran.getByRole("link", { name: "Ajustement de l'obtenu", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
     await page.getByRole("button", { name: "Non", exact: true }).click();
@@ -896,13 +908,15 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter les transferts entrants — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
+  test("Affecter les transferts entrants — cas nominal", { tag: ["@attend-L15"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OPT_Entrant").click();
+    // Ligne de la synthèse par site sélectionnée (Affecter_Transferts : TableSelect(Table_tabDetailMLVSite) > 0).
+    await ecran.getByRole("checkbox", { name: /^Sélectionner / }).first().check();
+    await ecran.getByRole("button", { name: "Affecter les transferts entrants", exact: true }).click();
     await page.getByRole("button", { name: "Oui", exact: true }).click();
     // Message d'information attendu.
     // Question à l'utilisateur attendue.
@@ -910,35 +924,39 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter les transferts entrants — règle DEC-R48", { tag: ["@regle-DEC-R48", "@a-traduire"] }, async ({ page }) => {
+  test("Affecter les transferts entrants — règle DEC-R48", { tag: ["@regle-DEC-R48"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OPT_Entrant").click();
+    await ecran.getByRole("button", { name: "Affecter les transferts entrants", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Affecter les transferts entrants — règle DEC-R49", { tag: ["@regle-DEC-R49", "@a-traduire"] }, async ({ page }) => {
+  test("Affecter les transferts entrants — règle DEC-R49", { tag: ["@attend-L15", "@regle-DEC-R49"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OPT_Entrant").click();
+    // Ligne de la synthèse par site sélectionnée (Affecter_Transferts : TableSelect(Table_tabDetailMLVSite) > 0).
+    await ecran.getByRole("checkbox", { name: /^Sélectionner / }).first().check();
+    await ecran.getByRole("button", { name: "Affecter les transferts entrants", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
     await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter les transferts sortants — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
+  test("Affecter les transferts sortants — cas nominal", { tag: ["@attend-L15"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OPT_Sortant").click();
+    // Ligne de la synthèse par site sélectionnée (Affecter_Transferts : TableSelect(Table_tabDetailMLVSite) > 0).
+    await ecran.getByRole("checkbox", { name: /^Sélectionner / }).first().check();
+    await ecran.getByRole("button", { name: "Affecter les transferts sortants", exact: true }).click();
     await page.getByRole("button", { name: "Oui", exact: true }).click();
     // Message d'information attendu.
     // Question à l'utilisateur attendue.
@@ -946,13 +964,15 @@ test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@pa
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter les transferts entrants et sortants — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
+  test("Affecter les transferts entrants et sortants — cas nominal", { tag: ["@attend-L15"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
     const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OPT_Tous").click();
+    // Ligne de la synthèse par site sélectionnée (Affecter_Transferts : TableSelect(Table_tabDetailMLVSite) > 0).
+    await ecran.getByRole("checkbox", { name: /^Sélectionner / }).first().check();
+    await ecran.getByRole("button", { name: "Affecter les transferts entrants et sortants", exact: true }).click();
     await page.getByRole("button", { name: "Oui", exact: true }).click();
     // Message d'information attendu.
     // Question à l'utilisateur attendue.

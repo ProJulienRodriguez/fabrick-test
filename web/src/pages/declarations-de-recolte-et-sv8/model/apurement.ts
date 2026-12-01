@@ -11,6 +11,7 @@ import type {
   LigneControleApurement,
   TransfertApurementSv8,
 } from '../../../entities/alcool-obtenu';
+import type { TransfertAEnregistrer } from '../../../entities/apport-transfert-repartition';
 
 export type CouleurFeu = 'rouge' | 'orange' | 'vert';
 
@@ -169,6 +170,35 @@ export function controlerAjustement(
   // [COM-R32] si PAS bSaisie → « Aucune valeur n'a été saisie! »
   if (!saisie) ajouter('PasSaisie', 2, "Aucune valeur n'a été saisie!", false);
   return elements;
+}
+
+/**
+ * Texte d'information de la répartition de l'alcool obtenu (fin de controles_champs, docs/origine/fen_apurementsv8.md
+ * l. 528-539) : « Il faut enregistrer… » si l'alcool obtenu est modifié (EstModifie(Vrai, Faux, Faux)), précédé de
+ * « La répartition… doit être effectuée » si bOkRepartition est faux, c'est-à-dire si un élément de niveau 2 du feu
+ * RepartitionObtenu existe (l. 341-347). Le séparateur [rc+rc+rc] n'est ajouté que si les deux textes existent.
+ */
+export function texteInfoAlcoolObtenu(elements: ReadonlyArray<ElementControleApurementSv8>, modifie: boolean): string {
+  let texte = modifie ? "Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu" : '';
+  const okRepartition = !elements.some((element) => element.feu === 'RepartitionObtenu' && element.niveau >= 2);
+  if (!okRepartition) {
+    texte = "La répartition de l'alcool obtenu doit être effectuée" + (texte === '' ? '' : `\n\n\n${texte}`);
+  }
+  return texte;
+}
+
+/** Transferts modifiés au format de `POST /apport_transfert_repartition/enregistrer` (liste complète des apports liés). */
+export function transfertsAEnregistrer(transferts: ReadonlyArray<TransfertApurementSv8>): TransfertAEnregistrer[] {
+  return transferts.map((transfert) => ({
+    IDAPPORT_TRANSFERT: transfert.IDAPPORT_TRANSFERT,
+    apportsLies: transfert.apportsLies.map((lie) => ({
+      IDAPPORTS: lie.IDAPPORTS,
+      POIDSNET: lie.POIDSNET,
+      VOLUME: lie.VOLUME,
+      ALCP: lie.ALCP,
+      ALCOOLOBTENU: lie.ALCOOLOBTENU,
+    })),
+  }));
 }
 
 /** Lecture vide (avant la réponse du serveur). */

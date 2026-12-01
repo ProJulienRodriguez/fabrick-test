@@ -12,6 +12,9 @@ import { ApportTransfertRepartitionController } from './presentation/http/apport
 import { LiaisonsApurementSv8Gateway } from './public';
 import { CampagneEnCoursPort } from './application/ports/campagne-en-cours.port';
 import { CampagneEnCoursEnMemoire, CampagneEnCoursSurBase } from './infrastructure/persistence/campagne-en-cours.adapter';
+import { LectureApurementSv8Service } from './application/lecture-apurement-sv8.service';
+import { DonneesApurementSv8Port } from './application/ports/donnees-apurement-sv8.port';
+import { DonneesApurementSv8EnMemoire } from './infrastructure/persistence/donnees-apurement-sv8.adapter';
 
 /**
  * L10 — Déclarations de récolte et SV8.
@@ -39,6 +42,12 @@ import { CampagneEnCoursEnMemoire, CampagneEnCoursSurBase } from './infrastructu
       // Variables.nCampagneEnCours : SOCIETE sur la base ; sans base, inconnue (enregistrement refusé en 501).
       // Provisoire : remplacé par le port « campagne en cours » du socle quand le lead back l'aura ajouté.
       useFactory: (): CampagneEnCoursPort => (hasDatabase() ? new CampagneEnCoursSurBase() : new CampagneEnCoursEnMemoire(undefined)),
+    },
+    LectureApurementSv8Service,
+    {
+      provide: DonneesApurementSv8Port,
+      // Apports (L15) et transferts (L1) : aucune surface publique encore ; doublure vide en attendant (CONTRAT.md).
+      useFactory: (): DonneesApurementSv8Port => new DonneesApurementSv8EnMemoire(),
     },
   ],
   // Surface publique (public/) : liaisons de l'apurement SV8, pour le lot L1.

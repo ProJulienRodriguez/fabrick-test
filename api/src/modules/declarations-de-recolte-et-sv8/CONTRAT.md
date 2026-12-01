@@ -12,6 +12,16 @@ opérations ajoutées pour l'écran **Apurement SV8** (`apurement-sv8`, `#/apure
   `Degre`, `RepartitionObtenu`, `CtrlSV8` (feux des onglets) ou `Global` (feu de l'écran).
 - Nombres : nombre JSON ou texte (`"12,5"` accepté) ; vide = 0.
 
+## `GET /api/alcool_obtenu/apurement-sv8?idSiteTravail=` — lecture de l'apurement SV8
+
+Équivalent d'`Initialiser_Ecran` → `Charger_Objet` (lecture seule, campagne en cours lue par le serveur ; 0 = tous les
+sites). Réponse `200` : `{ lignes, apporteurs, transferts, apports }`, triés comme à l'origine (lignes par site puis
+M/L/V, apporteurs par raison sociale, transferts par type, destination, origine). Les données viennent du port
+`DonneesApurementSv8Port` ; les apports (L15) et transferts (L1) n'ayant pas encore de surface publique, la doublure
+branchée rend des listes vides (l'écran s'ouvre sans ligne, comme l'origine sans apport ni transfert).
+À reprendre : calculs de `Charger_DonnesGlobales`, `clApurementSV8_DetailMLVSite.Charger` et `CalculerApporteurs` dès
+que ces surfaces existent. `400` si `idSiteTravail` n'est pas un entier positif ou nul.
+
 ## `POST /api/alcool_obtenu/controler-apurement-sv8` — feux de l'apurement SV8
 
 Équivalent de `controles_champs` (appelé à l'ouverture, par « Actualiser », après chaque affectation et chaque

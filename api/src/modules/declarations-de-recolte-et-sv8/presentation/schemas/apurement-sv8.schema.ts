@@ -40,6 +40,11 @@ const ApporteurSchema = z.object({
   rAffectable: nombre,
 });
 
+/** Paramètres de GET /api/alcool_obtenu/apurement-sv8 (site de travail, 0 = tous les sites). */
+export const LectureApurementSchema = z.object({
+  idSiteTravail: z.preprocess((v) => (v === undefined || v === '' ? 0 : Number(v)), z.number().int().min(0)),
+});
+
 /** Corps de POST /api/alcool_obtenu/controler-apurement-sv8. */
 export const ControleApurementSchema = z.object({
   idSiteTravail: entier.default(0),

@@ -18,6 +18,8 @@ import {
   rendreTransfertsModifies,
   repartirApporteurs,
   retirerApportsLies,
+  texteInfoAlcoolObtenu,
+  transfertsAEnregistrer,
   transfertsDeLaLigne,
 } from './apurement';
 
@@ -134,4 +136,17 @@ export function verifierReglesApurement(): void {
   // Retour des transferts modifiés vers l'Apurement, lu une seule fois
   rendreTransfertsModifies([unRetire]);
   attendre(recupererTransfertsModifies()?.length === 1 && recupererTransfertsModifies() === null, 'retour des transferts modifiés lu une fois');
+
+  // Texte d'information de la répartition (controles_champs l. 528-539)
+  const repartitionAFaire = [{ feu: 'RepartitionObtenu' as const, cle: 'Repartiion_AO1V', niveau: 2, message: 'x' }];
+  attendre(texteInfoAlcoolObtenu([], false) === '', 'information : vide sans anomalie ni modification');
+  attendre(texteInfoAlcoolObtenu(repartitionAFaire, false) === "La répartition de l'alcool obtenu doit être effectuée", 'information : répartition à effectuer');
+  attendre(
+    texteInfoAlcoolObtenu(repartitionAFaire, true) === "La répartition de l'alcool obtenu doit être effectuée\n\n\nIl faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu",
+    'information : répartition et modification',
+  );
+
+  // Transferts à enregistrer : liste complète des apports liés, sans l'identifiant de répartition
+  const aEnregistrer = transfertsAEnregistrer([lies]);
+  attendre(aEnregistrer[0].IDAPPORT_TRANSFERT === 3 && aEnregistrer[0].apportsLies.length === 3 && aEnregistrer[0].apportsLies[0].VOLUME === 6, 'transferts à enregistrer');
 }
