@@ -6,13 +6,13 @@ import { expect, test } from '@playwright/test';
  * traçabilité de la fabrique).
  */
 test.describe("Facturation et règlements › Liste des préfactures", { tag: ["@page-liste-des-prefactures"] }, () => {
-  test("Edition de la liste — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
+  test("Edition de la liste — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Edition_de_la_liste").click();
+    await ecran.getByRole("link", { name: "Edition de la liste", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
@@ -530,7 +530,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
+  test("Modifier (Ctrl+M) — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -569,7 +569,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — cas nominal", async ({ page }) => {
+  test("Supprimer (Suppr) — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -594,7 +594,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle FR-R24", { tag: ["@regle-FR-R24"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle FR-R24", { tag: ["@attend-L0", "@regle-FR-R24"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();
@@ -668,7 +668,7 @@ test.describe("Facturation et règlements › Liste des préfactures", { tag: ["
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Consulter — cas nominal", async ({ page }) => {
+  test("Consulter — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     const ecran = page.locator("[data-page=\"liste-des-prefactures\"]");
     await expect(ecran.first()).toBeVisible();

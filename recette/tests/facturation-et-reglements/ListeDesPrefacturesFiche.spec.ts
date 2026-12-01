@@ -198,7 +198,7 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     await expect(page.getByText("La préfacture a déjà été facturée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition préfacture — cas nominal", { tag: ["@attend-L0", "@attend-L20", "@attend-L9", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — cas nominal", { tag: ["@attend-L0", "@attend-L20", "@attend-L9"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -230,7 +230,7 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     await page.getByRole("button", { name: "Oui", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     // Ouvre un dialogue commun de l'application : rien à attendre.
@@ -251,7 +251,7 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     // Écriture attendue : création EMAILING_DETAIL.
   });
 
-  test("Edition préfacture — règle COM-R190", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R190", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R190", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R190"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -259,12 +259,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R192", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R192", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R192", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R192"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -272,12 +272,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Référence : … inconnue !.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R3", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R3", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R3", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -285,11 +285,11 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R4", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R4", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R4", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -297,11 +297,11 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R5", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R5", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R5", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -309,12 +309,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R201", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R201", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R201", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R201"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -322,11 +322,11 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     await expect(page.getByText("Mot de passe RGPD incorrect", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R202", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R202", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R202", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R202"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -334,12 +334,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Confirmez-vous le passage de … préfactures en factures ? Total H.T= … € Total T.V.A= … € Total T.T.C= … €.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R203", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R203", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R203", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R203"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -347,12 +347,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Préfacture N ° …:NUM_PREFACTURE] …:maGestionFeux:tabElements…:sMessage].
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R204", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R204", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R204", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R204"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -360,12 +360,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Préfacture N ° …:NUM_PREFACTURE] déjà facturée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R205", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R205", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R205", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R205"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -393,11 +393,11 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     if (await ecran.getByLabel("Titre", { exact: true }).isVisible()) await ecran.getByLabel("Titre", { exact: true }).fill("Essai");
     // « Site d'apport » : choisir une valeur dans la liste.
     if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     await expect(page.getByText("Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R206", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R206", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R206", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R206"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -405,11 +405,11 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     await expect(page.getByText("Aucune Préfacture ne correspond à la sélection", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R127", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R127", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R127", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R127"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -417,12 +417,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Famille : … Clé : … La famille doit être compris entre 0 et 50 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R128", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R128", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R128", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R128"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -430,12 +430,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Famille : … Clé : … La clé doit être compris entre 0 et 50 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R129", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R129", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R129", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R129"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -443,12 +443,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Famille : … Clé : … Valeur : … La valeur doit être comprise entre 0 et 255 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R130", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R130", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R130", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R130"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -456,12 +456,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R131", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R131", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R131", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R131"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -469,12 +469,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … doit être un booléen (0,1).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R132", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R132", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R132", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R132"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -482,12 +482,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … doit être numérique.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R133", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R133", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R133", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R133"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -515,12 +515,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     if (await ecran.getByLabel("Titre", { exact: true }).isVisible()) await ecran.getByLabel("Titre", { exact: true }).fill("Essai");
     // « Site d'apport » : choisir une valeur dans la liste.
     if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … a comme nombre de décimale(s) : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R134", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R134", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R134", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R134"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -528,12 +528,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … a comme borne minimum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R135", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R135", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R135", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R135"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -541,12 +541,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … a comme borne maximum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R136", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R136", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R136", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R136"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -554,12 +554,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … doit être une date.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R137", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R137", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R137", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R137"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -567,12 +567,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … a comme borne minimum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R138", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R138", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R138", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R138"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -580,12 +580,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le paramètre … a comme borne maximum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R208", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R208", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R208", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R208"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -593,12 +593,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : … E-Mail : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R181", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R181", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R181", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R181"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -606,13 +606,13 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
     await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R209", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R209", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R209", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R209"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -620,12 +620,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le répertoire : … est en cours d'utilisation. génération annulée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R210", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R210", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R210", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R210"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -633,12 +633,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : … Création du répertoire : … échouée ! ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R211", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R211", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R211", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R211"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -646,12 +646,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : Le répertoire : …_SM est en cours d'utilisation. génération annulée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R212", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R212", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R212", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R212"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -659,12 +659,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : … Création du répertoire : …_SM échouée ! ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R213", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R213", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R213", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R213"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -692,12 +692,12 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     if (await ecran.getByLabel("Titre", { exact: true }).isVisible()) await ecran.getByLabel("Titre", { exact: true }).fill("Essai");
     // « Site d'apport » : choisir une valeur dans la liste.
     if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : … Création du fichier détail de mailing échoué ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Edition préfacture — règle COM-R214", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R214", "@a-traduire"] }, async ({ page }) => {
+  test("Edition préfacture — règle COM-R214", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R214"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
@@ -705,7 +705,7 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "N° ligne" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
-    await ecran.getByTestId("Edition_préfacture").click();
+    await ecran.getByRole("button", { name: "Edition préfacture", exact: true }).click();
     // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
@@ -914,7 +914,7 @@ test.describe("Facturation et règlements › Fiche préfacture", { tag: ["@page
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("OK (F5) — cas nominal", async ({ page }) => {
+  test("OK (F5) — cas nominal", { tag: ["@attend-L14", "@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-prefactures");
     await page.locator("[data-page=\"liste-des-prefactures\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-prefactures-fiche\"]");
