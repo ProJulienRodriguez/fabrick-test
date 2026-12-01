@@ -22,7 +22,7 @@ test.describe("Stocks et cuverie › Liste des stocks de produit", { tag: ["@pag
     // Message d'information attendu.
   });
 
-  test("Historique (Ctrl+H) — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
+  test("Historique (Ctrl+H) — règle COM-R3", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-stocks-de-produit");
     const ecran = page.locator("[data-page=\"liste-des-stocks-de-produit\"]");
     await expect(ecran.first()).toBeVisible();
@@ -32,7 +32,7 @@ test.describe("Stocks et cuverie › Liste des stocks de produit", { tag: ["@pag
     await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Historique (Ctrl+H) — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
+  test("Historique (Ctrl+H) — règle COM-R4", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-stocks-de-produit");
     const ecran = page.locator("[data-page=\"liste-des-stocks-de-produit\"]");
     await expect(ecran.first()).toBeVisible();
@@ -42,7 +42,7 @@ test.describe("Stocks et cuverie › Liste des stocks de produit", { tag: ["@pag
     await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Historique (Ctrl+H) — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
+  test("Historique (Ctrl+H) — règle COM-R5", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-stocks-de-produit");
     const ecran = page.locator("[data-page=\"liste-des-stocks-de-produit\"]");
     await expect(ecran.first()).toBeVisible();
@@ -119,7 +119,7 @@ test.describe("Stocks et cuverie › Liste des stocks de produit", { tag: ["@pag
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — règle STO-R19", { tag: ["@regle-STO-R19"] }, async ({ page }) => {
+  test("Modifier (Ctrl+M) — règle STO-R19", { tag: ["@hors-perimetre", "@regle-STO-R19"] }, async ({ page }) => {
     await page.goto("/#/liste-des-stocks-de-produit");
     const ecran = page.locator("[data-page=\"liste-des-stocks-de-produit\"]");
     await expect(ecran.first()).toBeVisible();
@@ -129,7 +129,7 @@ test.describe("Stocks et cuverie › Liste des stocks de produit", { tag: ["@pag
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — règle STO-R20", { tag: ["@regle-STO-R20"] }, async ({ page }) => {
+  test("Modifier (Ctrl+M) — règle STO-R20", { tag: ["@hors-perimetre", "@regle-STO-R20"] }, async ({ page }) => {
     await page.goto("/#/liste-des-stocks-de-produit");
     const ecran = page.locator("[data-page=\"liste-des-stocks-de-produit\"]");
     await expect(ecran.first()).toBeVisible();
@@ -165,7 +165,7 @@ test.describe("Stocks et cuverie › Liste des stocks de produit", { tag: ["@pag
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle STO-R21", { tag: ["@regle-STO-R21"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle STO-R21", { tag: ["@hors-perimetre", "@regle-STO-R21"] }, async ({ page }) => {
     await page.goto("/#/liste-des-stocks-de-produit");
     const ecran = page.locator("[data-page=\"liste-des-stocks-de-produit\"]");
     await expect(ecran.first()).toBeVisible();
