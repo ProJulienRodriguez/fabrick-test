@@ -1,31 +1,32 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_Liste_Complements_Libre (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Compléments » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L4 — Paramétrage] Fen_Liste_Complements_Libre (« Compléments »)", () => {
+test.describe("Paramétrage › Compléments", { tag: ["@page-complements-3"] }, () => {
   test("Modifier — cas nominal", async ({ page }) => {
     await page.goto("/#/complements-3");
-    const ecran = page.locator("[data-ecran=\"Fen_Liste_Complements_Libre\"]");
+    const ecran = page.locator("[data-page=\"complements-3\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("ID").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Apporteur" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Modifier").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("button", { name: "Modifier", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    // Dialogue attendu : Dialogue (à vérifier).
+    // Question à l'utilisateur attendue.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Modifier — règle Fen_Liste_Complements_Libre/Modifier/R1 : sEnregistrement_Selectionnes <> \"\" ET PAS (FenEtat(sFenetreModif) = Inexistant) ET Dialogue(\"Une fiche relative a cette liste est déjà ouverte.\") = 2", async ({ page }) => {
+  test("Modifier — règle PAR-R6", { tag: ["@hors-perimetre", "@regle-PAR-R6"] }, async ({ page }) => {
     await page.goto("/#/complements-3");
-    const ecran = page.locator("[data-ecran=\"Fen_Liste_Complements_Libre\"]");
+    const ecran = page.locator("[data-page=\"complements-3\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("ID").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Apporteur" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Modifier").click();
-    await expect(page.getByText("Une fiche relative a cette liste est déjà ouverte.", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Modifier", exact: true }).click();
+    await expect(page.getByText("Une fiche relative a cette liste est déjà ouverte.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 });

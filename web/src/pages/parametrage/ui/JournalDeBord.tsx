@@ -1,84 +1,189 @@
-import { useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { journalDeBordGateway, type JournalDeBord as LigneJournal } from '../../../entities/journal-de-bord';
+import { useGateway } from '../../../shared/di';
+import { Badge, BandeauPage, BarreOutils, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Espace, FilAriane, Icone, Saisie, Tableau, ZoneTableau } from '../../../shared/ds';
 import { navigate } from '../../../shared/router';
+import { Message, formatDateHeure, formatNombre } from '../../../shared/ui';
+import { filtrerJournal, trierJournal } from '../model/liste-journal-de-bord';
 
 /**
- * Écran d'origine FEN_ListeJournalDeBord (« Journal de bord »), lot L4 — Paramétrage.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Journal de bord, lot L4 — Paramétrage : lignes du journal, du plus récent au plus ancien, et saisie
+ * d'une ligne (docs/specs/fen_listejournaldebord.md, docs/origine/fen_listejournaldebord.md).
+ *
+ * À reprendre : la modification d'une ligne (modifier_Ligne, sur l'événement de la table) ouvre la fiche
+ * avec l'identifiant de la ligne ; la fiche est ici une page (#/ligne-de-journal-de-bord) qui ne reçoit
+ * aucun identifiant : à brancher quand la fiche saura lire la ligne à modifier.
+ * À reprendre : le style « violet » de la table pour le logiciel appelant ClientX (déclarations globales)
+ * relève du thème de l'application, pas de l'écran.
  */
 export default function JournalDeBord() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
+  const journalDeBord = useGateway(journalDeBordGateway);
+  const [lignes, setLignes] = useState<LigneJournal[]>([]);
+  const [recherche, setRecherche] = useState('');
+  const [filtre, setFiltre] = useState('');
+  const [message, setMessage] = useState('');
 
-  async function saisirUneLigneDansLeJournalDeBord() {
-    // À reprendre : appel Ajouter_Ligne
-    navigate("ligne-de-journal-de-bord");
+  // Fin d'initialisation : Remplir_Liste (relu au retour de la fiche, la page étant remontée).
+  useEffect(() => {
+    journalDeBord
+      .list()
+      .then((trouvees) => setLignes(trierJournal(trouvees)))
+      .catch((cause: Error) => setMessage(cause.message));
+  }, [journalDeBord]);
+
+  const affichees = filtrerJournal(lignes, filtre);
+
+  // Ajouter_Ligne : ouvre la fiche en création.
+  function saisirUneLigneDansLeJournalDeBord(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    navigate('ligne-de-journal-de-bord');
   }
 
   return (
-    <section className="screen" data-ecran={"FEN_ListeJournalDeBord"}>
-      <h1>{"Journal de bord"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"N°"}</span>
-          <input data-testid={"NumAction"} value={values["NumAction"] ?? ''} onChange={(event) => change("NumAction", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date Heure"}</span>
-          <input data-testid={"DateHeureLocale"} value={values["DateHeureLocale"] ?? ''} onChange={(event) => change("DateHeureLocale", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date Serveur"}</span>
-          <input data-testid={"DateHeureServeur"} value={values["DateHeureServeur"] ?? ''} onChange={(event) => change("DateHeureServeur", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Action"}</span>
-          <input data-testid={"Libelle_Action"} value={values["Libelle_Action"] ?? ''} onChange={(event) => change("Libelle_Action", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Divers1"}</span>
-          <input data-testid={"Etape"} value={values["Etape"] ?? ''} onChange={(event) => change("Etape", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Divers 1"}</span>
-          <input data-testid={"Divers1"} value={values["Divers1"] ?? ''} onChange={(event) => change("Divers1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CheminAssocie"}</span>
-          <input data-testid={"Divers2"} value={values["Divers2"] ?? ''} onChange={(event) => change("Divers2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Chemin associé"}</span>
-          <input data-testid={"CheminAssocie"} value={values["CheminAssocie"] ?? ''} onChange={(event) => change("CheminAssocie", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Utilisateur"}</span>
-          <input data-testid={"Commentaire"} value={values["Commentaire"] ?? ''} onChange={(event) => change("Commentaire", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NomMachine"}</span>
-          <input data-testid={"Utilisateur"} value={values["Utilisateur"] ?? ''} onChange={(event) => change("Utilisateur", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Nommachine"}</span>
-          <input data-testid={"NomMachine"} value={values["NomMachine"] ?? ''} onChange={(event) => change("NomMachine", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° Version"}</span>
-          <input data-testid={"Version"} value={values["Version"] ?? ''} onChange={(event) => change("Version", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      <div className="actions">
-        <button type="button" data-testid={"BTN_ajouterLigne"} onClick={() => void saisirUneLigneDansLeJournalDeBord()}>
-          {"Saisir une ligne dans le journal de bord"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+    <div data-page="journal-de-bord">
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Journal de bord</span>
+      </FilAriane>
+      <BandeauPage>
+        <div>
+          <h1 className="page-title">Journal de bord</h1>
+          <p className="page-subtitle">Actions de maintenance et d'administration tracées sur la base, du plus récent au plus ancien.</p>
+        </div>
+      </BandeauPage>
+      <Message texte={message} ton="erreur" />
+      <Carte aria-labelledby="t-journal">
+        <CarteEnTete>
+          <CarteTitre id="t-journal">Lignes du journal</CarteTitre>
+          <Badge>{`${affichees.length} ligne${affichees.length > 1 ? 's' : ''} affichée${affichees.length > 1 ? 's' : ''}`}</Badge>
+        </CarteEnTete>
+        <BarreOutils role="search" aria-label="Rechercher dans le journal">
+          <Saisie
+            className="search"
+            type="search"
+            id="recherche"
+            aria-label="Rechercher une action, un utilisateur ou un poste"
+            placeholder="Action, utilisateur ou poste"
+            value={recherche}
+            onChange={(event) => setRecherche(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') setFiltre(recherche);
+            }}
+          />
+          <Bouton variante="fantome" taille="petit" onClick={() => setFiltre(recherche)}>
+            <Icone nom="search" />
+            Rechercher
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>Journal de bord de la base</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="table__num" aria-sort="descending">
+                  <span>N°</span>
+                  <br />
+                  <small>Identifiant</small>
+                </th>
+                <th scope="col">
+                  <span>Date heure</span>
+                  <br />
+                  <small>Date serveur</small>
+                </th>
+                <th scope="col">
+                  <span>Action</span>
+                  <br />
+                  <small>Étape</small>
+                </th>
+                <th scope="col">
+                  <span>Divers 1</span>
+                  <br />
+                  <small>Divers 2</small>
+                </th>
+                <th scope="col">
+                  <span>Chemin associé</span>
+                  <br />
+                  <small>Commentaire</small>
+                </th>
+                <th scope="col">
+                  <span>Utilisateur</span>
+                  <br />
+                  <small>Nom machine</small>
+                </th>
+                <th scope="col">
+                  N° version
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {affichees.map((ligne, index) => (
+                <tr key={ligne.IDJOURNAL_DE_BORD ?? `ligne-${index}`}>
+                  <td className="table__num">
+                    <strong>{ligne.NumAction ?? ''}</strong>
+                    <br />
+                    <small className="muted">
+                      {formatNombre(ligne.IDJOURNAL_DE_BORD)}
+                    </small>
+                  </td>
+                  <td>
+                    <span>{formatDateHeure(ligne.DateHeureLocale)}</span>
+                    <br />
+                    <small className="muted">
+                      {formatDateHeure(ligne.DateHeureServeur)}
+                    </small>
+                  </td>
+                  <td>
+                    <strong>{ligne.Libelle_Action ?? ''}</strong>
+                    <br />
+                    <small className="muted">
+                      {ligne.Etape ?? ''}
+                    </small>
+                  </td>
+                  <td>
+                    <span>{ligne.Divers1 ?? ''}</span>
+                    <br />
+                    <small className="muted">
+                      {ligne.Divers2 ?? ''}
+                    </small>
+                  </td>
+                  <td>
+                    {ligne.CheminAssocie ? (
+                      <span>{ligne.CheminAssocie}</span>
+                    ) : (
+                      <span className="muted">
+                        Aucun chemin
+                      </span>
+                    )}
+                    <br />
+                    <small className="muted">
+                      {ligne.Commentaire ?? ''}
+                    </small>
+                  </td>
+                  <td>
+                    <span>{ligne.Utilisateur ?? ''}</span>
+                    <br />
+                    <small className="muted">
+                      {ligne.NomMachine ?? ''}
+                    </small>
+                  </td>
+                  <td>{ligne.Version ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Tableau>
+        </ZoneTableau>
+      </Carte>
+      <CartePied>
+        <span className="muted">Lignes</span>
+        <strong className="amount">
+          {affichees.length}
+        </strong>
+        <Espace />
+        <a className="btn btn--primary" href="#/ligne-de-journal-de-bord" onClick={saisirUneLigneDansLeJournalDeBord}>
+          <Icone nom="plus" />
+          Saisir une ligne dans le journal de bord
+        </a>
+      </CartePied>
+    </div>
   );
 }

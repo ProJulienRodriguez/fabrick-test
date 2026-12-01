@@ -1,33 +1,249 @@
-import { useState } from 'react';
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { sysChampsComplementsDefinitionGateway } from '../../../entities/sys-champs-complements-definition';
+import { sysChampsComplementsValeursGateway } from '../../../entities/sys-champs-complements-valeurs';
+import { useGateway } from '../../../shared/di';
+import { ouvrir, useValeursDialogue } from '../../../shared/router';
+import { Badge, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Case, Espace, Icone, Libelle, Montant, Saisie, Tableau, ZoneTableau } from '../../../shared/ds';
+import { FilArianePage, Message, formatDate, formatNombre } from '../../../shared/ui';
+import {
+  basculerLigne,
+  colonnesDesDefinitions,
+  enregistrementsSelectionnes,
+  lignesCherchees,
+  lignesDesValeurs,
+  nombreAffiche,
+  titreDeLaListe,
+  valeurBooleenne,
+  type ColonneComplement,
+  type LigneComplement,
+} from '../model/liste-complements';
 
 /**
- * Écran d'origine Fen_Liste_Complements (« Compléments »), lot L4 — Paramétrage.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Page « Champs complémentaires » (lot L4 — Paramétrage) : valeurs des champs complémentaires d'une table,
+ * fiche par fiche, d'après sa maquette (docs/maquettes/fen_liste_complements.html), sa spécification
+ * (docs/specs/fen_liste_complements.md) et le code d'origine (docs/origine/fen_liste_complements.md).
+ *
+ * L'origine reçoit tout de son appelant : la table (sTable), la campagne (nCampagne), la colonne
+ * identifiant (sIdTable), les colonnes de la table à montrer avant et après les champs complémentaires
+ * (tabColonneAvant, tabColonneApres), les filtres (sfiltre, sfiltreChampsComple), la fiche à ouvrir
+ * (sFenetreModif) et son mode (sModeAffichage). Ouverte par son adresse (menu), la page n'en reçoit pas :
+ * elle les lit par useValeursDialogue (vide pour une page), la liste est alors vide comme à l'origine
+ * sans table.
+ *
+ * À reprendre : colonnes de la table avant et après les champs complémentaires (tabColonneAvant,
+ * tabColonneApres) et filtres de l'appelant (HFiltre de sfiltre et sfiltreChampsComple) : ils portent sur
+ * une table quelconque, sans opération générique de lecture dans openapi.json ni CONTRAT-LOT.md.
+ * À reprendre : AfficherBoutonPrincipale (grise Nouveau, Supprimer, Imprimer, Garder de la fenêtre
+ * principale et nomme « Modifier » ou « Visualiser » son bouton), barre des écrans ouverts
+ * (PriseFocus_Boutons_Barre, Supprime_Boutons_Barre) et style de table du logiciel appelant : propres aux
+ * fenêtres MDI du poste, sans équivalent dans la page.
  */
+
+interface Ouverture {
+  table: string;
+  campagne: number | undefined;
+  ficheModif: string;
+  modeAffichage: string;
+}
+
+function lireOuverture(valeurs: Readonly<Record<string, unknown>>): Ouverture {
+  const texte = (cle: string) => (typeof valeurs[cle] === 'string' ? (valeurs[cle] as string) : '');
+  const campagne = Number(valeurs.nCampagne);
+  return {
+    table: texte('sTable'),
+    campagne: valeurs.nCampagne === undefined || Number.isNaN(campagne) ? undefined : campagne,
+    ficheModif: texte('sFenetreModif'),
+    modeAffichage: texte('sModeAffichage'),
+  };
+}
+
+interface PropsCellule {
+  ligne: LigneComplement;
+  colonne: ColonneComplement;
+}
+
+/** Cellule d'un champ complémentaire, selon la saisie de sa colonne (CreerColonne). */
+function CelluleComplement({ ligne, colonne }: Readonly<PropsCellule>) {
+  const valeur = ligne.valeurs[colonne.cle];
+  if (colonne.nature === 'booleen') {
+    const active = valeurBooleenne(valeur);
+    const idEtat = `l${ligne.id}-${colonne.cle}`;
+    return (
+      <td>
+        <Libelle className="check">
+          <Case className={active ? 'switch' : 'switch switch--off'} checked={active} readOnly disabled aria-labelledby={`l${ligne.id} ${idEtat}`} />{' '}
+          <span id={idEtat}>{active ? 'Oui' : 'Non'}</span>
+        </Libelle>
+      </td>
+    );
+  }
+  if (colonne.nature === 'nombre') return <td className="table__num">{formatNombre(nombreAffiche(valeur))}</td>;
+  if (colonne.nature === 'date') return <td>{formatDate(valeur) || valeur}</td>;
+  return <td>{valeur}</td>;
+}
+
 export default function Complements2() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
+  const definitionsPort = useGateway(sysChampsComplementsDefinitionGateway);
+  const valeursPort = useGateway(sysChampsComplementsValeursGateway);
+  const ouverture = lireOuverture(useValeursDialogue());
+  const [colonnes, setColonnes] = useState<ColonneComplement[]>([]);
+  const [lignes, setLignes] = useState<LigneComplement[]>([]);
+  const [saisieRecherche, setSaisieRecherche] = useState('');
+  const [recherche, setRecherche] = useState('');
+  const [selection, setSelection] = useState<number[]>([]);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  /**
+   * ChargerTableauChampsComple (définitions et valeurs de la table), CreerTableChampsComple (colonnes),
+   * AjouterValeurTable (lignes). Les colonnes viennent de la lecture du contrat du lot
+   * (GET /sys_champs_complements_definition/colonnes?table=…, CONTRAT-LOT.md) ; les valeurs par fiche, de la
+   * ressource SYS_CHAMPS_COMPLEMENTS_VALEURS (service du socle, DEC-29).
+   * Sans table transmise (page ouverte par son adresse), rien n'est lu : l'opération exige `table`
+   * (400 sinon) et l'origine ne construit aucune colonne sans sTable.
+   */
+  async function charger() {
+    if (ouverture.table === '') return;
+    try {
+      const [lues, valeurs] = await Promise.all([definitionsPort.colonnes(ouverture.table), valeursPort.list()]);
+      const retenues = lues.map((colonne) => colonne.definition);
+      setColonnes(colonnesDesDefinitions(retenues));
+      setLignes(lignesDesValeurs(valeurs, retenues, ouverture.campagne));
+      setErreur(null);
+    } catch (cause) {
+      setErreur((cause as Error).message);
+    }
+  }
+
+  useEffect(() => {
+    void charger();
+  }, [ouverture.table, ouverture.campagne]);
+
+  const affichees = lignesCherchees(lignes, recherche);
+
+  /**
+   * Modifier : fiche de l'appelant (sFenetreModif) ouverte dans son mode (sModeAffichage) sur les
+   * enregistrements sélectionnés (« id|id… ») ; rien sans sélection. Au retour, la liste est relue
+   * (prise de focus d'origine : TableAffiche).
+   * À reprendre : noms des valeurs d'ouverture de la fiche, à convenir avec le lot de chaque fiche appelée.
+   */
+  function modifier(choisies: readonly number[]) {
+    const enregistrements = enregistrementsSelectionnes(affichees, choisies);
+    if (enregistrements === '' || ouverture.ficheModif === '') return;
+    ouvrir(ouverture.ficheModif, { sModeAffichage: ouverture.modeAffichage, sEnregistrement_Selectionnes: enregistrements }, () => void charger());
+  }
+
+  function choisir(event: MouseEvent<HTMLTableRowElement> | KeyboardEvent<HTMLTableRowElement>, id: number) {
+    setSelection((courante) => basculerLigne(courante, id, event.ctrlKey || event.metaKey));
+  }
+
+  /** La ligne sous le pointeur ou le focus fait partie de la sélection, comme dans la table d'origine. */
+  function selectionAvec(id: number): number[] {
+    return selection.includes(id) ? selection : [id];
+  }
+
+  /** Touche Entrée sur la liste : Modifier (ToucheEnfoncée(VK_RETURN)) ; Espace choisit la ligne. */
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>, id: number) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      setSelection(selectionAvec(id));
+      modifier(selectionAvec(id));
+    } else if (event.key === ' ') {
+      event.preventDefault();
+      choisir(event, id);
+    }
+  }
+
+  function rechercher() {
+    setRecherche(saisieRecherche);
+    setSelection([]);
+  }
+
+  const titre = titreDeLaListe(ouverture.table).trim();
+  const nombre = formatNombre(affichees.length);
 
   return (
-    <section className="screen" data-ecran={"Fen_Liste_Complements"}>
-      <h1>{"Compléments"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Col_Boleen"}</span>
-          <input data-testid={"ID"} value={values["ID"] ?? ''} onChange={(event) => change("ID", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"Col_Boleen"} checked={values["Col_Boleen"] === 'true'} onChange={(event) => change("Col_Boleen", String(event.target.checked))} />
-          {"Col_Boleen"}
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {message && <p className="message">{message}</p>}
-    </section>
+    <div data-page={"complements-2"}>
+      <FilArianePage etapes={[{ libelle: 'Accueil', route: '' }, { libelle: 'Compléments' }]} />
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Compléments</h1>
+          <p className="page-subtitle">{ouverture.table === '' ? 'Valeurs des champs complémentaires, fiche par fiche' : `Valeurs des champs complémentaires, fiche par fiche · table ${ouverture.table}`}</p>
+        </div>
+      </div>
+      <Message texte={erreur} ton="erreur" />
+      <Carte aria-labelledby="t-liste">
+        <CarteEnTete>
+          <CarteTitre id="t-liste">{titre}</CarteTitre>
+          <Badge>{affichees.length > 1 ? `${nombre} lignes affichées` : `${nombre} ligne affichée`}</Badge>
+        </CarteEnTete>
+        <div className="toolbar" role="search" aria-label="Rechercher une fiche">
+          <Saisie
+            className="search"
+            type="search"
+            id="recherche"
+            aria-label="Rechercher une fiche par identifiant ou valeur"
+            placeholder="Identifiant ou valeur"
+            value={saisieRecherche}
+            onChange={(event) => setSaisieRecherche(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') rechercher();
+            }}
+          />
+          <Bouton variante="fantome" taille="petit" onClick={rechercher}>
+            <Icone nom="search" />
+            Rechercher
+          </Bouton>
+        </div>
+        <ZoneTableau>
+          <Tableau>
+            <caption>{`Valeurs des champs complémentaires pour chaque fiche${ouverture.table === '' ? '' : ` de la table ${ouverture.table}`}`}</caption>
+            <thead>
+              <tr>
+                <th scope="col">
+                  Identifiant
+                </th>
+                {colonnes.map((colonne) => (
+                  <th key={colonne.cle} scope="col" className={colonne.nature === 'nombre' ? 'table__num' : undefined}>
+                    {colonne.libelle}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {affichees.map((ligne) => {
+                const choisie = selection.includes(ligne.id);
+                return (
+                  <tr
+                    key={ligne.id}
+                    className={choisie ? 'is-selected' : undefined}
+                    aria-selected={choisie}
+                    tabIndex={0}
+                    onClick={(event) => choisir(event, ligne.id)}
+                    onDoubleClick={() => modifier(selectionAvec(ligne.id))}
+                    onKeyDown={(event) => auClavier(event, ligne.id)}
+                  >
+                    <td>
+                      <div className="cell-main">
+                        <span>
+                          <strong id={`l${ligne.id}`}>{ligne.id}</strong>
+                        </span>
+                      </div>
+                    </td>
+                    {colonnes.map((colonne) => (
+                      <CelluleComplement key={colonne.cle} ligne={ligne} colonne={colonne} />
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Tableau>
+        </ZoneTableau>
+      </Carte>
+      <CartePied>
+        <span className="muted">Fiches</span>
+        <Montant>{nombre}</Montant>
+        <Espace />
+      </CartePied>
+    </div>
   );
 }

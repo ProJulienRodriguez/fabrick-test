@@ -1,192 +1,353 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { campagnesGateway, type Campagnes } from '../../../entities/campagnes';
 import { useGateway } from '../../../shared/di';
-import { fermer, ouvrir } from '../../../shared/router';
+import { fermer } from '../../../shared/router';
+import { BarreOutils, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Badge, Espace, Icone, Montant, Tableau, ZoneTableau } from '../../../shared/ds';
+import { BoutonSelectionner, Dialogue, Message, MessagesEcran, formatDateHeure, type MessageDocumente } from '../../../shared/ui';
+import {
+  MESSAGE_AUCUNE_LIGNE,
+  MESSAGE_CHAMPS_OBLIGATOIRES,
+  QUESTION_SUPPRESSION,
+  SEUIL_SELECTION_LONGUE,
+  VERBE_SUPPRESSION,
+  basculerSelection,
+  demandeConfirmationSelectionLongue,
+  questionSelectionLongue,
+  selectionDansLOrdre,
+  trierParIdentifiant,
+  type ModeFiche,
+} from '../model/liste-campagnes';
+import { FicheCampagne } from './ListeDesCampagnesFiche';
 
 /**
- * Écran d'origine Table_CAMPAGNES (« Liste des campagnes »), lot L4 — Paramétrage.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Écran d'origine Liste des campagnes (`liste-des-campagnes`, modèle Modele_Table_Mere), lot L4 — Paramétrage.
+ * Table Req_Table_CAMPAGNES (IDCAMPAGNES, CAMPAGNE), actions du modèle de liste et fiche campagne affichée
+ * dans la page (page type « liste + fiche », docs/maquettes/modeles/table_apports.html).
+ * Sources : docs/specs/table_campagnes.md, docs/origine/table_campagnes.md.
+ *
+ * Contrôles du modèle sans effet sur cette liste :
+ * - Règle d'origine : [PAR-R8] et [PAR-R12] BDD.Controle_Avant_Modifications(CAMPAGNES, …) : la procédure ne
+ *   contrôle que PARTS_HISTORIQUE_MVT, APPORT_TRANSFERT ([COM-R1], [COM-R2]) et PREFACTURES_ENTETES
+ *   (docs/origine/procedures.md l. 42-130) ; pour CAMPAGNES elle renvoie Vrai : la création et la suppression
+ *   continuent.
+ * - [COM-R3] à [COM-R8] : lectures des paramètres d'affichage du socle (DEC-13), pas faites par l'écran.
+ * - [COM-R9], [COM-R10] Bloque_Enregistrement : remplacé par le contrôle de version du serveur (DEC-26).
+ * Page ouverte par son adresse, jamais en sélection (bOuvertureModale faux) : « Sélectionner » est masqué.
  */
+
+/** Ouverture en sélection (`bOuvertureModale`) : jamais pour une page ouverte par son adresse. */
+const OUVERTURE_EN_SELECTION = false;
+
+/** Messages d'origine de l'écran (repli « Messages de la liste des campagnes »). */
+const MESSAGES: MessageDocumente[] = [
+  { nature: 'Erreur', texte: MESSAGE_AUCUNE_LIGNE, contexte: 'Modifier (Ctrl+M), Consulter, Supprimer (Suppr) · aucune ligne choisie' },
+  { nature: 'Question', texte: questionSelectionLongue(SEUIL_SELECTION_LONGUE), contexte: 'Modifier (Ctrl+M), Consulter · 1 000 lignes choisies ou plus' },
+  { nature: 'Question', texte: QUESTION_SUPPRESSION, contexte: 'Supprimer (Suppr) · « Supprimer » ou « Ne pas Supprimer »' },
+  { nature: 'Information', texte: 'La suppression a été refusé.', contexte: 'Supprimer (Suppr) · refus de la base' },
+  { nature: 'Erreur', texte: MESSAGE_CHAMPS_OBLIGATOIRES, contexte: 'Fiche campagne · OK (F5) sans campagne' },
+];
+
+type Ton = 'info' | 'succes' | 'erreur';
+
+interface FicheOuverte {
+  mode: ModeFiche;
+  fiches: Campagnes[];
+  /** Change à chaque ouverture : la fiche repart de son état initial. */
+  numero: number;
+}
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function idDe(ligne: Campagnes): number | undefined {
+  return ligne.IDCAMPAGNES === undefined ? undefined : Number(ligne.IDCAMPAGNES);
+}
+
 export default function ListeDesCampagnes() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const campagnes = useGateway(campagnesGateway);
+  const [lignes, setLignes] = useState<Campagnes[]>([]);
+  const [selection, setSelection] = useState<number[]>([]);
+  /** Lignes gardées (« Garder (Ctrl+G) ») : la liste n'affiche qu'elles jusqu'à « Tout Voir ». */
+  const [gardees, setGardees] = useState<number[] | null>(null);
+  const [fiche, setFiche] = useState<FicheOuverte | null>(null);
+  const [questionLongue, setQuestionLongue] = useState<{ mode: ModeFiche; ids: number[] } | null>(null);
+  const [suppression, setSuppression] = useState<number[] | null>(null);
+  const [avis, setAvis] = useState<{ texte: string; ton: Ton } | null>(null);
+  /** Origine (fin d'initialisation → RAD_AFFICHE) : la liste s'affiche une fois la requête exécutée. */
+  const [prete, setPrete] = useState(false);
+
+  const affichees = gardees === null ? lignes : lignes.filter((ligne) => gardees.includes(Number(ligne.IDCAMPAGNES)));
+  const choisies = selectionDansLOrdre(affichees, selection, idDe);
+
+  /** Origine (RAD_AFFICHE) : exécution de Req_Table_CAMPAGNES. */
+  async function charger() {
+    try {
+      setLignes(trierParIdentifiant(await campagnes.list()));
+    } catch (cause) {
+      setAvis({ texte: (cause as Error).message, ton: 'erreur' });
+    } finally {
+      setPrete(true);
+    }
+  }
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
+    void charger();
   }, []);
 
-  async function nouveauInser() {
-    // Règle d'origine : [Table_CAMPAGNES/Ouvre_Fiche/R1] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R3] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R4] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-campagnes-fiche");
+  /** Clic, Entrée ou Espace sur une ligne ; avec Ctrl (ou Cmd), la ligne est ajoutée au choix ou en est retirée. */
+  function choisir(event: { ctrlKey: boolean; metaKey: boolean }, id: number | undefined) {
+    if (id === undefined) return;
+    setSelection((courante) => basculerSelection(courante, id, event.ctrlKey || event.metaKey));
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [Table_CAMPAGNES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_CAMPAGNES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-campagnes-fiche");
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>, id: number | undefined) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    choisir(event, id);
   }
 
-  async function supprimerSuppr() {
-    // Règle d'origine : [Table_CAMPAGNES/Supprimer/R1] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_CAMPAGNES/Supprimer/R2] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
+  function ouvrirFiche(mode: ModeFiche, ids: number[]) {
+    setAvis(null);
+    setFiche((courante) => ({ mode, fiches: lignes.filter((ligne) => ids.includes(Number(ligne.IDCAMPAGNES))), numero: (courante?.numero ?? 0) + 1 }));
   }
 
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
+  /**
+   * Origine (Ouvre_Fiche « Modif » / « Visu »).
+   * Règle d'origine : [PAR-R9] aucune ligne sélectionnée → « Aucune ligne sélectionnée dans la liste en cours ».
+   * Règle d'origine : [PAR-R10] 1 000 lignes sélectionnées ou plus → question ; « Ne pas passer » (2) : rien.
+   * BDD.Controle_Avant_Modifications(…, 2) renvoie Vrai pour CAMPAGNES : le mode « Modif » est gardé.
+   */
+  function ouvrirSelection(mode: ModeFiche) {
+    if (choisies.length === 0) {
+      setAvis({ texte: MESSAGE_AUCUNE_LIGNE, ton: 'erreur' });
+      return;
+    }
+    if (demandeConfirmationSelectionLongue(choisies.length)) {
+      setQuestionLongue({ mode, ids: choisies });
+      return;
+    }
+    ouvrirFiche(mode, choisies);
   }
 
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
+  function nouveau(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    // Origine (Ouvre_Fiche « Création ») ; [PAR-R8] sans effet pour CAMPAGNES (voir l'en-tête).
+    ouvrirFiche('Création', []);
   }
 
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
+  function modifier(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Modif');
   }
 
-  async function consulter() {
-    // Règle d'origine : [Table_CAMPAGNES/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_CAMPAGNES/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-campagnes-fiche");
+  function consulter(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Visu');
   }
 
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
+  /**
+   * Origine (Supprimer, volet « Liste ») : table vide, rien ; [PAR-R11] aucune ligne → message ; sinon la
+   * question « Confirmez vous la suppression des lignes sélectionnées ? » (« Supprimer » / « Ne pas Supprimer »).
+   */
+  function supprimer() {
+    if (affichees.length === 0) return;
+    if (choisies.length === 0) {
+      setAvis({ texte: MESSAGE_AUCUNE_LIGNE, ton: 'erreur' });
+      return;
+    }
+    setAvis(null);
+    setSuppression(choisies);
   }
 
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+  /** Réponse « Supprimer » : chaque ligne choisie est supprimée ; au premier refus, message et arrêt ; la liste est relue. */
+  async function confirmerSuppression() {
+    const ids = suppression ?? [];
+    setSuppression(null);
+    for (const id of ids) {
+      try {
+        await campagnes.remove(String(id));
+      } catch (cause) {
+        // Origine : Info("La suppression a été refusé.", "", "Détail technique du refus :", …) ; le détail est celui de l'API.
+        setAvis({ texte: `La suppression a été refusé. ${(cause as Error).message}`, ton: 'erreur' });
+        await charger();
+        return;
+      }
+    }
+    setSelection([]);
+    await charger();
+    setAvis({ texte: 'Enregistré.', ton: 'succes' });
   }
+
+  /** Origine (Imprimer → FAAExécute(faaImprimeEtatSurTable)) : impression de la table. */
+  function imprimer() {
+    window.print();
+  }
+
+  /**
+   * Origine (Garder) : les lignes choisies vont au volet « Sélections », dont « Garder » relance la liste sur
+   * ces seules lignes (RAD_AFFICHE(sFiltreIn)). Le volet « Sélections » n'est pas repris : les deux étapes se
+   * font sur la liste, comme dans l'historique des opérations (L2).
+   */
+  function garder() {
+    if (choisies.length === 0) return;
+    setGardees(choisies);
+  }
+
+  /** Origine (ToutVoir) : filtre retiré, liste relue. */
+  function toutVoir() {
+    setGardees(null);
+    void charger();
+  }
+
+  /** Origine (BtnOK) : rend les identifiants choisis (Genere_Filtre(Vrai), séparés par « | »). */
+  function selectionner() {
+    if (choisies.length === 0) return;
+    fermer(choisies.join('|'));
+  }
+
+  function apresEcriture() {
+    void charger();
+  }
+
+  if (!prete) return <div aria-busy="true" />;
 
   return (
-    <section className="screen" data-ecran={"Table_CAMPAGNES"}>
-      <h1>{"Liste des campagnes"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Identifiant de CAMPAGNES"}</span>
-          <input data-testid={"IDCAMPAGNES"} value={values["IDCAMPAGNES"] ?? ''} onChange={(event) => change("IDCAMPAGNES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Campagne"}</span>
-          <input data-testid={"CAMPAGNE"} value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <div data-page={"liste-des-campagnes"}>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des campagnes</h1>
+          <p className="page-subtitle">Campagnes connues de l'application.</p>
+        </div>
+      </div>
+      {avis && <Message texte={avis.texte} ton={avis.ton} />}
+      <Carte aria-labelledby="t-liste-campagnes">
+        <CarteEnTete>
+          <CarteTitre id="t-liste-campagnes">Liste des campagnes</CarteTitre>
+          <Badge>{`${affichees.length} campagne(s)`}</Badge>
+        </CarteEnTete>
+        <BarreOutils>
+          <a className="btn btn--small" href="#/liste-des-campagnes" aria-keyshortcuts="Insert" onClick={nouveau}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href="#/liste-des-campagnes" aria-keyshortcuts="Control+M" onClick={modifier}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href="#/liste-des-campagnes" onClick={consulter}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          <Bouton variante="fantome" taille="petit" aria-keyshortcuts="Control+P" onClick={imprimer}>
+            <Icone nom="print" />
+            Imprimer (Ctrl+P)
+          </Bouton>
+          <Bouton variante="fantome" taille="petit" aria-keyshortcuts="Control+G" onClick={garder}>
+            <Icone nom="filter" />
+            Garder (Ctrl+G)
+          </Bouton>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>Campagnes (Ctrl+clic pour choisir plusieurs lignes ou retirer une ligne du choix)</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col" className="table__num">
+                  Identifiant de CAMPAGNES
+                </th>
+                <th scope="col" className="table__num">
+                  Campagne
+                </th>
+                <th scope="col">Dernière modification</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
+              {affichees.map((ligne) => {
+                const id = idDe(ligne);
+                const choisie = id !== undefined && selection.includes(id);
+                return (
+                  <tr key={texte(ligne.IDCAMPAGNES)} className={choisie ? 'is-selected' : undefined} aria-selected={choisie} tabIndex={0} onClick={(event) => choisir(event, id)} onKeyDown={(event) => auClavier(event, id)}>
+                    <td className="table__num">{texte(ligne.IDCAMPAGNES)}</td>
+                    <td className="table__num">{texte(ligne.CAMPAGNE)}</td>
+                    <td>{formatDateHeure(ligne.DATEHEURE_MODIFICATION)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Nouveau"} onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" data-testid={"Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" data-testid={"Supprimer"} onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" data-testid={"Imprimer"} onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" data-testid={"BtnGarder"} onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Consulte"} onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" data-testid={"BtnToutVoir"} onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+      </Carte>
+      {/* La fiche n'est dans la page qu'une fois ouverte (Ouvre_Fiche) : son « Fermer » la retire. */}
+      {fiche !== null && (
+        <FicheCampagne key={fiche.numero} mode={fiche.mode} fiches={fiche.fiches} onEnregistre={apresEcriture} onFerme={() => setFiche(null)} />
+      )}
+      <MessagesEcran titre="Messages de la liste des campagnes" messages={MESSAGES} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>{`${affichees.length} campagne(s)`}</Montant>
+        <Espace />
+        <BoutonSelectionner visible={OUVERTURE_EN_SELECTION} onClick={selectionner} />
+        <Bouton onClick={() => fermer()}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      {questionLongue && (
+        <Dialogue
+          titre={questionLongue.mode === 'Visu' ? 'Consulter' : 'Modifier (Ctrl+M)'}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestionLongue(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setQuestionLongue(null)}>
+                Ne pas passer
+              </Bouton>
+              <Bouton
+                variante="principal"
+                onClick={() => {
+                  const { mode, ids } = questionLongue;
+                  setQuestionLongue(null);
+                  ouvrirFiche(mode, ids);
+                }}
+              >
+                Passer
+              </Bouton>
+            </>
+          }
+        >
+          {/* Question d'origine (Ouvre_Fiche l. 62) affichée dans `.message`, comme tout message de l'écran. */}
+          <Message texte={questionSelectionLongue(questionLongue.ids.length)} ton="info" />
+        </Dialogue>
+      )}
+      {suppression && (
+        <Dialogue
+          titre={QUESTION_SUPPRESSION}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setSuppression(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setSuppression(null)}>
+                {`Ne pas ${VERBE_SUPPRESSION}`}
+              </Bouton>
+              <Bouton variante="danger" onClick={() => void confirmerSuppression()}>
+                {VERBE_SUPPRESSION}
+              </Bouton>
+            </>
+          }
+        />
+      )}
+    </div>
   );
 }

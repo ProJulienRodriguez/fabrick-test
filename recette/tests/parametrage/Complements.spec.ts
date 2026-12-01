@@ -1,122 +1,125 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_Complements (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Compléments » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L4 — Paramétrage] Fen_Complements (« Compléments »)", () => {
+test.describe("Paramétrage › Compléments", { tag: ["@page-complements"] }, () => {
   test("Image — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
     await page.goto("/#/complements");
-    const ecran = page.locator("[data-ecran=\"Fen_Complements\"]");
+    const ecran = page.locator("[data-page=\"complements\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IdComplements").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Image").click();
-    await expect(page.locator("[data-ecran=\"Composant_Champs_Complementaires.Fen_Choix_Param\"]")).toBeVisible();
+    // « Choisir la table concernée » est le libellé d'une ligne d'exemple de la maquette ; l'application
+    // nomme le bouton de chaque ligne « Choisir la valeur « … » » (première ligne : liste des valeurs).
+    await ecran.getByRole("link", { name: /^Choisir la valeur/ }).first().click();
+    await expect(page.locator("[data-page=\"choix-param\"]").first()).toBeVisible();
   });
 
-  test("Vérifier l'orthographe — cas nominal", async ({ page }) => {
+  test("Vérifier l'orthographe — cas nominal", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/complements");
-    const ecran = page.locator("[data-ecran=\"Fen_Complements\"]");
+    const ecran = page.locator("[data-page=\"complements\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IdComplements").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnCorrigé").click();
-    // Dialogue attendu : erreur (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Vérifier l'orthographe", exact: true }).click();
+    // Message d'erreur attendu.
+    // Message d'erreur attendu.
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Vérifier l'orthographe — règle Fen_Complements/bCorrigerTexte/R1 : PAS (1 <= pnTypeVérification <= 3)", async ({ page }) => {
+  test("Vérifier l'orthographe — règle PAR-R1", { tag: ["@hors-perimetre", "@regle-PAR-R1"] }, async ({ page }) => {
     await page.goto("/#/complements");
-    const ecran = page.locator("[data-ecran=\"Fen_Complements\"]");
+    const ecran = page.locator("[data-page=\"complements\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IdComplements").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnCorrigé").click();
-    // Message calculé à l'origine : [message traduit non lisible dans les sources][pnTypeVérification].
+    await ecran.getByRole("button", { name: "Vérifier l'orthographe", exact: true }).click();
+    // Message attendu : …….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Vérifier l'orthographe — règle Fen_Complements/bCorrigerTexte/R2 : sTemp ~= \"\"", async ({ page }) => {
+  test("Vérifier l'orthographe — règle PAR-R2", { tag: ["@hors-perimetre", "@regle-PAR-R2"] }, async ({ page }) => {
     await page.goto("/#/complements");
-    const ecran = page.locator("[data-ecran=\"Fen_Complements\"]");
+    const ecran = page.locator("[data-page=\"complements\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IdComplements").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnCorrigé").click();
-    // Message calculé à l'origine : message traduit non lisible dans les sources.
+    await ecran.getByRole("button", { name: "Vérifier l'orthographe", exact: true }).click();
+    // Message attendu : message traduit non lisible dans les sources.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Vérifier l'orthographe — règle Fen_Complements/bCorrigerTexte/R3 : PressePapier() ~= \"\"", async ({ page }) => {
+  test("Vérifier l'orthographe — règle PAR-R3", { tag: ["@hors-perimetre", "@regle-PAR-R3"] }, async ({ page }) => {
     await page.goto("/#/complements");
-    const ecran = page.locator("[data-ecran=\"Fen_Complements\"]");
+    const ecran = page.locator("[data-page=\"complements\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IdComplements").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnCorrigé").click();
-    // Message calculé à l'origine : message traduit non lisible dans les sources.
+    await ecran.getByRole("button", { name: "Vérifier l'orthographe", exact: true }).click();
+    // Message attendu : message traduit non lisible dans les sources.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Vérifier l'orthographe — règle Fen_Complements/bCorrigerTexte/R4 : pnTypeVérification = 3 ET Position(SansEspace(PressePapier()), \" \") > 0", async ({ page }) => {
+  test("Vérifier l'orthographe — règle PAR-R4", { tag: ["@hors-perimetre", "@regle-PAR-R4"] }, async ({ page }) => {
     await page.goto("/#/complements");
-    const ecran = page.locator("[data-ecran=\"Fen_Complements\"]");
+    const ecran = page.locator("[data-page=\"complements\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IdComplements").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnCorrigé").click();
-    // Message calculé à l'origine : message traduit non lisible dans les sources.
+    await ecran.getByRole("button", { name: "Vérifier l'orthographe", exact: true }).click();
+    // Message attendu : message traduit non lisible dans les sources.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Vérifier l'orthographe — règle Fen_Complements/bCorrigerTexte/R5 : ObjetActif(\"Word.Application\") = Null ET Word = Null", async ({ page }) => {
+  test("Vérifier l'orthographe — règle PAR-R5", { tag: ["@hors-perimetre", "@regle-PAR-R5"] }, async ({ page }) => {
     await page.goto("/#/complements");
-    const ecran = page.locator("[data-ecran=\"Fen_Complements\"]");
+    const ecran = page.locator("[data-page=\"complements\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IdComplements").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnCorrigé").click();
-    // Message calculé à l'origine : message traduit non lisible dans les sources.
+    await ecran.getByRole("button", { name: "Vérifier l'orthographe", exact: true }).click();
+    // Message attendu : message traduit non lisible dans les sources.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("OK — cas nominal", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("OK — cas nominal", { tag: ["@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/complements");
-    const ecran = page.locator("[data-ecran=\"Fen_Complements\"]");
+    const ecran = page.locator("[data-page=\"complements\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IdComplements").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Couleur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // TaillePolice : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SaisieTexte").isVisible()) await ecran.getByTestId("SaisieTexte").fill("Essai");
-    // Police : liste à choisir (valeurs à reprendre de l'écran d'origine).
+    // « Couleur de la police » : choisir une valeur dans la liste.
+    // « Taille de la police » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Texte", { exact: true }).isVisible()) await ecran.getByLabel("Texte", { exact: true }).fill("Essai");
+    // « Police » : choisir une valeur dans la liste.
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("OK").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("button", { name: "OK", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : modification SYS_CHAMPS_COMPLEMENTS_DEFINITION.
   });
 
-  test("OK — règle WCP2_CWD_Complements_Configuration/Valide_Enregistrement_Complements/R1 : TableauInfo(:tComplement_Configuration_Modifies, tiNombreLignes) = 1 ET bConfirmationObtenue ET :tComplement_Configuration_Modifies[1][2] = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("OK — règle COM-R277", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R277"] }, async ({ page }) => {
     await page.goto("/#/complements");
-    const ecran = page.locator("[data-ecran=\"Fen_Complements\"]");
+    const ecran = page.locator("[data-page=\"complements\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IdComplements").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OK").click();
-    await expect(page.getByText("Nom du champ complémentaire obligatoire", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "OK", exact: true }).click();
+    await expect(page.getByText("Nom du champ complémentaire obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 });

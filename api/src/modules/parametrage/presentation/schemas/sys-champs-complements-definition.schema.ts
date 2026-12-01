@@ -24,3 +24,14 @@ export const SysChampsComplementsDefinitionInputSchema = z.object({
   "ValeurMultiCampagne": field.optional(),
   "CodeCorrespondance": field.optional(),
 });
+
+/** Requête de GET /sys_champs_complements_definition/colonnes : table liée (sTable), 50 caractères au plus. */
+export const ColonnesChampsComplementairesSchema = z.object({
+  table: z.string().min(1).max(50),
+});
+
+/** Corps de POST /sys_champs_complements_definition/:id/valider : table liée de l'écran et valeurs saisies. */
+export const ValidationChampComplementaireSchema = z.object({
+  tableHfLie: z.string().max(50).optional(),
+  champs: SysChampsComplementsDefinitionInputSchema,
+});

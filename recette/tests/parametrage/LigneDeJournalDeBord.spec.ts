@@ -1,77 +1,78 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fiche_JournalDeBord (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Ligne de journal de bord » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L4 — Paramétrage] Fiche_JournalDeBord (« Ligne de journal de bord »)", () => {
+test.describe("Paramétrage › Ligne de journal de bord", { tag: ["@page-ligne-de-journal-de-bord"] }, () => {
   test("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/ligne-de-journal-de-bord");
-    const ecran = page.locator("[data-ecran=\"Fiche_JournalDeBord\"]");
+    const ecran = page.locator("[data-page=\"ligne-de-journal-de-bord\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("NumAction").isVisible()) await ecran.getByTestId("NumAction").fill("1");
-    if (await ecran.getByTestId("Utilisateur").isVisible()) await ecran.getByTestId("Utilisateur").fill("Essai");
-    if (await ecran.getByTestId("Poste").isVisible()) await ecran.getByTestId("Poste").fill("Essai");
-    if (await ecran.getByTestId("Version").isVisible()) await ecran.getByTestId("Version").fill("Essai");
-    if (await ecran.getByTestId("DateHeureLocale").isVisible()) await ecran.getByTestId("DateHeureLocale").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("DateHeureServeur").isVisible()) await ecran.getByTestId("DateHeureServeur").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("Libelle_Action").isVisible()) await ecran.getByTestId("Libelle_Action").fill("Essai");
-    if (await ecran.getByTestId("Etape").isVisible()) await ecran.getByTestId("Etape").fill("Essai");
-    if (await ecran.getByTestId("Divers_1").isVisible()) await ecran.getByTestId("Divers_1").fill("Essai");
-    if (await ecran.getByTestId("Divers_2").isVisible()) await ecran.getByTestId("Divers_2").fill("Essai");
-    if (await ecran.getByTestId("Chemin_associe").isVisible()) await ecran.getByTestId("Chemin_associe").fill("Essai");
-    if (await ecran.getByTestId("Commentaire").isVisible()) await ecran.getByTestId("Commentaire").fill("Essai");
+    if (await ecran.getByLabel("N° d'action", { exact: true }).isVisible()) await ecran.getByLabel("N° d'action", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Utilisateur", { exact: true }).isVisible()) await ecran.getByLabel("Utilisateur", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poste", { exact: true }).isVisible()) await ecran.getByLabel("Poste", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° version", { exact: true }).isVisible()) await ecran.getByLabel("N° version", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date sur le poste", { exact: true }).isVisible()) await ecran.getByLabel("Date sur le poste", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Date sur le serveur", { exact: true }).isVisible()) await ecran.getByLabel("Date sur le serveur", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Action", { exact: true }).isVisible()) await ecran.getByLabel("Action", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Étape", { exact: true }).isVisible()) await ecran.getByLabel("Étape", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Divers 1", { exact: true }).isVisible()) await ecran.getByLabel("Divers 1", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Divers 2", { exact: true }).isVisible()) await ecran.getByLabel("Divers 2", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Chemin associé", { exact: true }).isVisible()) await ecran.getByLabel("Chemin associé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Commentaire", { exact: true }).isVisible()) await ecran.getByLabel("Commentaire", { exact: true }).fill("Essai");
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Btn_Valider").click();
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'information attendu.
+    // Message d'erreur attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : modification JOURNAL_DE_BORD.
     // Écriture attendue : création SYS_CompteurJDB.
     // Écriture attendue : suppression SYS_CompteurJDB.
     // Écriture attendue : création JOURNAL_DE_BORD.
   });
 
-  test("Valider — règle Fiche_JournalDeBord/Valider/R1 : bCreation ET Libelle_Action = \"\"", async ({ page }) => {
+  test("Valider — règle PAR-R7", { tag: ["@regle-PAR-R7"] }, async ({ page }) => {
     await page.goto("/#/ligne-de-journal-de-bord");
-    const ecran = page.locator("[data-ecran=\"Fiche_JournalDeBord\"]");
+    const ecran = page.locator("[data-page=\"ligne-de-journal-de-bord\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("NumAction").isVisible()) await ecran.getByTestId("NumAction").fill("1");
-    if (await ecran.getByTestId("Utilisateur").isVisible()) await ecran.getByTestId("Utilisateur").fill("Essai");
-    if (await ecran.getByTestId("Poste").isVisible()) await ecran.getByTestId("Poste").fill("Essai");
-    if (await ecran.getByTestId("Version").isVisible()) await ecran.getByTestId("Version").fill("Essai");
-    if (await ecran.getByTestId("DateHeureLocale").isVisible()) await ecran.getByTestId("DateHeureLocale").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("DateHeureServeur").isVisible()) await ecran.getByTestId("DateHeureServeur").fill("2026-01-01T12:00:00");
-    // Libelle_Action laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Etape").isVisible()) await ecran.getByTestId("Etape").fill("Essai");
-    if (await ecran.getByTestId("Divers_1").isVisible()) await ecran.getByTestId("Divers_1").fill("Essai");
-    if (await ecran.getByTestId("Divers_2").isVisible()) await ecran.getByTestId("Divers_2").fill("Essai");
-    if (await ecran.getByTestId("Chemin_associe").isVisible()) await ecran.getByTestId("Chemin_associe").fill("Essai");
-    if (await ecran.getByTestId("Commentaire").isVisible()) await ecran.getByTestId("Commentaire").fill("Essai");
-    await ecran.getByTestId("Btn_Valider").click();
-    await expect(page.getByText("Action obligatoire", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("N° d'action", { exact: true }).isVisible()) await ecran.getByLabel("N° d'action", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Utilisateur", { exact: true }).isVisible()) await ecran.getByLabel("Utilisateur", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poste", { exact: true }).isVisible()) await ecran.getByLabel("Poste", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° version", { exact: true }).isVisible()) await ecran.getByLabel("N° version", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date sur le poste", { exact: true }).isVisible()) await ecran.getByLabel("Date sur le poste", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Date sur le serveur", { exact: true }).isVisible()) await ecran.getByLabel("Date sur le serveur", { exact: true }).fill("2026-01-01T12:00:00");
+    // « Action » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Étape", { exact: true }).isVisible()) await ecran.getByLabel("Étape", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Divers 1", { exact: true }).isVisible()) await ecran.getByLabel("Divers 1", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Divers 2", { exact: true }).isVisible()) await ecran.getByLabel("Divers 2", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Chemin associé", { exact: true }).isVisible()) await ecran.getByLabel("Chemin associé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Commentaire", { exact: true }).isVisible()) await ecran.getByLabel("Commentaire", { exact: true }).fill("Essai");
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
+    await expect(page.getByText("Action obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle SQLInterface/HAJOUTE/R2 : :nModeSourceDeDonnees <> hModifieFichier", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Valider — règle COM-R278", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R278"] }, async ({ page }) => {
     await page.goto("/#/ligne-de-journal-de-bord");
-    const ecran = page.locator("[data-ecran=\"Fiche_JournalDeBord\"]");
+    const ecran = page.locator("[data-page=\"ligne-de-journal-de-bord\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("Libelle_Action").isVisible()) await ecran.getByTestId("Libelle_Action").fill("Essai");
-    await ecran.getByTestId("Btn_Valider").click();
-    // Message calculé à l'origine : SQLInterface Source de données [:sAlias] ouverte en lecture seule ! Modification d'enregistrement annulée !.
+    if (await ecran.getByLabel("Action", { exact: true }).isVisible()) await ecran.getByLabel("Action", { exact: true }).fill("Essai");
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
+    // Message attendu : SQLInterface Source de données … ouverte en lecture seule ! Modification d'enregistrement annulée !.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Annuler — cas nominal", async ({ page }) => {
     await page.goto("/#/ligne-de-journal-de-bord");
-    const ecran = page.locator("[data-ecran=\"Fiche_JournalDeBord\"]");
+    const ecran = page.locator("[data-page=\"ligne-de-journal-de-bord\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Fermer").click();
+    await ecran.getByRole("button", { name: "Annuler", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });
