@@ -53,6 +53,28 @@ WHERE a."IDAPPORTEURS" IN (2, 100, 101, 102, 104, 105)
   AND s."CampagneEnCours" > 0
 ON CONFLICT DO NOTHING;
 
+-- [Table_DECLARATION_RECOLTE.Ouvre_Fiche/DEC-R3] (question « Vous avez demandé à passer en modification sur …
+-- fiche(s). Cette opération peut être relativement longue. » à partir de 1 000 lignes choisies) : déclarations
+-- fictives des apporteurs d'essai 1100 à 2000 (apporteurs.sql). Pas les apporteurs 1000 à 1099 : la liste des
+-- apporteurs, triée par code, supprime l'un d'eux (cas nominal), ce qu'une déclaration liée refuserait.
+-- * 1700 à 2600 (600 + IDAPPORTEURS) : campagne en cours, 901 lignes ; la dernière (2600) est la ligne consommée par
+--   « Supprimer (Suppr) — cas nominal ».
+-- * 5100 à 5299 (4000 + IDAPPORTEURS) : campagne précédente (apporteurs 1100 à 1299), 200 lignes, affichées par
+--   « Toutes » (Sel_Campagne = 2). Avec « Toutes », Ctrl+A choisit plus de 1 000 lignes (question posée), même après
+--   la suppression du cas nominal ; une seule ligne choisie ouvre la fiche sans question (cas qui passe).
+INSERT INTO "DECLARATION_RECOLTE" ("IDDECLARATION_RECOLTE", "CAMPAGNE", "IDAPPORTEURS", "VOLUME", "SURFACE",
+  "ALCOOL_EN_FRANCHISE", "RENDEMENT_KG_HL", "VOLUME_LIES", "ALCOOL_APPORTE_AILLEURS", "DEGRE", "DATEHEURE_MODIFICATION")
+OVERRIDING SYSTEM VALUE
+SELECT v.decalage_id + a."IDAPPORTEURS", s."CampagneEnCours" - v.decalage_campagne, a."IDAPPORTEURS",
+  60.000000 + a."IDAPPORTEURS" % 9 * 5, 1.000000 + a."IDAPPORTEURS" % 4 * 0.5,
+  0.400000, 0, 1.000000, 0, 10.000000, TIMESTAMP '2025-11-21 10:00:00'
+FROM "APPORTEURS" a
+CROSS JOIN (SELECT "CampagneEnCours" FROM "SOCIETE" ORDER BY "IdSocieteSoc" LIMIT 1) AS s
+JOIN (VALUES (600, 0, 1100, 2000), (4000, 1, 1100, 1299)) AS v(decalage_id, decalage_campagne, premier, dernier)
+  ON a."IDAPPORTEURS" BETWEEN v.premier AND v.dernier
+WHERE s."CampagneEnCours" > 1
+ON CONFLICT DO NOTHING;
+
 SELECT setval(pg_get_serial_sequence('"DECLARATION_RECOLTE"', 'IDDECLARATION_RECOLTE'),
   GREATEST((SELECT COALESCE(MAX("IDDECLARATION_RECOLTE"), 1) FROM "DECLARATION_RECOLTE"), 1));
 

@@ -50,10 +50,26 @@ VALUES
   (14003, 14001, 14001, 14000, NULL, 9, 13.5, FALSE, TIMESTAMP '2026-01-12 09:15:00')
 ON CONFLICT DO NOTHING;
 
+-- Familles d'apport (APPORT_FAMILLE, liste « Liste des familles d'apport ») : deux familles nommées, puis 1 001
+-- lignes d'essai (identifiants 14200 à 15200) pour la règle [PRO-R19] (1 000 lignes choisies ou plus : question).
+-- La dernière (15200) n'est référencée par aucun type d'apport : c'est celle que la suppression consomme.
+-- Apuration 'V' : valeur par défaut du schéma (les autres valeurs ne figurent pas dans les documents).
+INSERT INTO "APPORT_FAMILLE" ("IDAPPORT_FAMILLE", "CODE", "LIBELLE", "CVOL", "CDEG", "CALC", "APURATION", "ABRUT", "ATARE", "ANET", "AVOL", "ADEGRE", "AALC")
+VALUES
+  (14100, 'L14-AV', 'Apports vins (essai L14)', TRUE, TRUE, TRUE, 'V', TRUE, TRUE, TRUE, TRUE, TRUE, TRUE),
+  (14101, 'L14-AM', 'Apports marcs (essai L14)', FALSE, FALSE, FALSE, 'V', TRUE, TRUE, TRUE, FALSE, FALSE, FALSE)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "APPORT_FAMILLE" ("IDAPPORT_FAMILLE", "CODE", "LIBELLE", "APURATION")
+SELECT n, 'F' || n, 'Famille d''essai n° ' || n, 'V'
+FROM generate_series(14200, 15200) AS n
+ON CONFLICT DO NOTHING;
+
 -- Séquences : les identifiants attribués ensuite par l'application ne croisent pas ceux du jeu d'essai.
 SELECT setval(pg_get_serial_sequence('"PRODUITS_DOUANES"', 'IDPRODUITS_DOUANES'), (SELECT MAX("IDPRODUITS_DOUANES") FROM "PRODUITS_DOUANES"));
 SELECT setval(pg_get_serial_sequence('"PRODUITS"', 'IDPRODUITS'), (SELECT MAX("IDPRODUITS") FROM "PRODUITS"));
 SELECT setval(pg_get_serial_sequence('"TYPEVIN"', 'IDTYPEVIN'), (SELECT MAX("IDTYPEVIN") FROM "TYPEVIN"));
 SELECT setval(pg_get_serial_sequence('"ZONE_VITICOLE"', 'IDZONE_VITICOLE'), (SELECT MAX("IDZONE_VITICOLE") FROM "ZONE_VITICOLE"));
+SELECT setval(pg_get_serial_sequence('"APPORT_FAMILLE"', 'IDAPPORT_FAMILLE'), (SELECT MAX("IDAPPORT_FAMILLE") FROM "APPORT_FAMILLE"));
 SELECT setval(pg_get_serial_sequence('"APPORT_TYPE"', 'IDAPPORT_TYPE'), (SELECT MAX("IDAPPORT_TYPE") FROM "APPORT_TYPE"));
 SELECT setval(pg_get_serial_sequence('"APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN"', 'IDAPPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN'), (SELECT MAX("IDAPPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN") FROM "APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN"));

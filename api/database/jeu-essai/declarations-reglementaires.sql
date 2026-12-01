@@ -57,7 +57,9 @@ ON CONFLICT DO NOTHING;
 
 -- Paramètre « Apports[ApurementSV8] » TypeApport = 3300 : la création d'un état FranceAgriMer est admise
 -- (Table_ETAT_FRAGRIMER_ENTETE.Ouvre_Fiche). Le cas refusé (« Le type d'apport pour les états France Agrimer n'est pas
--- paramétré ») se vérifie en vidant ce paramètre, ou par les tests du service.
+-- paramétré ») se vérifie en vidant ce paramètre, ou par les tests du service. Paramètre général (« G ») : ligne à
+-- Utilisateurs vide, lue par l'écran comme par le socle (parametre-lit.ts). Un seul paramètre pour toute la base : le
+-- scénario [DR-R10] et les scénarios de création (fiche ouverte) ne peuvent pas passer ensemble sur une même base.
 INSERT INTO "SYS_PARAMS_DEFINITIONS" ("IDSYS_PARAMS_DEFINITIONS", "Famille", "Clef", "Type_De_Valeur", "Type_De_Parametre",
   "Niveau_De_Deploiement", "Nombre_Decimale", "Titre", "Valeur_Par_Defaut", "Borne_Min", "Borne_Max", "Liste_Valeurs_Possibles",
   "Parametre_Systeme", "Commentaire", "PremierEnregistrementListe", "NumOrdre", "FiltreSupplementaireSiMultiSociete")
