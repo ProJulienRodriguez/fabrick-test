@@ -1,106 +1,106 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_Parts_Controle_Sur_DR (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Contrôle des parts sociales sur déclaration de récolte » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L11 — Parts sociales] Fen_Parts_Controle_Sur_DR (« Contrôle des parts sociales sur déclaration de récolte »)", () => {
+test.describe("Parts sociales › Contrôle des parts sociales sur déclaration de récolte", { tag: ["@page-controle-des-parts-sociales-sur-declaration"] }, () => {
   test("Sélection sur apporteurs — cas nominal", { tag: ["@attend-L5"] }, async ({ page }) => {
     await page.goto("/#/controle-des-parts-sociales-sur-declaration");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Controle_Sur_DR\"]");
+    const ecran = page.locator("[data-page=\"controle-des-parts-sociales-sur-declaration\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Selection").click();
-    await expect(page.locator("[data-ecran=\"Table_APPORTEURS\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Sélection sur apporteurs", exact: true }).click();
+    await expect(page.locator("[data-page=\"liste-des-apporteurs\"]").first()).toBeVisible();
   });
 
-  // Sans objet : Btn_Voir n'ouvre que Composant_Jauge.FEN_jauge, FEN_jauge_Libre, remplacé(s) ou abandonné(s) dans la nouvelle application.
   test.fixme("Visualiser — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/controle-des-parts-sociales-sur-declaration");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Controle_Sur_DR\"]");
+    const ecran = page.locator("[data-page=\"controle-des-parts-sociales-sur-declaration\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    // Ouvre Composant_Jauge.FEN_jauge à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Ouvre FEN_jauge_Libre à l'origine : remplacé par les dialogues communs, rien à attendre.
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Parts_Controle_Sur_DR/RAD_AFFICHE/R1 : Sai_Nombre_Recolte = 0", async ({ page }) => {
+  test("Visualiser — règle PS-R1", { tag: ["@regle-PS-R1"] }, async ({ page }) => {
     await page.goto("/#/controle-des-parts-sociales-sur-declaration");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Controle_Sur_DR\"]");
+    const ecran = page.locator("[data-page=\"controle-des-parts-sociales-sur-declaration\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sai_Nombre_Recolte laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Sai_Part_Pour_Volume").isVisible()) await ecran.getByTestId("Sai_Part_Pour_Volume").fill("Essai");
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    await ecran.getByTestId("Btn_Voir").click();
+    // « Nombre de campagne(s) à prendre en compte » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("1 part pour", { exact: true }).isVisible()) await ecran.getByLabel("1 part pour", { exact: true }).fill("Essai");
+    // « Hors de la sélection » : choisir une valeur dans la liste.
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Visualiser — règle Fen_Parts_Controle_Sur_DR/RAD_AFFICHE/R2 : Sai_Part_Pour_Volume = 0", async ({ page }) => {
+  test("Visualiser — règle PS-R2", { tag: ["@regle-PS-R2"] }, async ({ page }) => {
     await page.goto("/#/controle-des-parts-sociales-sur-declaration");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Controle_Sur_DR\"]");
+    const ecran = page.locator("[data-page=\"controle-des-parts-sociales-sur-declaration\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("Sai_Nombre_Recolte").isVisible()) await ecran.getByTestId("Sai_Nombre_Recolte").fill("1");
-    // Sai_Part_Pour_Volume laissé vide : la règle doit se déclencher.
-    // Sel : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    await ecran.getByTestId("Btn_Voir").click();
+    if (await ecran.getByLabel("Nombre de campagne(s) à prendre en compte", { exact: true }).isVisible()) await ecran.getByLabel("Nombre de campagne(s) à prendre en compte", { exact: true }).fill("1");
+    // « 1 part pour » laissé vide : la règle doit se déclencher.
+    // « Hors de la sélection » : choisir une valeur dans la liste.
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/controle-des-parts-sociales-sur-declaration");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Controle_Sur_DR\"]");
+    const ecran = page.locator("[data-page=\"controle-des-parts-sociales-sur-declaration\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/controle-des-parts-sociales-sur-declaration");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Controle_Sur_DR\"]");
+    const ecran = page.locator("[data-page=\"controle-des-parts-sociales-sur-declaration\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/controle-des-parts-sociales-sur-declaration");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Controle_Sur_DR\"]");
+    const ecran = page.locator("[data-page=\"controle-des-parts-sociales-sur-declaration\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/controle-des-parts-sociales-sur-declaration");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Controle_Sur_DR\"]");
+    const ecran = page.locator("[data-page=\"controle-des-parts-sociales-sur-declaration\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/controle-des-parts-sociales-sur-declaration");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Controle_Sur_DR\"]");
+    const ecran = page.locator("[data-page=\"controle-des-parts-sociales-sur-declaration\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 });

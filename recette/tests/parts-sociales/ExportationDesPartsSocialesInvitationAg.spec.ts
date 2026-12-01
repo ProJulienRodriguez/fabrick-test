@@ -1,102 +1,102 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_Parts_Export_AG (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Exportation des parts sociales Invitation AG » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L11 — Parts sociales] Fen_Parts_Export_AG (« Exportation des parts sociales Invitation AG »)", () => {
-  // Sans objet : Btn_Voir n'ouvre que Composant_Jauge.FEN_jauge, FEN_jauge_Libre, remplacé(s) ou abandonné(s) dans la nouvelle application.
+test.describe("Parts sociales › Exportation des parts sociales Invitation AG", { tag: ["@page-exportation-des-parts-sociales-invitation-ag"] }, () => {
   test.fixme("Visualiser — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/exportation-des-parts-sociales-invitation-ag");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Export_AG\"]");
+    const ecran = page.locator("[data-page=\"exportation-des-parts-sociales-invitation-ag\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    // Ouvre Composant_Jauge.FEN_jauge à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Ouvre FEN_jauge_Libre à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Visualiser — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser — règle COM-R3", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/exportation-des-parts-sociales-invitation-ag");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Export_AG\"]");
+    const ecran = page.locator("[data-page=\"exportation-des-parts-sociales-invitation-ag\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser — règle COM-R4", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/exportation-des-parts-sociales-invitation-ag");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Export_AG\"]");
+    const ecran = page.locator("[data-page=\"exportation-des-parts-sociales-invitation-ag\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/exportation-des-parts-sociales-invitation-ag");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Export_AG\"]");
+    const ecran = page.locator("[data-page=\"exportation-des-parts-sociales-invitation-ag\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Voir").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("button", { name: "Visualiser", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/exportation-des-parts-sociales-invitation-ag");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Export_AG\"]");
+    const ecran = page.locator("[data-page=\"exportation-des-parts-sociales-invitation-ag\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/exportation-des-parts-sociales-invitation-ag");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Export_AG\"]");
+    const ecran = page.locator("[data-page=\"exportation-des-parts-sociales-invitation-ag\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/exportation-des-parts-sociales-invitation-ag");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Export_AG\"]");
+    const ecran = page.locator("[data-page=\"exportation-des-parts-sociales-invitation-ag\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/exportation-des-parts-sociales-invitation-ag");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Export_AG\"]");
+    const ecran = page.locator("[data-page=\"exportation-des-parts-sociales-invitation-ag\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/exportation-des-parts-sociales-invitation-ag");
-    const ecran = page.locator("[data-ecran=\"Fen_Parts_Export_AG\"]");
+    const ecran = page.locator("[data-page=\"exportation-des-parts-sociales-invitation-ag\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("nIDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 });

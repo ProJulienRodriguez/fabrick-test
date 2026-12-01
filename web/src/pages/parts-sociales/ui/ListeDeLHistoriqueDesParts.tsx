@@ -1,289 +1,539 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
+// Écran construit sur sa maquette (docs/maquettes/table_parts_historique_mvt.html) : mêmes blocs et classes, branché.
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { apporteursGateway, type Apporteurs } from '../../../entities/apporteurs';
+import { partsCodemvtGateway, type PartsCodemvt } from '../../../entities/parts-codemvt';
+import { partsHistoriqueMvtGateway, type PartsHistoriqueMvt } from '../../../entities/parts-historique-mvt';
+import { partsTypesGateway, type PartsTypes } from '../../../entities/parts-types';
 import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { Badge, BarreOutils, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Espace, FilAriane, Icone, Liste, Libelle, MenuDeroulant, Montant, Point, Saisie, Tableau, Vide, ZoneTableau } from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
 import { fermer, ouvrir } from '../../../shared/router';
+import { Dialogue, Message, MessagesEcran, actionsQuestionGarder, deciderGarder, formatDate, formatNombre, ONGLET_DONNEES, type MessageDocumente } from '../../../shared/ui';
+import { AUCUNE_LIGNE, ENREGISTRE, deciderOuverture, type ModeFicheMouvement } from '../model/mouvements';
 
 /**
- * Écran d'origine Table_PARTS_HISTORIQUE_MVT (« Liste de l'historique des parts sociales »), lot L11 — Parts sociales.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Liste de l'historique des parts sociales (page `#/liste-de-l-historique-des-parts`, lot L11), fenêtre d'origine
+ * sur le modèle Modele_Table_Mere (docs/origine/table_parts_historique_mvt.md). Données : `GET /parts_historique_mvt`,
+ * avec le code mouvement, le type de part et les apporteurs lus par leurs ressources (Req_Table_PARTS_HISTORIQUE_MVT).
+ * La fiche (Fiche mouvement part sociale) s'ouvre en dialogue par « Nouveau (Inser) », « Modifier (Ctrl+M) »,
+ * « Consulter » ou un double clic, avec les fiches choisies ; à sa fermeture, la liste est relue.
+ *
+ * Filtres de RAD_AFFICHE (l. 163-190) : Sel_Campagne = 1 → campagne en cours ; SCMB_Adherent (« Propriétaire : »)
+ * → apporteur choisi, « Cave » (-2) → mouvements sans apporteur.
+ *
+ * À reprendre :
+ * - Sel_Mouvement (valeur 3 à l'ouverture, « tous ») : le sens des valeurs 1 et 2 (paramètre PTYPE_MOUVEMENT de la
+ *   requête) n'est pas dans les documents ; seule la valeur 3 est proposée.
+ * - Libellés des premières lignes de Charge_Combo_Apporteur_Avec_Tous_Et_Cave (code absent) : « Tous » (0) et
+ *   « Cave » (-2) sont déduits du nom de la procédure et de RAD_AFFICHE.
+ * - [PS-R3] Controle_Avant_Modifications(sNomFic, "", 1) à la création et (…, 2) à la modification : contrôle du
+ *   serveur, sans opération au contrat pour cette table ; [COM-R1] à [COM-R6] hors périmètre (DECISIONS.md, L11).
+ * - « Sélectionner » (BtnOK) n'est visible qu'en ouverture modale (bOuvertureModale) : jamais pour une page.
  */
+
+const PAGE = 'liste-de-l-historique-des-parts';
+const FICHE = 'liste-de-l-historique-des-parts-fiche';
+/** Valeur « Cave » du filtre des apporteurs (RAD_AFFICHE : -2 → mouvements sans apporteur). */
+const CAVE = -2;
+
+/** Messages de la liste et de la fiche (docs/specs/table_parts_historique_mvt.md, docs/specs/fiche_parts_historique_mvt.md, CONTRAT-LOT.md). */
+const MESSAGES_HISTORIQUE: MessageDocumente[] = [
+  { nature: 'Erreur', texte: AUCUNE_LIGNE, contexte: 'Modifier, Consulter, Supprimer, Garder · aucune ligne choisie' },
+  { nature: 'Question', texte: 'Vous avez demandé à passer en modification sur [nombre] fiche(s). Cette opération peut être relativement longue.', contexte: 'Modifier, Consulter · 1 000 lignes choisies ou plus' },
+  { nature: 'Question', texte: 'Confirmez vous la suppression des lignes sélectionnées ?', contexte: 'Supprimer (Suppr)' },
+  { nature: 'Erreur', texte: 'La sélection possède des mouvements de contrepartie Suppression impossible', contexte: 'Supprimer (Suppr) · mouvement de contrepartie choisi' },
+  { nature: 'Erreur', texte: 'La sélection possède des mouvements validés Suppression impossible', contexte: 'Supprimer (Suppr) · mouvement validé choisi' },
+  { nature: 'Erreur', texte: 'Saisie de la fiche incorrecte. Les champs * sont obligatoires.', contexte: 'Fiche · OK (F5)' },
+  { nature: 'Information', texte: 'Date du mouvement antérieure au dernier arrété des parts (JJ/MM/AAAA)', contexte: 'Fiche · OK (F5) en création' },
+  { nature: 'Information', texte: '[code apporteur] ne possède que [solde] part(s)', contexte: 'Fiche · OK (F5) · solde de parts insuffisant' },
+  { nature: 'Information', texte: 'Mouvement de contrepartie (modification impossible)', contexte: 'Fiche · ouverture en modification' },
+  { nature: 'Information', texte: 'Mouvement validé (modification impossible)', contexte: 'Fiche · ouverture en modification' },
+  { nature: 'Erreur', texte: 'Accès protégé niveau [niveau] refusé.', contexte: 'Fiche · Dévalider · mot de passe d\'un niveau insuffisant' },
+];
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function nombreMouvements(nombre: number): string {
+  return `${formatNombre(nombre)} ${nombre > 1 ? 'mouvements' : 'mouvement'}`;
+}
+
+/** Un mouvement avec les valeurs lues dans les autres tables (Req_Table_PARTS_HISTORIQUE_MVT). */
+interface LigneHistorique {
+  id: number;
+  m: PartsHistoriqueMvt;
+  mouvement: string;
+  part: string;
+  codeApporteur: string;
+  raisonApporteur: string;
+  codeContrepartie: string;
+  raisonContrepartie: string;
+}
+
+interface ReferentielsHistorique {
+  codes: PartsCodemvt[];
+  types: PartsTypes[];
+  apporteurs: Apporteurs[];
+}
+
+function construireLigne(m: PartsHistoriqueMvt, r: ReferentielsHistorique): LigneHistorique {
+  const apporteur = r.apporteurs.find((a) => a.IDAPPORTEURS === m.IDAPPORTEURS);
+  const contrepartie = r.apporteurs.find((a) => a.IDAPPORTEURS === m.IDAPPORTEURS_CONTREPARTIE);
+  return {
+    id: m.IDPARTS_HISTORIQUE ?? 0,
+    m,
+    mouvement: texte(r.codes.find((c) => c.IDPARTS_CODEMVT === m.IDPARTS_CODEMVT)?.LIBELLE),
+    part: texte(r.types.find((t) => t.IDPARTS_TYPE === m.IDPARTS_TYPE)?.LIBELLE),
+    codeApporteur: texte(apporteur?.CODE_APPORTEUR),
+    raisonApporteur: texte(apporteur?.RAISON_SOCIALE),
+    codeContrepartie: texte(contrepartie?.CODE_APPORTEUR),
+    raisonContrepartie: texte(contrepartie?.RAISON_SOCIALE),
+  };
+}
+
+interface FiltresHistorique {
+  campagneEnCours: number | undefined;
+  selCampagne: string;
+  proprietaire: number;
+  recherche: string;
+  gardes: Set<number> | null;
+}
+
+function retenueParFiltres(ligne: LigneHistorique, f: FiltresHistorique): boolean {
+  if (f.gardes && !f.gardes.has(ligne.id)) return false;
+  if (f.selCampagne === '1' && ligne.m.CAMPAGNE !== f.campagneEnCours) return false;
+  if (f.proprietaire === CAVE && (ligne.m.IDAPPORTEURS ?? 0) !== 0) return false;
+  if (f.proprietaire > 0 && ligne.m.IDAPPORTEURS !== f.proprietaire) return false;
+  if (f.recherche === '') return true;
+  return [ligne.m.NUM_ORDRE, ligne.codeApporteur, ligne.raisonApporteur, ligne.codeContrepartie, ligne.raisonContrepartie].some((v) => texte(v).toLowerCase().includes(f.recherche));
+}
+
+interface PropsLigneHistorique {
+  ligne: LigneHistorique;
+  choisie: boolean;
+  onChoisir: (id: number, ajout: boolean) => void;
+  onConsulter: (id: number) => void;
+}
+
+function LigneMouvementPart({ ligne, choisie, onChoisir, onConsulter }: Readonly<PropsLigneHistorique>) {
+  const { m, id } = ligne;
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
+    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      onChoisir(id, event.ctrlKey || event.metaKey);
+    }
+  }
+  return (
+    <tr
+      className={choisie ? 'is-selected' : undefined}
+      aria-selected={choisie}
+      tabIndex={0}
+      onClick={(event) => onChoisir(id, event.ctrlKey || event.metaKey)}
+      onDoubleClick={() => onConsulter(id)}
+      onKeyDown={auClavier}
+    >
+      <td>
+        <strong>{texte(m.NUM_ORDRE)}</strong> · <span>{texte(m.CAMPAGNE)}</span>
+        <br />
+        <small className="muted">{texte(m.NUM_FOLIO)}</small>
+      </td>
+      <td>{formatDate(m.DATE_MVT)}</td>
+      <td>
+        <span>{ligne.mouvement}</span>
+        <br />
+        <small className="muted">{ligne.part}</small>
+      </td>
+      <td>
+        <span>{ligne.codeApporteur}</span> · <span>{ligne.raisonApporteur}</span>
+      </td>
+      <td>
+        <span>{ligne.codeContrepartie || '—'}</span> · <span>{ligne.raisonContrepartie || 'sans contrepartie'}</span>
+      </td>
+      <td className="table__num">{formatNombre(m.DEBIT ?? 0)}</td>
+      <td className="table__num">{formatNombre(m.CREDIT ?? 0)}</td>
+      <td>
+        <span>{texte(m.LIBELLE)}</span>
+        <br />
+        <small className="muted">{texte(m.OBSERVATION)}</small>
+      </td>
+      <td>
+        {m.MOUVEMENT_VALIDE ? (
+          <Badge ton="succes">
+            <Point />
+            Validé
+          </Badge>
+        ) : (
+          <Badge>Non validé</Badge>
+        )}
+      </td>
+      <td className="table__num muted">
+        <span>{id}</span>
+        <br />
+        <small>
+          <span>{texte(m.IDPARTS_CODEMVT)}</span> · <span>{texte(m.IDPARTS_TYPE)}</span> · <span>{texte(m.IDAPPORTEURS)}</span> · <span>{texte(m.IDAPPORTEURS_CONTREPARTIE ?? 0)}</span>
+        </small>
+      </td>
+    </tr>
+  );
+}
+
+function EnTeteHistorique() {
+  return (
+    <thead>
+      <tr>
+        <th scope="col" aria-sort="descending">
+          <span>N° d'ordre</span> · <span>Campagne</span>
+          <br />
+          <small>N° folio</small>
+        </th>
+        <th scope="col">Date mouvement</th>
+        <th scope="col">
+          <span>Mouvement</span>
+          <br />
+          <small>Part</small>
+        </th>
+        <th scope="col">
+          <span>Code</span> · <span>Apporteur</span>
+        </th>
+        <th scope="col">
+          <span>Code</span> · <span>Contrepartie</span>
+        </th>
+        <th scope="col" className="table__num">
+          Débit
+        </th>
+        <th scope="col" className="table__num">
+          Crédit
+        </th>
+        <th scope="col">
+          <span>Libellé</span>
+          <br />
+          <small>Observation</small>
+        </th>
+        <th scope="col">Validé</th>
+        <th scope="col" className="table__num">
+          <span>Identifiant</span>
+          <br />
+          <small>
+            <span>Mvt</span> · <span>Part</span> · <span>Appt</span> · <span>Contrep.</span>
+          </small>
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
+type Avis = { texte: string; ton: 'info' | 'succes' | 'erreur' };
+type QuestionListe = { nature: 'ouverture'; texte: string; mode: ModeFicheMouvement } | { nature: 'suppression'; texte: string } | { nature: 'garder'; texte: string };
+
 export default function ListeDeLHistoriqueDesParts() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const mouvementsPort = useGateway(partsHistoriqueMvtGateway);
+  const codesPort = useGateway(partsCodemvtGateway);
+  const typesPort = useGateway(partsTypesGateway);
+  const apporteursPort = useGateway(apporteursGateway);
+  const societePort = useGateway(societeGateway);
+  const [mouvements, setMouvements] = useState<PartsHistoriqueMvt[]>([]);
+  const [referentiels, setReferentiels] = useState<ReferentielsHistorique>({ codes: [], types: [], apporteurs: [] });
+  const [campagneEnCours, setCampagneEnCours] = useState<number | undefined>(undefined);
+  // Sel_Campagne = 1 et Sel_Mouvement = 3 à l'ouverture (déclarations globales, l. 25-26).
+  const [selCampagne, setSelCampagne] = useState('1');
+  const [selMouvement, setSelMouvement] = useState('3');
+  const [codeProprietaire, setCodeProprietaire] = useState('');
+  const [proprietaire, setProprietaire] = useState(0);
+  const [saisieRecherche, setSaisieRecherche] = useState('');
+  const [recherche, setRecherche] = useState('');
+  const [gardes, setGardes] = useState<Set<number> | null>(null);
+  const [choisies, setChoisies] = useState<Set<number>>(new Set());
+  const [avis, setAvis] = useState<Avis | null>(null);
+  const [question, setQuestion] = useState<QuestionListe | null>(null);
+
+  async function relire() {
+    try {
+      const lignes = await mouvementsPort.list();
+      setMouvements([...lignes].sort((a, b) => texte(b.NUM_ORDRE).localeCompare(texte(a.NUM_ORDRE), 'fr', { numeric: true })));
+    } catch (cause) {
+      setAvis({ texte: (cause as Error).message, ton: 'erreur' });
+    }
+  }
+
+  async function chargerReferentiels() {
+    try {
+      const [codes, types, apporteurs, societe] = await Promise.all([codesPort.list(), typesPort.list(), apporteursPort.list(), societePort.list()]);
+      setReferentiels({ codes, types, apporteurs });
+      setCampagneEnCours(societe[0]?.CampagneEnCours);
+    } catch (cause) {
+      setAvis({ texte: (cause as Error).message, ton: 'erreur' });
+    }
+  }
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
+    void relire();
+    void chargerReferentiels();
   }, []);
 
-  async function nouveauInser() {
-    // Règle d'origine : [Table_PARTS_HISTORIQUE_MVT/Ouvre_Fiche/R1] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R3] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [BDD/Controle_Avant_Modifications/R4] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-de-l-historique-des-parts-fiche");
+  const filtres: FiltresHistorique = { campagneEnCours, selCampagne, proprietaire, recherche: recherche.trim().toLowerCase(), gardes };
+  const affichees = mouvements.map((m) => construireLigne(m, referentiels)).filter((l) => retenueParFiltres(l, filtres));
+  const idsChoisis = affichees.map((l) => l.id).filter((id) => choisies.has(id));
+
+  function choisir(id: number, ajout: boolean) {
+    setChoisies((avant) => {
+      if (!ajout) return new Set([id]);
+      const suite = new Set(avant);
+      if (suite.has(id)) suite.delete(id);
+      else suite.add(id);
+      return suite;
+    });
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [Table_PARTS_HISTORIQUE_MVT/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_PARTS_HISTORIQUE_MVT/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-de-l-historique-des-parts-fiche");
+  const lien = (action: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    action();
+  };
+
+  function ouvrirFiche(mode: ModeFicheMouvement, ids: number[]) {
+    ouvrir(FICHE, { mode, ids }, () => void relire());
   }
 
-  async function supprimerSuppr() {
-    // Règle d'origine : [Table_PARTS_HISTORIQUE_MVT/Supprimer/R1] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_PARTS_HISTORIQUE_MVT/Supprimer/R2] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
+  /** Ouvre_Fiche("Création") : nouvelle fiche, la liste est relue à sa fermeture. */
+  function nouveau() {
+    setAvis(null);
+    ouvrirFiche('Création', []);
   }
 
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
+  /** Ouvre_Fiche("Modif" / "Visu") sur les lignes choisies ([PS-R4], [PS-R5]). */
+  function ouvrirChoisies(mode: ModeFicheMouvement, ids: number[] = idsChoisis) {
+    setAvis(null);
+    // Règle d'origine : [PS-R4] [PS-R5]
+    const decision = deciderOuverture(ids.length);
+    if (decision.nature === 'erreur') setAvis({ texte: decision.message, ton: 'erreur' });
+    else if (decision.nature === 'question') setQuestion({ nature: 'ouverture', texte: decision.question, mode });
+    else ouvrirFiche(mode, ids);
   }
 
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
+  function consulterLigne(id: number) {
+    setChoisies(new Set([id]));
+    ouvrirChoisies('Visu', [id]);
   }
 
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
+  /** Supprimer (modèle de liste) : question d'origine du serveur, puis suppression de toute la sélection. */
+  async function supprimer(confirme: boolean) {
+    setAvis(null);
+    // Règle d'origine : [PS-R6] aucune ligne choisie → Erreur d'origine.
+    if (idsChoisis.length === 0) {
+      setAvis({ texte: AUCUNE_LIGNE, ton: 'erreur' });
+      return;
+    }
+    // Règle d'origine : [PS-R7] la suppression s'arrête si le contrôle du serveur la refuse ([COM-R37], [COM-R38]).
+    try {
+      const issue = await mouvementsPort.supprimerSelection(idsChoisis, confirme);
+      if (issue.statut === 'confirmation_requise') {
+        setQuestion({ nature: 'suppression', texte: issue.question });
+        return;
+      }
+      setChoisies(new Set());
+      setAvis({ texte: ENREGISTRE, ton: 'succes' });
+      await relire();
+    } catch (cause) {
+      setAvis({ texte: (cause as Error).message, ton: 'erreur' });
+    }
   }
 
-  async function consulter() {
-    // Règle d'origine : [Table_PARTS_HISTORIQUE_MVT/Ouvre_Fiche/R2] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [Table_PARTS_HISTORIQUE_MVT/Ouvre_Fiche/R3] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-de-l-historique-des-parts-fiche");
+  /** Garder (Ctrl+G) : seules les lignes choisies restent affichées ([COM-R320], [COM-R321]). */
+  function garder() {
+    setAvis(null);
+    const decision = deciderGarder(ONGLET_DONNEES, idsChoisis.length);
+    if (decision.nature === 'erreur') setAvis({ texte: decision.message, ton: 'erreur' });
+    else if (decision.nature === 'question') setQuestion({ nature: 'garder', texte: decision.question });
+    else setGardes(new Set(idsChoisis));
   }
 
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
+  /** Tout Voir : la liste est relue sans les lignes gardées. */
+  function toutVoir() {
+    setAvis(null);
+    setGardes(null);
+    void relire();
   }
 
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+  /** Saisie_MC (sortie du champ) : le code saisi positionne la liste des apporteurs (Positionne_Code). */
+  function saisirCodeProprietaire(code: string) {
+    setCodeProprietaire(code);
+    const trouve = referentiels.apporteurs.find((a) => texte(a.CODE_APPORTEUR).toLowerCase() === code.trim().toLowerCase());
+    setProprietaire(code.trim() === '' ? 0 : (trouve?.IDAPPORTEURS ?? 0));
+  }
+
+  function choisirProprietaire(valeur: string) {
+    const id = Number(valeur);
+    setProprietaire(id);
+    setCodeProprietaire(texte(referentiels.apporteurs.find((a) => a.IDAPPORTEURS === id)?.CODE_APPORTEUR));
+  }
+
+  function fermerQuestion() {
+    setQuestion(null);
+  }
+
+  function actionsQuestion(q: QuestionListe) {
+    if (q.nature === 'garder') {
+      return actionsQuestionGarder((suite) => {
+        fermerQuestion();
+        if (suite === 'garder') setGardes(new Set(idsChoisis));
+      }).map((action) => (
+        <Bouton key={action.nom} variante={action.nom === 'Garder' ? 'principal' : 'fantome'} onClick={action.onClick}>
+          {action.libelle}
+        </Bouton>
+      ));
+    }
+    if (q.nature === 'ouverture') {
+      return (
+        <>
+          <Bouton variante="fantome" autoFocus onClick={fermerQuestion}>
+            Ne pas passer
+          </Bouton>
+          <Bouton
+            variante="principal"
+            onClick={() => {
+              fermerQuestion();
+              ouvrirFiche(q.mode, idsChoisis);
+            }}
+          >
+            Passer
+          </Bouton>
+        </>
+      );
+    }
+    return (
+      <>
+        <Bouton variante="fantome" autoFocus onClick={fermerQuestion}>
+          Ne pas supprimer
+        </Bouton>
+        <Bouton
+          variante="danger"
+          onClick={() => {
+            fermerQuestion();
+            void supprimer(true);
+          }}
+        >
+          Supprimer
+        </Bouton>
+      </>
+    );
   }
 
   return (
-    <section className="screen" data-ecran={"Table_PARTS_HISTORIQUE_MVT"}>
-      <h1>{"Liste de l'historique des parts sociales"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Identifiant de PARTS_HISTORIQUE"}</span>
-          <input data-testid={"IDPARTS_HISTORIQUE"} value={values["IDPARTS_HISTORIQUE"] ?? ''} onChange={(event) => change("IDPARTS_HISTORIQUE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Campagne"}</span>
-          <input data-testid={"CAMPAGNE"} value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° d'ordre"}</span>
-          <input data-testid={"NUM_ORDRE"} value={values["NUM_ORDRE"] ?? ''} onChange={(event) => change("NUM_ORDRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° Folio"}</span>
-          <input data-testid={"NUM_FOLIO"} value={values["NUM_FOLIO"] ?? ''} onChange={(event) => change("NUM_FOLIO", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date mouvement"}</span>
-          <input data-testid={"DATE_MVT"} value={values["DATE_MVT"] ?? ''} onChange={(event) => change("DATE_MVT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Identifiant de PARTS_CODEMVT"}</span>
-          <input data-testid={"IDPARTS_CODEMVT"} value={values["IDPARTS_CODEMVT"] ?? ''} onChange={(event) => change("IDPARTS_CODEMVT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Mouvement"}</span>
-          <input data-testid={"LIBELLE_CODEMVT"} value={values["LIBELLE_CODEMVT"] ?? ''} onChange={(event) => change("LIBELLE_CODEMVT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Identifiant de PARTS_TYPE"}</span>
-          <input data-testid={"IDPARTS_TYPE"} value={values["IDPARTS_TYPE"] ?? ''} onChange={(event) => change("IDPARTS_TYPE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Part"}</span>
-          <input data-testid={"LIBELLE_TYPES"} value={values["LIBELLE_TYPES"] ?? ''} onChange={(event) => change("LIBELLE_TYPES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Identifiant de APPORTEURS"}</span>
-          <input data-testid={"IDAPPORTEURS"} value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code apporteur"}</span>
-          <input data-testid={"CODE_APPORTEUR"} value={values["CODE_APPORTEUR"] ?? ''} onChange={(event) => change("CODE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Raison sociale"}</span>
-          <input data-testid={"Raison_sociale"} value={values["Raison_sociale"] ?? ''} onChange={(event) => change("Raison_sociale", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Apporteurs en contrepartie"}</span>
-          <input data-testid={"IDAPPORTEURS_CONTREPARTIE"} value={values["IDAPPORTEURS_CONTREPARTIE"] ?? ''} onChange={(event) => change("IDAPPORTEURS_CONTREPARTIE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code apporteur contre-partie"}</span>
-          <input data-testid={"CODE_APPORTEUR_CONTREPARTIE"} value={values["CODE_APPORTEUR_CONTREPARTIE"] ?? ''} onChange={(event) => change("CODE_APPORTEUR_CONTREPARTIE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Raison sociale contre-partie"}</span>
-          <input data-testid={"Raison_sociale_CONTREPARTIE"} value={values["Raison_sociale_CONTREPARTIE"] ?? ''} onChange={(event) => change("Raison_sociale_CONTREPARTIE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Débit"}</span>
-          <input data-testid={"DEBIT"} value={values["DEBIT"] ?? ''} onChange={(event) => change("DEBIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Crédit"}</span>
-          <input data-testid={"CREDIT"} value={values["CREDIT"] ?? ''} onChange={(event) => change("CREDIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Libellé"}</span>
-          <input data-testid={"LIBELLE"} value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Observation"}</span>
-          <input data-testid={"OBSERVATION"} value={values["OBSERVATION"] ?? ''} onChange={(event) => change("OBSERVATION", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"MOUVEMENT_VALIDE"} checked={values["MOUVEMENT_VALIDE"] === 'true'} onChange={(event) => change("MOUVEMENT_VALIDE", String(event.target.checked))} />
-          {"Validé"}
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Campagne"} value={values["Sel_Campagne"] ?? ''} onChange={(event) => change("Sel_Campagne", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sel_Mouvement"} value={values["Sel_Mouvement"] ?? ''} onChange={(event) => change("Sel_Mouvement", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Combo_MC"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Combo_MC"} value={values["Combo_MC"] ?? ''} onChange={(event) => change("Combo_MC", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Propriétaire :"}</span>
-          <input data-testid={"Saisie_MC"} value={values["Saisie_MC"] ?? ''} onChange={(event) => change("Saisie_MC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
+    <div data-page={PAGE}>
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Liste de l'historique des parts sociales</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste de l'historique des parts sociales</h1>
+          <p className="page-subtitle">Mouvements de parts sociales des apporteurs : souscriptions, cessions, transferts et remboursements, avec leur contrepartie et leur validation.</p>
+        </div>
+      </div>
+      {avis && <Message texte={avis.texte} ton={avis.ton} />}
+      <Carte aria-labelledby="t-liste">
+        <CarteEnTete>
+          <CarteTitre id="t-liste">Mouvements de parts sociales</CarteTitre>
+          <Badge>{`${nombreMouvements(affichees.length)} ${affichees.length > 1 ? 'affichés' : 'affiché'}`}</Badge>
+        </CarteEnTete>
+        <BarreOutils role="search" aria-label="Rechercher et filtrer les mouvements">
+          <Saisie
+            className="search"
+            type="search"
+            id="ph-recherche"
+            aria-label="Rechercher un mouvement par apporteur ou numéro d'ordre"
+            placeholder="Apporteur ou n° d'ordre"
+            value={saisieRecherche}
+            onChange={(event) => setSaisieRecherche(event.target.value)}
+          />
+          <Liste id="ph-campagne" aria-label="Filtrer par campagne" value={selCampagne} onChange={(event) => setSelCampagne(event.target.value)}>
+            <option value="1">{`Campagne en cours (${texte(campagneEnCours)})`}</option>
+            <option value="2">Toutes les campagnes</option>
+          </Liste>
+          {/* À reprendre : valeurs 1 et 2 de Sel_Mouvement (PTYPE_MOUVEMENT), absentes des documents. */}
+          <Liste id="ph-mouvement" aria-label="Filtrer par mouvement" value={selMouvement} onChange={(event) => setSelMouvement(event.target.value)}>
+            <option value="3">Tous les mouvements</option>
+          </Liste>
+          <Libelle htmlFor="ph-proprietaire">Propriétaire :</Libelle>
+          <Saisie id="ph-proprietaire" value={codeProprietaire} onChange={(event) => saisirCodeProprietaire(event.target.value)} />
+          <Liste aria-label="Apporteur propriétaire" value={String(proprietaire)} onChange={(event) => choisirProprietaire(event.target.value)}>
+            <option value="0">Tous</option>
+            <option value={String(CAVE)}>Cave</option>
+            {referentiels.apporteurs.map((a) => (
+              <option key={a.IDAPPORTEURS} value={String(a.IDAPPORTEURS)}>{`${texte(a.CODE_APPORTEUR)} · ${texte(a.RAISON_SOCIALE)}`}</option>
+            ))}
+          </Liste>
+          <Bouton variante="fantome" taille="petit" onClick={() => setRecherche(saisieRecherche)}>
+            <Icone nom="search" />
+            Rechercher
+          </Bouton>
+        </BarreOutils>
+        <BarreOutils>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Insert" onClick={lien(nouveau)}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Control+M" onClick={lien(() => ouvrirChoisies('Modif'))}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href={`#/${PAGE}`} onClick={lien(() => ouvrirChoisies('Visu'))}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          <MenuDeroulant libelle="Plus d'actions" open>
+            {/* Imprimer (modèle de liste) : impression de la table ; équivalent web : impression de la page. */}
+            <Bouton aria-keyshortcuts="Control+P" onClick={() => window.print()}>
+              <Icone nom="print" />
+              Imprimer (Ctrl+P)
+            </Bouton>
+            <Bouton aria-keyshortcuts="Control+G" onClick={garder}>
+              <Icone nom="filter" />
+              Garder (Ctrl+G)
+            </Bouton>
+          </MenuDeroulant>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={() => void supprimer(false)}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>{selCampagne === '1' ? `Mouvements de parts sociales de la campagne ${texte(campagneEnCours)}` : 'Mouvements de parts sociales de toutes les campagnes'}</caption>
+            <EnTeteHistorique />
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
+              {affichees.map((ligne) => (
+                <LigneMouvementPart key={ligne.id} ligne={ligne} choisie={choisies.has(ligne.id)} onChoisir={choisir} onConsulter={consulterLigne} />
               ))}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Nouveau"} onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" data-testid={"Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" data-testid={"Supprimer"} onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" data-testid={"Imprimer"} onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" data-testid={"BtnGarder"} onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Consulte"} onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" data-testid={"BtnToutVoir"} onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+        {affichees.length === 0 && <Vide>Aucun mouvement à afficher.</Vide>}
+      </Carte>
+      <MessagesEcran titre="Messages de la liste et de la fiche" messages={MESSAGES_HISTORIQUE} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>
+          <strong>{nombreMouvements(affichees.length)}</strong>
+        </Montant>
+        <Espace />
+        <Bouton variante="principal" hidden onClick={() => fermer(idsChoisis)}>
+          <Icone nom="check" />
+          Sélectionner
+        </Bouton>
+        <Bouton onClick={() => fermer()}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      {question && (
+        <Dialogue titre={question.texte} icone="i-alert" ton="warning" onFermer={fermerQuestion} actions={actionsQuestion(question)} />
+      )}
+    </div>
   );
 }
