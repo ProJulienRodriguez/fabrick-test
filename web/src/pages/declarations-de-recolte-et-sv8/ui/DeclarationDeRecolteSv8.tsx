@@ -1,7 +1,9 @@
 // Écran construit sur sa maquette (docs/maquettes/table_declaration_recolte_sv8_saisie_masse.html) : mêmes blocs et classes, branché.
 import { Avis, Badge, Bouton, Carte, CarteEnTete, CartePied, CarteSousTitre, CarteTitre, Espace, FilAriane, Icone, Ligne, MenuDeroulant, Pile, Point } from '../../../shared/ds';
-import { fermer } from '../../../shared/router';
+import { useState } from 'react';
+import { fermer, ouvrir } from '../../../shared/router';
 import { MessagesEcran, type MessageDocumente } from '../../../shared/ui';
+import { couleurFeu, type ElementFeuEcran } from '../model/apurement';
 
 /**
  * Déclaration de récolte / SV8, saisie en masse (page `#/declaration-de-recolte-sv8`, lot L10), fenêtre d'origine sur
@@ -11,8 +13,13 @@ import { MessagesEcran, type MessageDocumente } from '../../../shared/ui';
  * vides : aucun feu ne s'allume, l'état des contrôles reste conforme ; « Actualiser » et « Déverrouiller les erreurs
  * bloquantes » recalculent ces feux sans effet visible, et « Valider la saisie » n'ajoute aucun traitement.
  * « Fermer » : ferme(MaFenêtre, faux) (l. 584).
+ * Les feux sont branchés (Gerer_Allumage_Feux, l. 288-319) sur la liste d'éléments, vide faute de contrôle ; « Détail des
+ * messages » ouvre le dialogue Détail des messages (maGestionFeux:AfficheDetail) et reprend les clés débloquées.
  *
  * À reprendre :
+ * - Grisage de « Détail » (Grise_Degrise_Champ(Détail des messages, nCodeCouleur = 1000)) : sens non établi.
+ * - Grisage de « Déverrouiller » (Presence_Deverouillables) : non grisé, d'après DECISIONS.md (menu « Plus d'actions » ouvert).
+ * - Texte de l'avis sur feu rouge ou orange : maquette seulement, aucun contrôle à l'origine.
  * - La grille de saisie de l'écran d'origine est la fenêtre interne ZI_DR_SV8 (champ FI_DR, l. 520), chargée à
  *   l'ouverture par CHARGE_DR_SV8(0, campagne en cours, Faux) (l. 21) : c'est la page `#/zi-dr-sv8` d'un autre lot ;
  *   une page ne peut pas en importer une autre, son intégration ici relève du cadre.
@@ -34,14 +41,27 @@ const MESSAGES_PARAMETRES: MessageDocumente[] = [
 ];
 
 export default function DeclarationDeRecolteSv8() {
+  // Aucun contrôle défini à l'origine (controles_champs vide, l. 129) : la liste reste vide.
+  const [elements] = useState<ElementFeuEcran[]>([]);
+  const [clesDebloquees, setClesDebloquees] = useState<string[]>([]);
+  const couleur = couleurFeu(elements.map((element) => ({ ...element, debloquee: element.deblocable && clesDebloquees.includes(element.cle) })));
+
+  /** Détail (maGestionFeux:AfficheDetail) : le dialogue rend les clés débloquées. */
+  function detail() {
+    ouvrir('detail-des-messages', { gestionFeux: { elements, clesDebloquees }, bValiderAnnule: false, sTitreFenetre: 'Déclaration de récolte / SV8' }, (resultat) => {
+      const retour = resultat as { gestionFeux?: { clesDebloquees?: string[] } } | undefined;
+      if (retour?.gestionFeux?.clesDebloquees) setClesDebloquees(retour.gestionFeux.clesDebloquees);
+    });
+  }
+
   /** Actualiser (Actualiser_Feux → controles_champs) : procédure vide à l'origine, aucun feu à recalculer. */
   function actualiser() {
     // Aucun contrôle défini à l'origine (controles_champs vide, l. 129) : l'état reste conforme.
   }
 
-  /** Déverrouiller (Debloquer_TousFeuxRouge, Gerer_Allumage_Feux) : aucun feu rouge n'est allumé. */
+  /** Déverrouiller (Debloquer_TousFeuxRouge, Gerer_Allumage_Feux) : lève les éléments déblocables. */
   function deverrouiller() {
-    // Aucun feu rouge à débloquer : l'état reste conforme.
+    setClesDebloquees(elements.filter((element) => element.deblocable).map((element) => element.cle));
   }
 
   /** Valider (RAD_VALIDE) : procédure vide à l'origine. */
@@ -69,14 +89,40 @@ export default function DeclarationDeRecolteSv8() {
             <CarteSousTitre>Feux des règles métier de la saisie en masse</CarteSousTitre>
           </CarteEnTete>
           <Ligne>
-            <Badge>Pas d'erreur bloquante</Badge>
-            <Badge>Pas d'alerte</Badge>
-            <Badge ton="succes">
-              <Point />
-              Conforme
-            </Badge>
+            {couleur === 'rouge' ? (
+              <Badge ton="danger">
+                <Point />
+                Erreur bloquante
+              </Badge>
+            ) : (
+              <Badge>Pas d'erreur bloquante</Badge>
+            )}
+            {couleur === 'orange' ? (
+              <Badge ton="alerte">
+                <Point />
+                Alerte à vérifier
+              </Badge>
+            ) : (
+              <Badge>Pas d'alerte</Badge>
+            )}
+            {couleur === 'vert' ? (
+              <Badge ton="succes">
+                <Point />
+                Conforme
+              </Badge>
+            ) : (
+              <Badge>Non validé</Badge>
+            )}
             <Espace />
-            <a className="btn btn--ghost btn--small" href="#/detail-des-messages" aria-describedby="t-controles">
+            <a
+              className="btn btn--ghost btn--small"
+              href="#/detail-des-messages"
+              aria-describedby="t-controles"
+              onClick={(event) => {
+                event.preventDefault();
+                detail();
+              }}
+            >
               <Icone nom="info" />
               Détail des messages
             </a>
@@ -100,12 +146,14 @@ export default function DeclarationDeRecolteSv8() {
               </a>
             </MenuDeroulant>
           </Ligne>
-          <Avis ton="succes" role="status">
-            <Icone nom="check" />
-            <div>
-              <strong>Conforme</strong>Aucune règle métier n'est en alerte sur la saisie.
-            </div>
-          </Avis>
+          {couleur === 'vert' && (
+            <Avis ton="succes" role="status">
+              <Icone nom="check" />
+              <div>
+                <strong>Conforme</strong>Aucune règle métier n'est en alerte sur la saisie.
+              </div>
+            </Avis>
+          )}
           <MessagesEcran titre="Messages des paramètres à l'ouverture" messages={MESSAGES_PARAMETRES} />
         </Carte>
         <Carte id="validation" aria-labelledby="t-validation">
