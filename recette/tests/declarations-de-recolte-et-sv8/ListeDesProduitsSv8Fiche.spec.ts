@@ -20,6 +20,9 @@ test.describe("Déclarations de récolte et SV8 › Fiche produit SV8", { tag: [
     await page.locator("[data-page=\"liste-des-produits-sv8\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-produits-sv8-fiche\"]");
     await expect(ecran.first()).toBeVisible();
+    // Complété : ouverte en création, la table des zones viticoles est vide et Supprimer_Selection ne pose la
+    // question qu'avec une ligne choisie (TableSelect >= 1) : une ligne est d'abord ajoutée (Ajouter_Selection).
+    await ecran.getByRole("button", { name: "Ajouter une zone", exact: true }).click();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Produit SV8" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     await ecran.getByRole("button", { name: "Enlever la zone", exact: true }).click();
@@ -33,6 +36,9 @@ test.describe("Déclarations de récolte et SV8 › Fiche produit SV8", { tag: [
     await page.locator("[data-page=\"liste-des-produits-sv8\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-produits-sv8-fiche\"]");
     await expect(ecran.first()).toBeVisible();
+    // Complété : ouverte en création, la table des zones viticoles est vide et Supprimer_Selection ne pose la
+    // question [DEC-R58] qu'avec une ligne choisie (TableSelect >= 1) : une ligne est d'abord ajoutée.
+    await ecran.getByRole("button", { name: "Ajouter une zone", exact: true }).click();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Produit SV8" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     await ecran.getByRole("button", { name: "Enlever la zone", exact: true }).click();

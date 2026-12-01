@@ -103,6 +103,9 @@ test.describe("Déclarations de récolte et SV8 › Liste des produits SV8", { t
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Produit SV8" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [DEC-R51] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -113,6 +116,9 @@ test.describe("Déclarations de récolte et SV8 › Liste des produits SV8", { t
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Produit SV8" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [DEC-R52] porte sur 1 000 lignes sélectionnées ou plus ; Ctrl+A choisit toute la liste (jeu
+    // d'essai : plus de 1 000 produits SV8).
+    if (await ligne.isVisible()) await ligne.press("ControlOrMeta+a");
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();
@@ -132,6 +138,10 @@ test.describe("Déclarations de récolte et SV8 › Liste des produits SV8", { t
     // Confirmation possible : « Oui » si elle s'affiche.
     const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
+    // Complété : la confirmation d'origine (Supprimer : Dialogue("%1", sMessage, sVerbeConfirmation), boutons
+    // « %2 » / « Ne pas %2 ») se répond par « Supprimer ».
+    const confirmer = page.getByRole("dialog").getByRole("button", { name: "Supprimer", exact: true });
+    await confirmer.waitFor({ state: 'visible', timeout: 3000 }).then(() => confirmer.click(), () => undefined);
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     // Message d'erreur attendu.
     // Question à l'utilisateur attendue.
@@ -147,6 +157,9 @@ test.describe("Déclarations de récolte et SV8 › Liste des produits SV8", { t
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Produit SV8" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [DEC-R53] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
