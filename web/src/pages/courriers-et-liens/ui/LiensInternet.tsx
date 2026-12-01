@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { lienInternetGateway, type LienInternet } from '../../../entities/lien-internet';
-import { Aide, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Champ, Choix, Espace, FilAriane, GrilleFormulaire, Icone, Ligne } from '../../../shared/ds';
+import { Aide, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Champ, Choix, Espace, FilAriane, GrilleFormulaire, GroupeBoutons, Icone, Ligne } from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { MessagesEcran, type MessageDocumente } from '../../../shared/ui';
+import { MessagesEcran, Pagination, type MessageDocumente } from '../../../shared/ui';
 
 /**
  * Écran d'origine Liens internet (« Liens internet »), lot L9 — Courriers et liens.
@@ -18,6 +18,17 @@ import { MessagesEcran, type MessageDocumente } from '../../../shared/ui';
  * À reprendre : socle ; la mécanique des fenêtres MDI n'a pas d'équivalent.
  * À reprendre : l'erreur grave à l'ouverture (gestionnaire d'erreurs) relève du socle.
  */
+
+/*
+ * Liste des liens (RemplirListe) de hauteur bornée : sans borne, plus d'un millier de liens étiraient la page et
+ * repoussaient « Gérer les liens internet » hors de l'écran. La borne vient de la pagination du socle (LIENS_PAR_PAGE
+ * liens au plus), et non plus d'une zone à défilement interne : les boutons masqués par le défilement gardaient leur
+ * emprise sous le pied de carte et recouvraient « Gérer les liens internet » (vérification visuelle, écran moyen).
+ * Les boutons de liens passent à la ligne (GroupeBoutons) et leur texte aussi, bornés à la largeur de la carte
+ * (style minimal, sans couleur : `.btn` impose `white-space: nowrap`).
+ */
+const LIENS_PAR_PAGE = 10;
+const BOUTON_LIEN: CSSProperties = { whiteSpace: 'normal', maxWidth: '100%', textAlign: 'left' };
 
 const TYPE_SITE = 1;
 const TYPE_MAIL = 2;
@@ -39,6 +50,18 @@ function lignesAffichees(liens: LienInternet[], typeLien: number): LienInternet[
   return liens.filter((lien) => typeLien === 0 || lien.IDTypeLien === typeLien).sort(comparer);
 }
 
+/** Liens consécutifs d'une même famille (intitulé affiché au changement de famille, comme avant). */
+function parFamille(liens: LienInternet[]): { famille: string; liens: LienInternet[] }[] {
+  const groupes: { famille: string; liens: LienInternet[] }[] = [];
+  for (const lien of liens) {
+    const famille = lien.Famille ?? '';
+    const dernier = groupes.length > 0 ? groupes[groupes.length - 1] : undefined;
+    if (dernier && dernier.famille === famille) dernier.liens.push(lien);
+    else groupes.push({ famille, liens: [lien] });
+  }
+  return groupes;
+}
+
 function ouvrirLien(lien: LienInternet | undefined) {
   if (!lien) return;
   const adresse = lien.Adresse ?? '';
@@ -52,6 +75,7 @@ export default function LiensInternet() {
   const [liens, setLiens] = useState<LienInternet[]>([]);
   const [choisi, setChoisi] = useState<number | undefined>(undefined);
   const [message, setMessage] = useState('');
+  const [debut, setDebut] = useState(0);
 
   useEffect(() => {
     port
@@ -59,6 +83,7 @@ export default function LiensInternet() {
       .then((trouves) => {
         setLiens(lignesAffichees(trouves as LienInternet[], typeLien));
         setChoisi(undefined);
+        setDebut(0);
       })
       .catch((cause: Error) => setMessage(cause.message));
   }, [typeLien]);
@@ -103,26 +128,39 @@ export default function LiensInternet() {
                 <Icone nom="up" />
               </Bouton>
             </Ligne>
-            {liens.map((lien, index) => (
-              <div key={lien.IDLIEN_INTERNET ?? index}>
-                {(index === 0 || liens[index - 1].Famille !== lien.Famille) && <p className="label">{lien.Famille}</p>}
-                <Bouton variante="fantome" aria-describedby="lien-adresse-label" aria-pressed={choisi === lien.IDLIEN_INTERNET} onClick={() => ouvrirDe(lien)}>
-                  {lien.Designation}
-                </Bouton>
+            {parFamille(liens.slice(debut, debut + LIENS_PAR_PAGE)).map((groupe, rang) => (
+              <div key={`${rang}-${groupe.famille}`}>
+                <p className="label">{groupe.famille}</p>
+                <GroupeBoutons>
+                  {groupe.liens.map((lien, index) => (
+                    <Bouton key={lien.IDLIEN_INTERNET ?? index} variante="fantome" style={BOUTON_LIEN} aria-describedby="lien-adresse-label" aria-pressed={choisi === lien.IDLIEN_INTERNET} onClick={() => ouvrirDe(lien)}>
+                      {lien.Designation}
+                    </Bouton>
+                  ))}
+                </GroupeBoutons>
               </div>
             ))}
+            {liens.length > LIENS_PAR_PAGE && (
+              <Pagination
+                debut={debut + 1}
+                fin={Math.min(debut + LIENS_PAR_PAGE, liens.length)}
+                total={liens.length}
+                onPrecedent={() => setDebut(Math.max(debut - LIENS_PAR_PAGE, 0))}
+                onSuivant={() => setDebut(debut + LIENS_PAR_PAGE)}
+              />
+            )}
             <Aide>Le lien s'ouvre dans le navigateur (site) ou dans la messagerie (adresse e-mail).</Aide>
           </Champ>
         </GrilleFormulaire>
         <MessagesEcran titre="Messages de l'écran" messages={MESSAGES} />
+        <CartePied>
+          <Espace />
+          <a className="btn" href="#/liste-des-liens-internets">
+            <Icone nom="list" />
+            Gérer les liens internet
+          </a>
+        </CartePied>
       </Carte>
-      <CartePied>
-        <Espace />
-        <a className="btn" href="#/liste-des-liens-internets">
-          <Icone nom="list" />
-          Gérer les liens internet
-        </a>
-      </CartePied>
       {message && <p className="message">{message}</p>}
     </div>
   );

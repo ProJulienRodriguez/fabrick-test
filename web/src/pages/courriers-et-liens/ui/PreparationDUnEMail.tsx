@@ -19,7 +19,7 @@ import {
   ZoneTableau,
   ZoneTexte,
 } from '../../../shared/ds';
-import { fermer, useValeursDialogue } from '../../../shared/router';
+import { fermer, useDialogues, useValeursDialogue } from '../../../shared/router';
 import { Dialogue, EnTetePage, FilArianePage, Message, MessagesEcran, type MessageDocumente } from '../../../shared/ui';
 import {
   MESSAGE_TABULATIONS,
@@ -45,6 +45,8 @@ import {
  * communication J9). Aucun contrôle sur une ReferenceEtat vide : il n'existe pas à l'origine.
  */
 
+const PAGE = 'preparation-d-un-e-mail';
+
 /** Messages d'origine de l'écran (repli « Messages de la validation »). */
 const MESSAGES: MessageDocumente[] = [{ nature: 'Question', texte: MESSAGE_TABULATIONS, contexte: 'Valider' }];
 
@@ -68,6 +70,7 @@ function texte(valeur: unknown): string {
 export default function PreparationDUnEMail() {
   const emailEditon = useGateway(emailEditonGateway);
   const valeurs = useValeursDialogue();
+  const ouverteEnDialogue = useDialogues().some((ouvert) => ouvert.route === PAGE);
   const referenceEtat = texte(valeurs.ReferenceEtat);
   const idObjet = useId();
   const idCorps = useId();
@@ -147,7 +150,10 @@ export default function PreparationDUnEMail() {
       await emailEditon.ecrire({ ReferenceEtat: referenceEtat, Objetemail: objet, CorpsEmail: corps });
       setTonMessage('succes');
       setMessage('Enregistré.');
-      fermer(true);
+      // Origine : ferme(MaFenêtre, vrai). Ouverte en dialogue, elle rend Vrai à son appelant ; ouverte par son
+      // adresse, la page reste affichée pour que « Enregistré. » soit lu (convention de l'interface) : revenir à la
+      // page précédente le ferait disparaître.
+      if (ouverteEnDialogue) fermer(true);
     } catch (cause) {
       const erreur = cause instanceof Error ? cause.message : String(cause);
       // [COU-R6] corps contenant une tabulation : la question d'origine, à trois choix.
@@ -171,7 +177,7 @@ export default function PreparationDUnEMail() {
   }
 
   return (
-    <div data-page="preparation-d-un-e-mail">
+    <div data-page={PAGE}>
       <FilArianePage etapes={[{ libelle: 'Accueil', route: 'ecran-principal' }, { libelle: "Préparation d'un e-mail" }]} />
       <EnTetePage
         titre="Préparation d'un e-mail"

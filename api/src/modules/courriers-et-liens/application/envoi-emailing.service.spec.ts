@@ -1,5 +1,6 @@
 import { CODE_CONFIRMATION_REQUISE } from '../../../core/confirmation';
 import { BusinessError } from '../../../core/errors/business-error';
+import { MESSAGES_PARAMETRE_LIT, verifierFamilleEtClefLues } from '../../../core/socle/parametre-lit';
 import { ParametresEnMemoire } from '../../../core/socle/ports-du-socle';
 import {
   MESSAGE_ADRESSE2_INVALIDE,
@@ -14,7 +15,7 @@ import {
 import { CourrielEnMemoire } from '../infrastructure/courriel/courriel.adaptateurs';
 import { InMemoryEmailingDetailRepository } from '../infrastructure/persistence/emailing-detail.repository';
 import { InMemoryEmailingEnteteRepository } from '../infrastructure/persistence/emailing-entete.repository';
-import { EnvoiEmailingService, MESSAGE_JADE_NON_DISPONIBLE, type SelectionLigne } from './envoi-emailing.service';
+import { EnvoiEmailingService, FAMILLE_PREFERENCES, MESSAGE_JADE_NON_DISPONIBLE, type SelectionLigne } from './envoi-emailing.service';
 
 const PDF = 'JVBERi0xLjQK';
 
@@ -119,6 +120,30 @@ describe('EnvoiEmailingService (Fiche envoi de courriel › Envoyer)', () => {
     expect((await details.findOne('101'))?.STATUTENVOI).toBe("Impossible d'envoyer l'email : \r\nDestinataire refusé.");
     expect((await details.findOne('100'))?.STATUTENVOI).toBe(STATUT_ENVOI_REUSSI);
     expect(resultat.STATUTENVOI).toBe(STATUT_REUSSI_PARTIELLEMENT);
+  });
+
+  // Parametre_Lit (core/socle/parametre-lit.ts) : contrôles d'entrée appliqués par l'adaptateur sur base du socle.
+  // Le test vérifie que chaque famille et clé lues par la fiche les respectent, et que la règle refuse une longueur hors bornes.
+  it('[COM-R3] [COM-R4] les familles et clés lues par la fiche respectent les longueurs de Parametre_Lit', async () => {
+    const parametres = new ParametresEnMemoire([['Dossier[Préférences]', 'EmailingModeEnvoi', '0']]);
+    const { entetes, details, courriel } = await preparer();
+    const service = new EnvoiEmailingService(entetes, details, courriel, parametres);
+    await service.modeEnvoi();
+    await service.envoyer({ IDEMAILING_ENTETE: 100, modeEnvoi: 3, lignes: [coche(100)] }, true);
+    expect(parametres.lectures.map((lecture) => lecture.clef)).toEqual(['EmailingModeEnvoi', 'EmailingSMTPExpediteur']);
+    for (const { famille, clef } of parametres.lectures) expect(() => verifierFamilleEtClefLues(famille, clef)).not.toThrow();
+  });
+
+  it('[COM-R3] une famille vide ou de plus de 50 caractères est refusée avec le message d’origine', () => {
+    expect(() => verifierFamilleEtClefLues('', 'EmailingModeEnvoi')).toThrow(new BusinessError('invalid', MESSAGES_PARAMETRE_LIT.famille));
+    expect(() => verifierFamilleEtClefLues('F'.repeat(51), 'EmailingModeEnvoi')).toThrow(MESSAGES_PARAMETRE_LIT.famille);
+    expect(() => verifierFamilleEtClefLues('F'.repeat(50), 'EmailingModeEnvoi')).not.toThrow();
+  });
+
+  it('[COM-R4] une clé vide ou de plus de 50 caractères est refusée avec le message d’origine', () => {
+    expect(() => verifierFamilleEtClefLues(FAMILLE_PREFERENCES, '')).toThrow(new BusinessError('invalid', MESSAGES_PARAMETRE_LIT.clef));
+    expect(() => verifierFamilleEtClefLues(FAMILLE_PREFERENCES, 'C'.repeat(51))).toThrow(MESSAGES_PARAMETRE_LIT.clef);
+    expect(() => verifierFamilleEtClefLues(FAMILLE_PREFERENCES, 'C'.repeat(50))).not.toThrow();
   });
 
   it('les lignes envoyées par courrier ne sont jamais envoyées par e-mail', async () => {

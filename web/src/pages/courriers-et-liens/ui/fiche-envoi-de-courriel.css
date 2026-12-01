@@ -1,8 +1,13 @@
 /*
  * « Plus d'actions » du pied de la fiche reste déplié (« Imprimer la fiche » doit rester joignable) : sa liste
  * flottante recouvrait le bouton « Fermer » placé à sa suite. Elle s'affiche dans la ligne du pied.
+ * Dans le pied, les boutons du kit ont un texte blanc (kit.css, `.card__footer .btn`) alors que la liste du menu a un
+ * fond blanc (`details.menu > .menu__list`) : l'entrée était invisible. La liste prend le fond du pied, bordée de
+ * blanc, comme les autres boutons du pied.
  */
 [data-page='fiche-envoi-de-courriel'] .card__footer details.menu > .menu__list {
   position: static;
   min-width: 0;
+  border-color: var(--blanc);
+  background: transparent;
 }

@@ -4,7 +4,7 @@ import { apporteursGateway } from '../../../entities/apporteurs';
 import { emailingDetailGateway } from '../../../entities/emailing-detail';
 import { emailingEnteteGateway, type CorpsEnvoi, type EmailingEntete, type ModeEnvoi, type ResultatEnvoi } from '../../../entities/emailing-entete';
 import { useGateway } from '../../../shared/di';
-import { fermer } from '../../../shared/router';
+import { fermer, useValeursDialogue } from '../../../shared/router';
 import {
   Aide,
   Badge,
@@ -66,7 +66,8 @@ import './fiche-envoi-de-courriel.css';
  * Écran d'origine « Fiche envoi de courriel », lot L9 — Courriers et liens.
  *
  * Ouverture : l'origine s'ouvre par défaut en modification, sans filtre (docs/origine/fiche_emailing_entete.md l. 19) ;
- * la liste des envois navigue vers la page sans valeurs. Déduction : la fiche affiche le premier envoi (par numéro)
+ * ouverte par la liste des envois (au-dessus d'elle), elle reçoit le mode (« Création » : fiche vierge) et les envois
+ * choisis (le premier est affiché). Ouverte par son adresse, sans valeurs (déduction) : la fiche affiche le premier envoi (par numéro)
  * et « Premier », « Précédent », « Suivant », « Dernier » parcourent tous les envois ; sans envoi, elle est en création.
  * Le mode d'envoi proposé vient de `modeEnvoi()` (paramètre « EmailingModeEnvoi ») ; sans réponse, le mode 3
  * (branche « sinon » de l'origine) reste choisi et le message de l'API est affiché.
@@ -163,6 +164,10 @@ export default function FicheEnvoiDeCourriel() {
   const [avis, setAvis] = useState<AvisEcran[]>([]);
   const [question, setQuestion] = useState<QuestionEnCours | null>(null);
   const idCourant = courant?.IDEMAILING_ENTETE;
+  /** Valeurs d'ouverture transmises par la liste (Ouvre_Fiche : sModeOuverture, Genere_Filtre(Vrai)). */
+  const valeurs = useValeursDialogue();
+  const modeOuverture = typeof valeurs.mode === 'string' ? valeurs.mode : '';
+  const idsOuverture = typeof valeurs.ids === 'string' ? valeurs.ids.split('|').filter((id) => id !== '').map(Number) : [];
 
   const ajouter = (texte: string, ton: TonAvis) => setAvis((courants) => [...courants, { texte, ton }]);
   const signaler = (cause: unknown) => ajouter(messageDe(cause), 'erreur');
@@ -186,7 +191,9 @@ export default function FicheEnvoiDeCourriel() {
       .then((lus) => {
         const tries = trierParId(lus);
         setEntetes(tries);
-        afficher(tries[0] ?? null);
+        // Ouverte par la liste : « Création » → fiche vierge ; « Modif » / « Visu » → première ligne choisie.
+        if (modeOuverture === 'Création') afficher(null);
+        else afficher(tries.find((e) => idsOuverture.includes(Number(e.IDEMAILING_ENTETE))) ?? tries[0] ?? null);
       })
       .catch(signaler);
     entetesPort.modeEnvoi().then((lu) => setMode(modeLu(lu))).catch(signaler);

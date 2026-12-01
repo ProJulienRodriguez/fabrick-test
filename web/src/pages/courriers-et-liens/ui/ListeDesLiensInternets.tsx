@@ -1,9 +1,9 @@
-import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import { lienInternetGateway, type LienInternet } from '../../../entities/lien-internet';
 import { useGateway } from '../../../shared/di';
 import { fermer, ouvrir, useDialogues } from '../../../shared/router';
 import { Badge, BarreOutils, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Espace, FilAriane, Icone, Montant, Tableau, Vide, ZoneTableau } from '../../../shared/ds';
-import { BoutonSelectionner, Dialogue, Message, MessagesEcran, formatNombre, type MessageDocumente } from '../../../shared/ui';
+import { BoutonSelectionner, Dialogue, Message, MessagesEcran, Pagination, formatNombre, type MessageDocumente } from '../../../shared/ui';
 import {
   MESSAGE_AUCUNE_LIGNE,
   MESSAGE_SUPPRESSION_REFUSEE,
@@ -34,6 +34,8 @@ import { VERBE_SUPPRESSION, idLien, libelleNombreLiens, trierLiens, type ModeLie
  * Page ouverte par son adresse, jamais en sélection (bOuvertureModale faux) : « Sélectionner » est masqué.
  * À reprendre : raccourcis clavier Inser, Ctrl+M, Suppr, Ctrl+P, Ctrl+G annoncés (`aria-keyshortcuts`), non branchés ;
  * volet « Sélections » (Table_Select) non repris : « Garder » filtre directement la liste.
+ * Colonne IDLIEN_INTERNET : première colonne, visible, intitulée « Identifiant » (consigne du référent, carnet des
+ * décisions : même libellé que les maquettes du lot ; « N° » est réservé à un numéro métier).
  */
 
 const PAGE = 'liste-des-liens-internets';
@@ -41,6 +43,20 @@ const FICHE = 'liste-des-liens-internets-fiche';
 
 /** Ouverture en sélection (`bOuvertureModale`) : jamais pour une page ouverte par son adresse. */
 const OUVERTURE_EN_SELECTION = false;
+
+/**
+ * Pagination de la liste (composant Pagination du socle, comme ListeDesContacts) : plus d'un millier de lignes
+ * étiraient la page et repoussaient la somme et « Fermer » hors de l'écran. La somme, « Garder », « Tout Voir » et
+ * Ctrl+A portent toujours sur l'ensemble des lignes affichées, toutes pages confondues.
+ */
+const LIGNES_PAR_PAGE = 50;
+
+/*
+ * Tableau de la page dans une zone de hauteur bornée (défilement interne), pour que la somme et « Fermer » restent
+ * visibles sans défiler. Le design system n'a pas de zone défilante : style minimal, sans couleur, comme
+ * ListeDesRecettesDouanes (à remplacer par un composant du design system s'il en paraît un).
+ */
+const ZONE_DEFILANTE: CSSProperties = { maxHeight: '28vh', overflowY: 'auto' };
 
 const MESSAGES: MessageDocumente[] = [
   { nature: 'Erreur', texte: MESSAGE_AUCUNE_LIGNE, contexte: 'Modifier (Ctrl+M), Consulter, Supprimer (Suppr) · aucune ligne choisie' },
@@ -125,6 +141,12 @@ export default function ListeDesLiensInternets() {
   const affichees = gardeesSet === null ? lignes : lignes.filter((ligne) => gardeesSet.has(idLien(ligne) ?? -1));
   const choisies = selectionDansLOrdre(affichees, selection, idLien);
   const selectionSet = new Set(selection);
+  const [page, setPage] = useState(0);
+  const nombrePages = Math.max(1, Math.ceil(affichees.length / LIGNES_PAR_PAGE));
+  const pageCourante = Math.min(page, nombrePages - 1);
+  const lignesPage = affichees.slice(pageCourante * LIGNES_PAR_PAGE, (pageCourante + 1) * LIGNES_PAR_PAGE);
+  const debut = affichees.length === 0 ? 0 : pageCourante * LIGNES_PAR_PAGE + 1;
+  const fin = pageCourante * LIGNES_PAR_PAGE + lignesPage.length;
 
   /** Origine (RAD_AFFICHE) : lecture des lignes de LIEN_INTERNET. */
   async function charger() {
@@ -250,11 +272,13 @@ export default function ListeDesLiensInternets() {
   function garder() {
     if (choisies.length === 0) return;
     setGardees(choisies);
+    setPage(0);
   }
 
   /** Origine (ToutVoir) : filtre retiré, liste relue. */
   function toutVoir() {
     setGardees(null);
+    setPage(0);
     void charger();
   }
 
@@ -321,13 +345,13 @@ export default function ListeDesLiensInternets() {
             Supprimer (Suppr)
           </Bouton>
         </BarreOutils>
-        <ZoneTableau>
+        <ZoneTableau style={ZONE_DEFILANTE}>
           <Tableau>
             <caption>Liens internet (Ctrl+clic pour choisir plusieurs lignes ou retirer une ligne du choix)</caption>
             <thead>
               <tr>
                 <th scope="col" className="table__num" aria-sort="ascending">
-                  Identifiant de LIEN_INTERNET
+                  Identifiant
                 </th>
                 <th scope="col">Type du lien</th>
                 <th scope="col">Famille</th>
@@ -336,7 +360,7 @@ export default function ListeDesLiensInternets() {
               </tr>
             </thead>
             <tbody>
-              {affichees.map((ligne) => {
+              {lignesPage.map((ligne) => {
                 const id = idLien(ligne);
                 return (
                   <LigneLien
@@ -353,6 +377,7 @@ export default function ListeDesLiensInternets() {
           </Tableau>
         </ZoneTableau>
         {affichees.length === 0 && <Vide>Aucun lien internet à afficher.</Vide>}
+        <Pagination debut={debut} fin={fin} total={affichees.length} onPrecedent={() => setPage(pageCourante - 1)} onSuivant={() => setPage(pageCourante + 1)} />
       </Carte>
       <MessagesEcran titre="Messages de la liste des liens internets" messages={MESSAGES} />
       <CartePied>

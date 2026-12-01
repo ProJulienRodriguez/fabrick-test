@@ -1,7 +1,8 @@
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { emailingEnteteGateway, type EmailingEntete } from '../../../entities/emailing-entete';
 import { useGateway } from '../../../shared/di';
-import { fermer, navigate } from '../../../shared/router';
+import { DialogueCourant, fermer, ouvrir, useDialogues } from '../../../shared/router';
+import FicheEnvoiDeCourriel from './FicheEnvoiDeCourriel';
 import {
   BarreOutils,
   Badge,
@@ -50,7 +51,11 @@ import {
  * [COM-R1], [COM-R2], [COM-R6] : hors périmètre (DECISIONS.md).
  * [COM-R3], [COM-R4], [COM-R5], [COM-R7] : lecture des paramètres par le socle (DEC-13), pas faite par l'écran.
  * [COM-R8] : fenêtres MDI, sans objet (DEC-30). [COM-R9], [COM-R10] : contrôle de version du serveur (DEC-26).
- * À reprendre : mode et sélection non transmis à la fiche (page sans paramètres).
+ * Ouverture de la fiche (Ouvre_Fiche → `MDIOuvre_OU_Active(sFiche, …, sModeOuverture, sFiltre)`) : la fiche s'ouvre
+ * au-dessus de la liste, qui reste affichée derrière elle comme la fenêtre fille d'origine ; elle est ouverte par
+ * `ouvrir` (mode et identifiants choisis en valeurs, `Genere_Filtre(Vrai)`) et affichée par la liste, sa route
+ * n'étant pas une route de dialogue du cadre. Une fiche déjà ouverte est gardée (« OU_Active ») ; à sa fermeture,
+ * la liste est relue (`Set_Refresh_Sur_Focus`).
  * Page ouverte par son adresse, jamais en sélection : « Sélectionner » est masqué.
  */
 
@@ -58,6 +63,7 @@ const FICHE = 'fiche-envoi-de-courriel';
 const OUVERTURE_EN_SELECTION = false;
 
 type ModeFiche = 'Modif' | 'Visu';
+type ModeOuverture = ModeFiche | 'Création';
 type Ton = 'info' | 'succes' | 'erreur';
 
 const FILTRES: Array<{ valeur: FiltreStatut; libelle: string }> = [
@@ -113,6 +119,8 @@ export default function ListeDesEnvoisDeCourriels() {
   const [avis, setAvis] = useState<{ texte: string; ton: Ton } | null>(null);
   const [prete, setPrete] = useState(false);
   const [premiere, setPremiere] = useState(true);
+  const dialogues = useDialogues();
+  const fiche = dialogues.find((ouvert) => ouvert.route === FICHE);
 
   const gardees_ = gardees === null ? lignes : lignes.filter((ligne) => gardees.includes(Number(ligne.IDEMAILING_ENTETE)));
   const affichees = filtrerEnvois(gardees_, recherche, statut);
@@ -150,9 +158,17 @@ export default function ListeDesEnvoisDeCourriels() {
     choisir(event, id);
   }
 
+  /** Fiche ouverte au-dessus de la liste ; déjà ouverte, elle est gardée ; à sa fermeture, la liste est relue. */
+  function afficherFiche(mode: ModeOuverture, ids: number[]) {
+    if (fiche !== undefined) return;
+    setAvis(null);
+    ouvrir(FICHE, { mode, ids: ids.map(String).join('|') }, () => void charger());
+  }
+
+  /** Origine (Ouvre_Fiche « Création ») ; [COU-R1] sans effet pour EMAILING_ENTETE (voir l'en-tête). */
   function nouveau(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
-    navigate(FICHE);
+    afficherFiche('Création', []);
   }
 
   /** Règles d'origine : [COU-R2] aucune ligne → message ; [COU-R3] 1000 lignes ou plus → question. */
@@ -165,7 +181,7 @@ export default function ListeDesEnvoisDeCourriels() {
       setQuestionLongue(mode);
       return;
     }
-    navigate(FICHE);
+    afficherFiche(mode, choisies);
   }
 
   function modifier(event: MouseEvent<HTMLAnchorElement>) {
@@ -235,7 +251,19 @@ export default function ListeDesEnvoisDeCourriels() {
 
   const titreQuestion = questionLongue === 'Visu' ? 'Consulter' : 'Modifier (Ctrl+M)';
 
+  /** Origine (Fermer, ferme(MaFenêtre)) : la liste se ferme ; une fiche ouverte au-dessus d'elle aussi. */
+  function fermerLaListe() {
+    if (fiche !== undefined) fermer();
+    fermer();
+  }
+
   return (
+    <>
+    {fiche && (
+      <DialogueCourant.Provider value={fiche.valeurs}>
+        <FicheEnvoiDeCourriel />
+      </DialogueCourant.Provider>
+    )}
     <div data-page="liste-des-envois-de-courriels">
       <FilArianePage etapes={[{ libelle: 'Accueil', route: 'ecran-principal' }, { libelle: 'Liste des envois de courriels' }]} />
       <div className="page-header">
@@ -377,7 +405,7 @@ export default function ListeDesEnvoisDeCourriels() {
         <Montant>{`${formatNombre(affichees.length)} envois`}</Montant>
         <Espace />
         <BoutonSelectionner visible={OUVERTURE_EN_SELECTION} onClick={selectionner} />
-        <Bouton onClick={() => fermer()}>
+        <Bouton onClick={fermerLaListe}>
           <Icone nom="x" />
           Fermer
         </Bouton>
@@ -396,8 +424,9 @@ export default function ListeDesEnvoisDeCourriels() {
               <Bouton
                 variante="principal"
                 onClick={() => {
+                  const mode = questionLongue;
                   setQuestionLongue(null);
-                  navigate(FICHE);
+                  afficherFiche(mode, choisies);
                 }}
               >
                 Passer
@@ -410,5 +439,6 @@ export default function ListeDesEnvoisDeCourriels() {
       )}
       {suppression && <QuestionOuiNon danger question={QUESTION_SUPPRESSION} onNon={() => setSuppression(null)} onOui={() => void confirmerSuppression()} />}
     </div>
+    </>
   );
 }

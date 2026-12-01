@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { BusinessError } from '../../../core/errors/business-error';
 import type { Lecture, Page } from '../../../core/persistence/lecture';
 import type { EmailingEntete } from '../domain/emailing-entete';
+import { ACTION_AJOUT, ACTION_MODIFICATION, ACTION_SUPPRESSION, verifierAvantModifications } from '../domain/rules/controle-avant-modifications';
 import { verifierDateRenseignee } from '../domain/rules/fiche-envoi';
 import { EmailingEnteteRepository } from './ports/emailing-entete.repository';
 
@@ -2247,6 +2248,9 @@ export class EmailingEnteteService {
     // - [COM-R4] Fiche envoi de courriel › Envoyer : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
     // - [COM-R5] Fiche envoi de courriel › Envoyer : si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
     // - [COM-R7] Fiche envoi de courriel › Envoyer : si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // [COU-R1] Liste des envois de courriels › Nouveau : Controle_Avant_Modifications(EMAILING_ENTETE, "", 1)
+    //   → traduite : domain/rules/controle-avant-modifications.ts (renvoie Vrai pour cette table).
+    verifierAvantModifications('EMAILING_ENTETE', ACTION_AJOUT);
     verifierDateRenseignee(input.DATE);
     return this.repository.create(input);
   }
@@ -4651,6 +4655,8 @@ export class EmailingEnteteService {
     // - [COM-R8] Liste des préfactures › Imprimer (Ctrl+P) : si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
     const actuelle = await this.repository.findOne(id);
     if (!actuelle) throw new BusinessError('not_found', `EMAILING_ENTETE ${id} introuvable`);
+    // Liste des envois de courriels › Modifier : Controle_Avant_Modifications(EMAILING_ENTETE, sFiltre, 2) (sans identifiant).
+    verifierAvantModifications('EMAILING_ENTETE', ACTION_MODIFICATION);
     verifierDateRenseignee({ ...actuelle, ...input }.DATE);
     const row = await this.repository.update(id, input);
     if (!row) throw new BusinessError('not_found', `EMAILING_ENTETE ${id} introuvable`);
@@ -4658,6 +4664,9 @@ export class EmailingEnteteService {
   }
 
   async remove(id: string): Promise<void> {
+    // [COU-R5] Liste des envois de courriels › Supprimer : Controle_Avant_Modifications(EMAILING_ENTETE, sFiltre, 3)
+    //   → traduite : domain/rules/controle-avant-modifications.ts (renvoie Vrai pour cette table).
+    verifierAvantModifications('EMAILING_ENTETE', ACTION_SUPPRESSION);
     if (!(await this.repository.remove(id))) throw new BusinessError('not_found', `EMAILING_ENTETE ${id} introuvable`);
   }
 }

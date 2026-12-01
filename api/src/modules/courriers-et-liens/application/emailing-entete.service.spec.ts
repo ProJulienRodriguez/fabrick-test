@@ -41,6 +41,26 @@ describe('EmailingEnteteService (Liste des envois de courriels, Fiche envoi de c
     await expect(service.update('100', { DATE: '' })).rejects.toThrow(MESSAGE_CHAMPS_OBLIGATOIRES);
   });
 
+  // BDD.Controle_Avant_Modifications (docs/origine/procedures.md l. 42-144) ne refuse que PARTS_HISTORIQUE_MVT,
+  // APPORT_TRANSFERT et PREFACTURES_ENTETES ; bDemandePassWord reste à Faux : pour EMAILING_ENTETE, il renvoie Vrai.
+  it('[COU-R1] Controle_Avant_Modifications (nAction = 1, Nouveau) : la création d’un envoi de courriel n’est pas interrompue', async () => {
+    const { service, repository } = await preparer();
+    await expect(service.create({ DATE: '2026-12-01', LIBELLE: 'Nouvel envoi' })).resolves.toMatchObject({ LIBELLE: 'Nouvel envoi' });
+    expect(await repository.findAll()).toHaveLength(3);
+  });
+
+  it('[COU-R5] Controle_Avant_Modifications (nAction = 3, Supprimer) : la suppression d’un envoi de courriel n’est pas interrompue', async () => {
+    const { service, repository } = await preparer();
+    await expect(service.remove('101')).resolves.toBeUndefined();
+    expect((await repository.findAll()).map((ligne) => ligne.IDEMAILING_ENTETE)).toEqual([100]);
+  });
+
+  it('Supprimer : un envoi de courriel inconnu est introuvable, rien n’est supprimé', async () => {
+    const { service, repository } = await preparer();
+    await expect(service.remove('999')).rejects.toThrow(new BusinessError('not_found', 'EMAILING_ENTETE 999 introuvable'));
+    expect(await repository.findAll()).toHaveLength(2);
+  });
+
   it('une fiche inconnue est introuvable', async () => {
     const { service } = await preparer();
     await expect(service.update('999', { DATE: '2026-12-01' })).rejects.toThrow(new BusinessError('not_found', 'EMAILING_ENTETE 999 introuvable'));
