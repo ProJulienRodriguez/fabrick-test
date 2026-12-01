@@ -1,174 +1,244 @@
-import { useEffect, useState } from 'react';
-import { sysCompteurJDBGateway } from '../../../entities/sys-compteurjdb';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { useEffect, useState, type ChangeEvent } from 'react';
+import { depotsGateway, type Depots } from '../../../entities/depots';
 import { useGateway } from '../../../shared/di';
-import { fermer } from '../../../shared/router';
-import { Dialogue } from '../../../shared/ui';
+import { fermer, useValeursDialogue } from '../../../shared/router';
+import { Bouton, Carte, CarteEnTete, CartePied, CarteSousTitre, CarteTitre, Espace, GroupeBoutons, GrilleFormulaire, Icone, MenuDeroulant } from '../../../shared/ds';
+import { ChampSaisie, Dialogue, MentionObligatoire, Message, MessagesEcran, formatDateHeure, type MessageDocumente } from '../../../shared/ui';
+import { CHAMPS_OBLIGATOIRES_DEPOT, champsDepotManquants, corpsDepot, idDepot, rangDepot, saisiesDepot, type ModeDepot, type SaisiesDepot } from '../model/depots';
 
 /**
- * Écran d'origine Fiche dépôt (« Fiche dépôt »), lot L16 — Stocks et cuverie.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Fiche dépôt (dialogue `liste-des-depots-fiche`, modèle de fiche Modele_Fiche_Mere), lot L16 — Stocks et cuverie.
+ * Sources : docs/specs/fiche_depots.md, docs/origine/fiche_depots.md.
+ *
+ * Ouverte par la liste (Ouvre_Fiche) avec `{ mode, ids }` : le mode d'ouverture et les dépôts sélectionnés, relus
+ * par le port de l'entité DEPOTS.
+ *
+ * Contrôles du modèle sans effet ici :
+ * - Lectures du modèle de fiche à l'ouverture (journal de bord, paramètres [COM-R3] à [COM-R7]) : services du socle
+ *   (DEC-13) ; [COM-R8] MDIFenetre_En_Cours : sans équivalent (DEC-30).
+ * - Règle d'origine : [COM-R9] [COM-R10] Bloque_Enregistrement : remplacé par le contrôle de version du serveur (DEC-26).
+ * - Règle d'origine : [COM-R19] [COM-R20] [COM-R21] [COM-R22] :m_clFic:bLitEnrEnCours : sans objet, la fiche
+ *   affichée est lue par l'API.
+ * À reprendre :
+ * - Code de la classe WCP2_CWDFiche_Sur_Modele (premier, precedent, suivant, dernier, Validation, Annulation) : absent
+ *   des documents ; le parcours se fait dans les fiches transmises, sans question avant de changer de fiche.
+ * - Controle_Fiche_Local (code et libellé obligatoires) est fait par l'écran : à porter côté serveur chez le
+ *   propriétaire de DEPOTS (imports-de-donnees, L18).
+ * - RADImprime : texte absent des documents, rien n'est affiché.
  */
-export default function ListeDesDepotsFiche() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysCompteurJDB = useGateway(sysCompteurJDBGateway);
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_compteurjdb", () => sysCompteurJDB.list()], ["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+type Ton = 'info' | 'succes' | 'erreur';
+
+const MESSAGES: MessageDocumente[] = [{ nature: 'Erreur', texte: CHAMPS_OBLIGATOIRES_DEPOT, contexte: 'OK (F5), Nouveau (Ins.) · code ou libellé vide' }];
+
+function messageErreur(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+function sousTitre(mode: ModeDepot, rang: number, total: number): string {
+  const libelle = mode === 'Visu' ? 'Consultation' : mode;
+  return mode === 'Création' || total === 0 ? libelle : `${libelle} · fiche ${rang} sur ${total}`;
+}
+
+interface PropsFiche {
+  mode: ModeDepot;
+  fiches: readonly Depots[];
+}
+
+function FicheDepot({ mode, fiches }: Readonly<PropsFiche>) {
+  const port = useGateway(depotsGateway);
+  const [modeCourant, setModeCourant] = useState<ModeDepot>(mode);
+  const [liste, setListe] = useState<readonly Depots[]>(mode === 'Création' ? [] : fiches);
+  const [position, setPosition] = useState(0);
+  const [saisies, setSaisies] = useState<SaisiesDepot>(() => saisiesDepot(mode === 'Création' ? undefined : fiches[0]));
+  const [modifie, setModifie] = useState(false);
+  const [avis, setAvis] = useState<{ texte: string; ton: Ton } | null>(null);
+  const signaler = (texteAvis: string, ton: Ton = 'erreur') => setAvis({ texte: texteAvis, ton });
+
+  const courante = modeCourant === 'Création' ? undefined : liste[position];
+  const enSaisie = modeCourant !== 'Visu';
+
+  /** Premier, Précédent, Suivant, Dernier : parcours des fiches transmises ; sans objet en création. */
+  function parcourir(rang: number) {
+    if (modeCourant === 'Création') return;
+    setAvis(null);
+    const borne = rangDepot(rang, liste.length);
+    if (borne < 0) return;
+    setPosition(borne);
+    setSaisies(saisiesDepot(liste[borne]));
+    setModifie(false);
+  }
+
+  function changer<K extends keyof SaisiesDepot>(nom: K, valeur: SaisiesDepot[K]) {
+    setSaisies((actuelles) => ({ ...actuelles, [nom]: valeur }));
+    setModifie(true);
+  }
+
+  /** Validation : Controle_Fiche_Local puis écriture (création ou modification) ; la ligne écrite, ou rien. */
+  async function enregistrer(): Promise<Depots | undefined> {
+    // Règle d'origine (Controle_Fiche_Local) : code et libellé obligatoires.
+    if (champsDepotManquants(saisies.CODE, saisies.LIBELLE)) {
+      signaler(CHAMPS_OBLIGATOIRES_DEPOT);
+      return undefined;
     }
-  }, []);
-
-  async function premier() {
-    // À reprendre : appel Premier
-    setMessage("« Premier » : à réaliser.");
-  }
-
-  async function precedent() {
-    // À reprendre : appel Precedent
-    setMessage("« Precedent » : à réaliser.");
-  }
-
-  async function imprimer() {
-    // À reprendre : dialogue info
-    // À reprendre : appel RADImprime
-    setMessage("« Imprimer » : à réaliser.");
-  }
-
-  async function suivant() {
-    // À reprendre : appel Suivant
-    setMessage("« Suivant » : à réaliser.");
-  }
-
-  async function dernier() {
-    // À reprendre : appel Dernier
-    setMessage("« Dernier » : à réaliser.");
-  }
-
-  async function nouveauIns() {
-    // À reprendre : appel Validation_Creation_Cascade
-    setMessage("« Nouveau (Ins.) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel Annulation
-    setMessage("« Fermer » : à réaliser.");
+    const id = courante ? idDepot(courante) : undefined;
+    try {
+      const ecrite = id === undefined ? await port.create(corpsDepot(saisies)) : await port.update(String(id), corpsDepot(saisies));
+      if (id === undefined) {
+        setListe([ecrite]);
+        setPosition(0);
+        setModeCourant('Modif');
+      } else {
+        setListe((actuelles) => actuelles.map((fiche, rang) => (rang === position ? ecrite : fiche)));
+      }
+      setModifie(false);
+      return ecrite;
+    } catch (cause) {
+      signaler(messageErreur(cause));
+      return undefined;
+    }
   }
 
   async function okF5() {
-    // À reprendre : appel Validation
-    setMessage("« OK (F5) » : à réaliser.");
+    if (!enSaisie) return;
+    const enModification = modeCourant === 'Modif';
+    const ecrite = await enregistrer();
+    if (!ecrite) return;
+    if (enModification) {
+      // Origine (Validation, mode « Modif ») : après l'écriture, la fiche se ferme.
+      fermer();
+      return;
+    }
+    // Origine (Validation, mode « Création ») : la fiche créée reste affichée.
+    setSaisies(saisiesDepot(ecrite));
+    setAvis({ texte: 'Enregistré.', ton: 'succes' });
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [COM-R9] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R10] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R19] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R20] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R21] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R22] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue info
-    // À reprendre : appel Modifier
-    setMessage("« Modifier (Ctrl+M) » : à réaliser.");
+  /** Origine (Validation_Creation_Cascade) : la fiche saisie est enregistrée, puis une nouvelle fiche s'ouvre en création. */
+  async function nouveauIns() {
+    if (!enSaisie) return;
+    if (modifie && !(await enregistrer())) return;
+    setModeCourant('Création');
+    setSaisies(saisiesDepot(undefined));
+    setAvis(modifie ? { texte: 'Enregistré.', ton: 'succes' } : null);
+    setModifie(false);
   }
+
+  /** Origine (Passer_En_Modif) : une fiche existante passe en modification ; en création, rien. */
+  function modifierCtrlM() {
+    if (!courante) return;
+    setModeCourant('Modif');
+  }
+
+  const saisie = (nom: keyof SaisiesDepot, longueur: number) => ({
+    value: saisies[nom],
+    maxLength: longueur,
+    disabled: !enSaisie,
+    onChange: (event: ChangeEvent<HTMLInputElement>) => changer(nom, event.target.value),
+  });
+
+  const titre = saisies.CODE.trim() || 'Nouveau dépôt';
 
   return (
-    <Dialogue titre={"Fiche dépôt"} onFermer={fermer} actions={null}>
-    <section className="screen" data-page={"liste-des-depots-fiche"}>
-      <h1>{"Fiche dépôt"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"* Code :"}</span>
-          <input value={values["CODE"] ?? ''} onChange={(event) => change("CODE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"* Libellé :"}</span>
-          <input value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Nom du propriétaire :"}</span>
-          <input value={values["NOMPROPRIETAIRE"] ?? ''} onChange={(event) => change("NOMPROPRIETAIRE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Géolocalisation :"}</span>
-          <input value={values["GEOLOCALISATION"] ?? ''} onChange={(event) => change("GEOLOCALISATION", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Observation :"}</span>
-          <input value={values["OBSERVATION"] ?? ''} onChange={(event) => change("OBSERVATION", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"FicheMere_DateMaj"}</span>
-          <input value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" onClick={() => void premier()}>
-          {"Premier"}
-        </button>
-        <button type="button" onClick={() => void precedent()}>
-          {"Precedent"}
-        </button>
-        <button type="button" onClick={() => void imprimer()}>
-          {"Imprimer"}
-        </button>
-        <button type="button" onClick={() => void suivant()}>
-          {"Suivant"}
-        </button>
-        <button type="button" onClick={() => void dernier()}>
-          {"Dernier"}
-        </button>
-        <button type="button" onClick={() => void nouveauIns()}>
-          {"Nouveau (Ins.)"}
-        </button>
-        <button type="button" onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" onClick={() => void okF5()}>
-          {"OK (F5)"}
-        </button>
-        <button type="button" onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
+    <section className="stack" data-page="liste-des-depots-fiche" aria-labelledby="t-fiche-depot">
+      <Carte accent>
+        <CarteEnTete>
+          <CarteTitre id="t-fiche-depot">{titre}</CarteTitre>
+        </CarteEnTete>
+        <CarteSousTitre>{sousTitre(modeCourant, position + 1, liste.length)}</CarteSousTitre>
+      </Carte>
+      {avis && <Message texte={avis.texte} ton={avis.ton} />}
+      <Carte aria-labelledby="t-saisie-depot">
+        <CarteEnTete>
+          <CarteTitre id="t-saisie-depot">Fiche dépôt</CarteTitre>
+          <Espace />
+          <GroupeBoutons role="group" aria-label="Parcourir les fiches">
+            <Bouton variante="fantome" taille="petit" onClick={() => parcourir(0)}>
+              Premier
+            </Bouton>
+            <Bouton variante="fantome" taille="petit" onClick={() => parcourir(position - 1)}>
+              Précédent
+            </Bouton>
+            <Bouton variante="fantome" taille="petit" onClick={() => parcourir(position + 1)}>
+              Suivant
+            </Bouton>
+            <Bouton variante="fantome" taille="petit" onClick={() => parcourir(liste.length - 1)}>
+              Dernier
+            </Bouton>
+          </GroupeBoutons>
+        </CarteEnTete>
+        <MentionObligatoire />
+        <GrilleFormulaire>
+          <ChampSaisie id="fdepot-code" libelle="Code" obligatoire {...saisie('CODE', 20)} />
+          <ChampSaisie id="fdepot-libelle" libelle="Libellé" obligatoire {...saisie('LIBELLE', 50)} />
+          <ChampSaisie id="fdepot-proprietaire" libelle="Nom du propriétaire" {...saisie('NOMPROPRIETAIRE', 100)} />
+          <ChampSaisie id="fdepot-geolocalisation" libelle="Géolocalisation" {...saisie('GEOLOCALISATION', 50)} />
+          <ChampSaisie id="fdepot-observation" libelle="Observation" {...saisie('OBSERVATION', 65535)} />
+          <ChampSaisie id="fdepot-datemaj" libelle="Date de mise à jour" readOnly value={formatDateHeure(courante?.DATEHEURE_MODIFICATION)} aide="Renseignée automatiquement à l'enregistrement." />
+        </GrilleFormulaire>
+        <CartePied>
+          <Bouton variante="principal" aria-keyshortcuts="F5" disabled={!enSaisie} onClick={() => void okF5()}>
+            <Icone nom="check" />
+            OK (F5)
+          </Bouton>
+          <Bouton aria-keyshortcuts="Control+M" onClick={modifierCtrlM}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </Bouton>
+          <Bouton aria-keyshortcuts="Insert" onClick={() => void nouveauIns()}>
+            <Icone nom="plus" />
+            Nouveau (Ins.)
+          </Bouton>
+          <Espace />
+          {/* Origine (RADImprime) : voir l'en-tête. */}
+          <MenuDeroulant libelle="Plus d'actions" open>
+            <Bouton onClick={() => setAvis(null)}>
+              <Icone nom="print" />
+              Imprimer
+            </Bouton>
+          </MenuDeroulant>
+          {/* Origine (Annulation → Terminaison) : la fiche se ferme. */}
+          <Bouton onClick={() => fermer()}>
+            <Icone nom="x" />
+            Fermer
+          </Bouton>
+        </CartePied>
+      </Carte>
+      <MessagesEcran titre="Messages de la fiche" messages={MESSAGES} />
     </section>
+  );
+}
+
+/** Valeurs reçues de la liste : identifiants sélectionnés (tableau ou chaîne « 1|2 »). */
+function identifiantsRecus(valeur: unknown): number[] {
+  if (Array.isArray(valeur)) return valeur.map(Number).filter((id) => Number.isFinite(id));
+  if (typeof valeur === 'string' && valeur !== '') return valeur.split('|').map(Number).filter((id) => Number.isFinite(id));
+  return [];
+}
+
+export default function ListeDesDepotsFiche() {
+  const valeurs = useValeursDialogue();
+  const port = useGateway(depotsGateway);
+  const mode: ModeDepot = valeurs.mode === 'Modif' || valeurs.mode === 'Visu' ? valeurs.mode : 'Création';
+  const ids = identifiantsRecus(valeurs.ids);
+  const [fiches, setFiches] = useState<Depots[] | null>(mode === 'Création' ? [] : null);
+  const [erreur, setErreur] = useState('');
+
+  useEffect(() => {
+    if (mode === 'Création') return;
+    port
+      .list()
+      .then((lignes) => {
+        const parId = new Map(lignes.map((ligne) => [idDepot(ligne), ligne]));
+        setFiches(ids.map((id) => parId.get(id)).filter((ligne): ligne is Depots => ligne !== undefined));
+      })
+      .catch((cause: unknown) => setErreur(messageErreur(cause)));
+  }, []);
+
+  return (
+    <Dialogue titre="Fiche dépôt" onFermer={() => fermer()} actions={null}>
+      <Message texte={erreur} ton="erreur" />
+      {fiches && <FicheDepot mode={mode} fiches={fiches} />}
     </Dialogue>
   );
 }
