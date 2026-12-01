@@ -103,6 +103,9 @@ test.describe("Déclarations de récolte et SV8 › Liste des déclarations de r
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [DEC-R2] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["Control"] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -132,6 +135,10 @@ test.describe("Déclarations de récolte et SV8 › Liste des déclarations de r
     // Confirmation possible : « Oui » si elle s'affiche.
     const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
+    // Complété : la confirmation d'origine (Supprimer : Dialogue("%1", sMessage, sVerbeConfirmation), boutons
+    // « %2 » / « Ne pas %2 ») se répond par « Supprimer ».
+    const confirmer = page.getByRole("dialog").getByRole("button", { name: "Supprimer", exact: true });
+    await confirmer.waitFor({ state: 'visible', timeout: 3000 }).then(() => confirmer.click(), () => undefined);
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     // Message d'erreur attendu.
     // Question à l'utilisateur attendue.
@@ -147,6 +154,9 @@ test.describe("Déclarations de récolte et SV8 › Liste des déclarations de r
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [DEC-R4] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["Control"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
