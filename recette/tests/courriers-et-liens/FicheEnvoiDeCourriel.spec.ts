@@ -17,7 +17,7 @@ test.describe("Courriers et liens › Fiche envoi de courriel", { tag: ["@page-f
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Bouton — règle COU-R17", { tag: ["@regle-COU-R17"] }, async ({ page }) => {
+  test("Bouton — règle COU-R17", { tag: ["@hors-perimetre", "@regle-COU-R17"] }, async ({ page }) => {
     await page.goto("/#/fiche-envoi-de-courriel");
     const ecran = page.locator("[data-page=\"fiche-envoi-de-courriel\"]");
     await expect(ecran.first()).toBeVisible();
@@ -508,7 +508,7 @@ test.describe("Courriers et liens › Fiche envoi de courriel", { tag: ["@page-f
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Envoyer — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
+  test("Envoyer — règle COM-R3", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/fiche-envoi-de-courriel");
     const ecran = page.locator("[data-page=\"fiche-envoi-de-courriel\"]");
     await expect(ecran.first()).toBeVisible();
@@ -523,7 +523,7 @@ test.describe("Courriers et liens › Fiche envoi de courriel", { tag: ["@page-f
     await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Envoyer — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
+  test("Envoyer — règle COM-R4", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/fiche-envoi-de-courriel");
     const ecran = page.locator("[data-page=\"fiche-envoi-de-courriel\"]");
     await expect(ecran.first()).toBeVisible();
@@ -538,7 +538,7 @@ test.describe("Courriers et liens › Fiche envoi de courriel", { tag: ["@page-f
     await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Envoyer — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
+  test("Envoyer — règle COM-R5", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/fiche-envoi-de-courriel");
     const ecran = page.locator("[data-page=\"fiche-envoi-de-courriel\"]");
     await expect(ecran.first()).toBeVisible();

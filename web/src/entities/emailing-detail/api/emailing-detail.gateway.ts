@@ -7,6 +7,11 @@ export interface EmailingDetailGateway {
   create(input: Record<string, unknown>): Promise<EmailingDetail>;
   update(id: string, input: Record<string, unknown>): Promise<EmailingDetail>;
   remove(id: string): Promise<void>;
+  /**
+   * Lignes d'un envoi (Req_Table_EMAILING_DETAIL : PIDEMAILING_ENTETE, PENVOIPARCOURRIER) : onglet
+   * « Envois par E-Mailing » (`parCourrier` faux) ou « Envois par courriers (détail) » (`parCourrier` vrai).
+   */
+  parEntete(idEntete: number, parCourrier: boolean): Promise<EmailingDetail[]>;
 }
 
 export const emailingDetailGateway = token<EmailingDetailGateway>("emailing-detail");

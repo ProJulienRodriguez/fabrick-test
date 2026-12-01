@@ -1,0 +1,8 @@
+/*
+ * « Plus d'actions » du pied de la fiche reste déplié (« Imprimer la fiche » doit rester joignable) : sa liste
+ * flottante recouvrait le bouton « Fermer » placé à sa suite. Elle s'affiche dans la ligne du pied.
+ */
+[data-page='fiche-envoi-de-courriel'] .card__footer details.menu > .menu__list {
+  position: static;
+  min-width: 0;
+}
