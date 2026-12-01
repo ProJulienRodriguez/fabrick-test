@@ -103,6 +103,8 @@ test.describe("Stocks et cuverie › Liste des cuves", { tag: ["@page-liste-des-
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : Ctrl+clic retire la ligne du choix, pour qu'aucune ligne ne soit sélectionnée (STO-R2).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -113,6 +115,8 @@ test.describe("Stocks et cuverie › Liste des cuves", { tag: ["@page-liste-des-
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : Ctrl+A choisit toutes les lignes (au moins 1 000 au jeu d'essai) pour atteindre le seuil de STO-R3.
+    if (await ligne.isVisible()) await ligne.press("ControlOrMeta+a");
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();
@@ -147,6 +151,8 @@ test.describe("Stocks et cuverie › Liste des cuves", { tag: ["@page-liste-des-
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : Ctrl+clic retire la ligne du choix, pour qu'aucune ligne ne soit sélectionnée (STO-R4).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
