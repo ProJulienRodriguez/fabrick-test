@@ -4,7 +4,22 @@
  * mémoire du port AlcoolObtenuGateway sert les pages tant que le back n'expose pas la lecture de l'apurement.
  */
 import type { AlcoolObtenuGateway, ApporteurApurementSv8, LectureApurementSv8 } from '../../../entities/alcool-obtenu';
-import { apporteurDeLApport, apportsAffectes, calculerTotaux, controlerAjustement, couleurFeu, repartirApporteurs, transfertsDeLaLigne } from './apurement';
+import {
+  apporteurDeLApport,
+  ajouterApports,
+  apportsAffectes,
+  calculerTotaux,
+  resteDuTransfert,
+  restesInitiaux,
+  retirerApports,
+  controlerAjustement,
+  couleurFeu,
+  recupererTransfertsModifies,
+  rendreTransfertsModifies,
+  repartirApporteurs,
+  retirerApportsLies,
+  transfertsDeLaLigne,
+} from './apurement';
 
 function attendre(condition: boolean, titre: string): void {
   if (!condition) throw new Error(`Échec : ${titre}`);
@@ -78,4 +93,45 @@ export function verifierReglesApurement(): void {
   const marcs = { ...vins, TypeMLV: 'M', POIDSNET: 500, apportsLies: [{ IDAPPORTS: 7, POIDSNET: 500, VOLUME: 0 }] };
   attendre(apportsAffectes(marcs), 'marcs : poids comparé');
   attendre(apporteurDeLApport([apporteur(9, 'Gamma', { apports: [{ IDAPPORTS: 7, IDSITES_DISTILLERIES: 1, TypeMLV: 'V' }] })], 7)?.IDAPPORTEURS === 9, 'apporteur de l’apport');
+
+  // RetirerApport : retrait par identifiant de répartition (à défaut, d'apport)
+  const lies = { ...vins, apportsLies: [{ IDAPPORTS: 7, IDAPPORT_TRANSFERT_REPARTITION: 70, VOLUME: 6 }, { IDAPPORTS: 8, IDAPPORT_TRANSFERT_REPARTITION: 80, VOLUME: 4 }, { IDAPPORTS: 9, VOLUME: 0 }] };
+  const unRetire = retirerApportsLies(lies, [70]);
+  attendre(unRetire.apportsLies.length === 2 && unRetire.apportsLies[0].IDAPPORTS === 8, 'RetirerApport : une ligne retirée');
+  attendre(retirerApportsLies(lies, [70, 80, 9]).apportsLies.length === 0, 'RetirerApport : plusieurs lignes retirées');
+  attendre(lies.apportsLies.length === 3, 'RetirerApport : transfert de départ inchangé');
+  // [DEC-R56] transfert non totalement affecté après retrait
+  attendre(apportsAffectes(lies) && !apportsAffectes(unRetire), '[DEC-R56] transfert non totalement affecté après retrait');
+
+  // AjouterApport : quantité affectée = le plus petit entre le reste de l'apport et le reste du transfert
+  const aAffecter = { IDAPPORT_TRANSFERT: 4, IDSITES_DISTILLERIES_ORIGINE: 1, IDSITES_DISTILLERIES_DESTINATION: 2, TypeMLV: 'V', VOLUME: 10, apportsLies: [] };
+  const apportsGlobal = [
+    { IDAPPORTS: 20, IDSITES_DISTILLERIES: 1, TypeMLV: 'V', VOLUME: 6, reste: 6 },
+    { IDAPPORTS: 21, IDSITES_DISTILLERIES: 1, TypeMLV: 'V', VOLUME: 8, reste: 8 },
+    { IDAPPORTS: 22, IDSITES_DISTILLERIES: 1, TypeMLV: 'V', VOLUME: 3, reste: 0 },
+  ];
+  const restes = restesInitiaux(apportsGlobal);
+  attendre(resteDuTransfert(aAffecter) === 10, 'DonneQteReste du transfert');
+  const ajout = ajouterApports(aAffecter, [20, 21], apportsGlobal, restes);
+  attendre(ajout.transfert.apportsLies.map((lie) => lie.VOLUME).join('|') === '6|4', 'AjouterApport : tout l’apport, puis le reste du transfert');
+  attendre(ajout.restes[20] === 0 && ajout.restes[21] === 4, 'AjouterApport : restes des apports débités');
+  attendre(apportsAffectes(ajout.transfert), 'AjouterApport : transfert totalement affecté');
+  attendre(aAffecter.apportsLies.length === 0 && restes[20] === 6, 'AjouterApport : état de départ inchangé');
+  // [COM-R15] si rQteReste <= 0 → AjouterApport renvoie Faux
+  attendre(ajouterApports(ajout.transfert, [21], apportsGlobal, ajout.restes).transfert.apportsLies.length === 2, '[COM-R15] transfert déjà totalement affecté : rien n’est ajouté');
+  // [COM-R16] apport absent de tabApportsGlobal
+  attendre(ajouterApports(aAffecter, [99], apportsGlobal, restes).transfert.apportsLies.length === 0, '[COM-R16] apport inconnu : rien n’est ajouté');
+  // [COM-R17] si PAS (DonneQteReste(bLiquide) > 0)
+  attendre(ajouterApports(aAffecter, [22], apportsGlobal, restes).transfert.apportsLies.length === 0, '[COM-R17] apport sans reste : rien n’est ajouté');
+  // Apport déjà lié : la quantité augmente
+  const partiel = ajouterApports({ ...aAffecter, VOLUME: 12 }, [20], apportsGlobal, { 20: 2 });
+  const complete = ajouterApports(partiel.transfert, [20], apportsGlobal, { 20: 3 });
+  attendre(complete.transfert.apportsLies.length === 1 && complete.transfert.apportsLies[0].VOLUME === 5, 'AjouterApport : apport déjà lié augmenté');
+  // RetirerApport : le reste de l'apport est rendu
+  const retrait = retirerApports(ajout.transfert, [21], ajout.restes);
+  attendre(retrait.restes[21] === 8 && retrait.transfert.apportsLies.length === 1, 'RetirerApport : reste de l’apport rendu');
+
+  // Retour des transferts modifiés vers l'Apurement, lu une seule fois
+  rendreTransfertsModifies([unRetire]);
+  attendre(recupererTransfertsModifies()?.length === 1 && recupererTransfertsModifies() === null, 'retour des transferts modifiés lu une fois');
 }

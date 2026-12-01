@@ -3,6 +3,8 @@
  * reprises du code d'origine cité au-dessus de chaque fonction. Les règles [DEC-R…] de contrôle restent au serveur.
  */
 import type {
+  ApportApurementSv8,
+  ApportLieApurement,
   ApporteurApurementSv8,
   ElementControleApurementSv8,
   LectureApurementSv8,
@@ -170,7 +172,7 @@ export function controlerAjustement(
 }
 
 /** Lecture vide (avant la réponse du serveur). */
-export const LECTURE_VIDE: LectureApurementSv8 = { lignes: [], apporteurs: [], transferts: [] };
+export const LECTURE_VIDE: LectureApurementSv8 = { lignes: [], apporteurs: [], transferts: [], apports: [] };
 
 /**
  * Valeurs transmises par l'Apurement SV8 à ses pages filles, comme les paramètres de MaFenêtre à l'origine
@@ -192,4 +194,114 @@ export function recevoirApurement(): typeof transmis {
   const recu = transmis;
   transmis = null;
   return recu;
+}
+
+/**
+ * RetirerApport (docs/origine/procedures.md l. 656-691) : le transfert sans les apports liés dont l'identifiant de
+ * répartition (à défaut, l'identifiant d'apport) est dans la liste. Le transfert reçu n'est pas modifié.
+ */
+export function retirerApportsLies(transfert: TransfertApurementSv8, idsRepartition: ReadonlyArray<number>): TransfertApurementSv8 {
+  return {
+    ...transfert,
+    apportsLies: transfert.apportsLies.filter((lie) => !idsRepartition.includes(lie.IDAPPORT_TRANSFERT_REPARTITION ?? lie.IDAPPORTS)),
+  };
+}
+
+/** Reste de chaque apport (par IDAPPORTS) pendant la session : partagé entre les transferts. */
+export type RestesApports = Readonly<Record<number, number>>;
+
+/** Restes au chargement, calculés par le serveur (DonneQteReste de l'apport). */
+export function restesInitiaux(apports: ReadonlyArray<ApportApurementSv8>): RestesApports {
+  return Object.fromEntries(apports.map((apport) => [apport.IDAPPORTS, nombre(apport.reste)]));
+}
+
+/** Arrondi d'un monétaire WinDev (4 décimales), pour éviter les écarts de calcul en virgule flottante. */
+function monetaire(valeur: number): number {
+  return Math.round(valeur * 10000) / 10000;
+}
+
+/** Quantité d'un apport lié : volume pour un liquide, sinon poids. */
+function quantiteLiee(lie: ApportLieApurement, liquide: boolean): number {
+  return nombre(liquide ? lie.VOLUME : lie.POIDSNET);
+}
+
+/** DonneQteReste du transfert (docs/origine/procedures-3.md l. 525-538) : quantité transférée moins les apports liés. */
+export function resteDuTransfert(transfert: TransfertApurementSv8): number {
+  const liquide = estLiquide(transfert.TypeMLV);
+  const total = nombre(liquide ? transfert.VOLUME : transfert.POIDSNET);
+  return monetaire(transfert.apportsLies.reduce((reste, lie) => reste - quantiteLiee(lie, liquide), total));
+}
+
+/**
+ * AjouterSelection → monTransfertEnCours:AjouterApport pour chaque apport coché (docs/origine/procedures.md
+ * l. 727-795), en état de session : la quantité affectée est le plus petit entre le reste de l'apport et le reste du
+ * transfert ; un apport déjà lié au transfert voit sa quantité augmenter. Rien n'est modifié en place.
+ */
+export function ajouterApports(
+  transfert: TransfertApurementSv8,
+  idsApports: ReadonlyArray<number>,
+  apports: ReadonlyArray<ApportApurementSv8>,
+  restes: RestesApports,
+): { transfert: TransfertApurementSv8; restes: RestesApports } {
+  const liquide = estLiquide(transfert.TypeMLV);
+  let apportsLies = [...transfert.apportsLies];
+  const nouveauxRestes: Record<number, number> = { ...restes };
+  for (const idApport of idsApports) {
+    const rQteReste = resteDuTransfert({ ...transfert, apportsLies });
+    // [COM-R15] si rQteReste <= 0 → AjouterApport renvoie Faux
+    if (rQteReste <= 0) continue;
+    // [COM-R16] si TableauCherche(tabApportsGlobal, …, nIdApportAAjouter) <= 0 → AjouterApport renvoie Faux
+    if (!apports.some((apport) => apport.IDAPPORTS === idApport)) continue;
+    const rQteApport = nombre(nouveauxRestes[idApport]);
+    // [COM-R17] si PAS (monApportAAffecter:DonneQteReste(bLiquide) > 0) → AjouterApport renvoie Faux
+    if (!(rQteApport > 0)) continue;
+    const rQteAAffecter = rQteApport > rQteReste ? rQteReste : rQteApport;
+    const augmenter = (lie: ApportLieApurement): ApportLieApurement => {
+      const quantite = monetaire(quantiteLiee(lie, liquide) + rQteAAffecter);
+      return liquide ? { ...lie, VOLUME: quantite } : { ...lie, POIDSNET: quantite };
+    };
+    // Répartition déjà présente pour ce transfert et cet apport : sa quantité augmente ; sinon, elle est ajoutée.
+    const existant = apportsLies.findIndex((lie) => lie.IDAPPORTS === idApport);
+    apportsLies = existant >= 0
+      ? apportsLies.map((lie, indice) => (indice === existant ? augmenter(lie) : lie))
+      : [...apportsLies, augmenter({ IDAPPORTS: idApport })];
+    nouveauxRestes[idApport] = monetaire(rQteApport - rQteAAffecter);
+  }
+  return { transfert: { ...transfert, apportsLies }, restes: nouveauxRestes };
+}
+
+/**
+ * RetirerSelection → RetirerApport pour chaque ligne cochée : la répartition retirée n'est plus déduite du reste de
+ * son apport (suppression de monApport:tabTransfertRepartition, procedures.md l. 664-666).
+ */
+export function retirerApports(
+  transfert: TransfertApurementSv8,
+  idsRepartition: ReadonlyArray<number>,
+  restes: RestesApports,
+): { transfert: TransfertApurementSv8; restes: RestesApports } {
+  const liquide = estLiquide(transfert.TypeMLV);
+  const nouveauxRestes: Record<number, number> = { ...restes };
+  for (const lie of transfert.apportsLies) {
+    if (idsRepartition.includes(lie.IDAPPORT_TRANSFERT_REPARTITION ?? lie.IDAPPORTS)) {
+      nouveauxRestes[lie.IDAPPORTS] = monetaire(nombre(nouveauxRestes[lie.IDAPPORTS]) + quantiteLiee(lie, liquide));
+    }
+  }
+  return { transfert: retirerApportsLies(transfert, idsRepartition), restes: nouveauxRestes };
+}
+
+/**
+ * Retour des transferts modifiés vers l'Apurement SV8 (DireTransfertModife et objet monApurementSV8 partagé en
+ * mémoire à l'origine). L'Apurement les reprend une seule fois, puis les enregistre.
+ */
+let transfertsModifies: TransfertApurementSv8[] | null = null;
+
+export function rendreTransfertsModifies(transferts: TransfertApurementSv8[]): void {
+  transfertsModifies = transferts;
+}
+
+/** Transferts modifiés rendus par la page Modification des transferts, lus une seule fois. */
+export function recupererTransfertsModifies(): TransfertApurementSv8[] | null {
+  const recus = transfertsModifies;
+  transfertsModifies = null;
+  return recus;
 }

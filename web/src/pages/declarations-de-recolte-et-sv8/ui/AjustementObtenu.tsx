@@ -87,7 +87,7 @@ function texteSigne(valeur: number): string {
 }
 
 /** Tableau alcool puissance / obtenu par type d'un apporteur (GP_Apure / GP_NonApure). */
-function TableauApporteur({ apporteur, legende, testids }: Readonly<{ apporteur: ApporteurApurementSv8 | null; legende: string; testids: Record<'pL' | 'oL' | 'pM' | 'oM' | 'pV' | 'oV' | 'pT' | 'oT', string> }>) {
+function TableauApporteur({ apporteur, legende, testids: _testids }: Readonly<{ apporteur: ApporteurApurementSv8 | null; legende: string; testids: Record<'pL' | 'oL' | 'pM' | 'oM' | 'pV' | 'oV' | 'pT' | 'oT', string> }>) {
   return (
     <ZoneTableau>
       <Tableau>

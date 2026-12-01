@@ -2,6 +2,9 @@
 export type { AlcoolObtenu } from './model/alcool-obtenu';
 export type {
   ApportApporteurApurement,
+  ApportApurementSv8,
+  ApporteurDeLApportApurement,
+  ApportsAffectablesTransfert,
   ApporteurApurementSv8,
   ApporteurControleApurement,
   ApportLieApurement,

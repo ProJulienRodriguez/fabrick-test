@@ -71,17 +71,58 @@ export interface ApportLieApurement {
   ALCOOLOBTENU?: number;
 }
 
+/** Apporteur d'un apport de l'apurement (monApporteur). */
+export interface ApporteurDeLApportApurement {
+  IDAPPORTEURS: number;
+  RAISON_SOCIALE?: string;
+  CODE_APPORTEUR?: string;
+}
+
+/**
+ * Apport de l'apurement (tabApportsGlobal, trié site / produit / date) : `reste` est calculé par le serveur
+ * (DonneQteReste : VOLUME si liquide, sinon POIDSNET, moins les répartitions déjà affectées).
+ */
+export interface ApportApurementSv8 {
+  IDAPPORTS: number;
+  NUM_APPORT?: string;
+  DATE?: string;
+  IDSITES_DISTILLERIES: number;
+  IDPRODUITS?: number;
+  TypeMLV: string;
+  DEGRE?: number;
+  POIDSNET?: number;
+  VOLUME?: number;
+  ID_REPARTION?: number;
+  apporteur?: ApporteurDeLApportApurement;
+  reste?: number;
+}
+
+/**
+ * Apports affectables d'un transfert (RechercheApportsAffectables, calculé par le serveur) : identifiants des apports
+ * de `LectureApurementSv8.apports`, classés selon le degré cible non arrondi.
+ */
+export interface ApportsAffectablesTransfert {
+  superieurs: number[];
+  inferieurs: number[];
+  tous: number[];
+}
+
 /** Transfert d'apports de la lecture de l'apurement, pour la Modification des transferts. */
 export interface TransfertApurementSv8 {
   IDAPPORT_TRANSFERT: number;
-  /** Libellé et date du transfert : à confirmer dans le contrat du back (non cités par la consigne). */
   LIBELLE?: string;
   DATE_MVT?: string;
   IDSITES_DISTILLERIES_ORIGINE: number;
   IDSITES_DISTILLERIES_DESTINATION: number;
+  IDPRODUITS?: number;
   TypeMLV: string;
   POIDSNET?: number;
   VOLUME?: number;
+  /** DonneDegreCible : ALCOOL_OBTENU.DegreObtenu du site de destination. */
+  degreCible?: number;
+  /** DonneDegréNonArrondi : ALCOOL_OBTENU.DegréObtenuNonarrondi. */
+  degreCibleNonArrondi?: number;
+  apportsAffectables?: ApportsAffectablesTransfert;
   apportsLies: ApportLieApurement[];
 }
 
@@ -90,6 +131,8 @@ export interface LectureApurementSv8 {
   lignes: LigneControleApurement[];
   apporteurs: ApporteurApurementSv8[];
   transferts: TransfertApurementSv8[];
+  /** tabApportsGlobal : absent d'une réponse antérieure à l'ajout du back, lu alors comme une liste vide. */
+  apports?: ApportApurementSv8[];
 }
 
 /** Corps de `POST /alcool_obtenu/controler-apurement-sv8` (équivalent de controles_champs). */
