@@ -1,166 +1,253 @@
 import { useEffect, useState } from 'react';
-import { sysCompteurJDBGateway } from '../../../entities/sys-compteurjdb';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { paysGateway, type Pays } from '../../../entities/pays';
 import { useGateway } from '../../../shared/di';
-import { fermer } from '../../../shared/router';
-import { Dialogue } from '../../../shared/ui';
+import { fermer, useValeursDialogue } from '../../../shared/router';
+import { Bouton, Carte, CarteEnTete, CarteSousTitre, CarteTitre, Champ, Espace, GroupeBoutons, Icone, Libelle, Ligne, Saisie } from '../../../shared/ds';
+import { Dialogue, Message } from '../../../shared/ui';
+import { idPays, rangPays, type ModePays } from '../model/liste-pays';
 
 /**
- * Écran d'origine Fiche_PAYS (« Fiche PAYS »), lot L7 — Tiers et pays.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Fiche PAYS (dialogue `pays-liste-et-fiche-fiche`, fenêtre d'origine Fiche PAYS sur le modèle Modele_Fiche_Mere),
+ * lot L7 — Tiers et pays. Champs : « Code : », « Libelle : », « Code ISO : », identifiant et date de mise à jour
+ * (FicheMere_DateMaj ; la table PAYS n'a pas de colonne de date : champ vide). Source : docs/origine/fiche_pays.md.
+ *
+ * Ouverte par la liste (Ouvre_Fiche) avec `{ mode, ids }` : mode d'ouverture et fiches sélectionnées, relues par le
+ * port de l'entité. Fiche PAYS n'a pas de Controle_Fiche_Local : aucun champ obligatoire contrôlé par l'écran ; les
+ * refus de l'API (libellé en double…) s'affichent dans `.message`.
+ *
+ * Contrôles du modèle sans effet ici :
+ * - Règle d'origine : [COM-R9] [COM-R10] Bloque_Enregistrement : remplacé par le contrôle de version du serveur (DEC-26).
+ * - Règle d'origine : [COM-R19] [COM-R20] [COM-R21] [COM-R22] :m_clFic:bLitEnrEnCours : sans objet, la fiche affichée
+ *   est lue par l'API.
+ * À reprendre :
+ * - Code de la classe du modèle de fiche (premier, precedent, suivant, dernier, Validation_Creation_Cascade,
+ *   Annulation) : le parcours se fait dans les fiches sélectionnées.
+ * - Avant de changer de fiche ou de fermer, l'origine demande s'il faut appliquer les modifications : texte absent
+ *   des documents ; la fiche change ou se ferme sans enregistrer.
+ * - RADImprime : le modèle affiche Variables.sEnCoursDev, texte absent des documents : rien n'est affiché.
  */
-export default function PaysListeEtFicheFiche() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysCompteurJDB = useGateway(sysCompteurJDBGateway);
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_compteurjdb", () => sysCompteurJDB.list()], ["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+type Ton = 'info' | 'succes' | 'erreur';
+
+interface Saisies {
+  Code: string;
+  Libelle: string;
+  CodeISO: string;
+}
+
+const VIDE: Saisies = { Code: '', Libelle: '', CodeISO: '' };
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function saisiesDe(fiche: Pays | undefined): Saisies {
+  if (!fiche) return VIDE;
+  return { Code: texte(fiche.Code), Libelle: texte(fiche.Libelle), CodeISO: texte(fiche.CodeISO) };
+}
+
+function sousTitre(mode: ModePays, rang: number, total: number): string {
+  const libelle = mode === 'Visu' ? 'Consultation' : mode;
+  return mode === 'Création' || total === 0 ? libelle : `${libelle} · fiche ${rang} sur ${total}`;
+}
+
+interface PropsFiche {
+  mode: ModePays;
+  fiches: readonly Pays[];
+}
+
+function FichePays({ mode, fiches }: Readonly<PropsFiche>) {
+  const port = useGateway(paysGateway);
+  const [modeCourant, setModeCourant] = useState<ModePays>(mode);
+  const [liste, setListe] = useState<readonly Pays[]>(mode === 'Création' ? [] : fiches);
+  const [position, setPosition] = useState(0);
+  const [saisies, setSaisies] = useState<Saisies>(() => (mode === 'Création' ? VIDE : saisiesDe(fiches[0])));
+  const [modifie, setModifie] = useState(false);
+  const [avis, setAvis] = useState<{ texte: string; ton: Ton } | null>(null);
+
+  const courante = modeCourant === 'Création' ? undefined : liste[position];
+  const enSaisie = modeCourant !== 'Visu';
+
+  function afficherFiche(rang: number, parcourues: readonly Pays[] = liste) {
+    const borne = rangPays(rang, parcourues.length);
+    if (borne < 0) return;
+    setPosition(borne);
+    setSaisies(saisiesDe(parcourues[borne]));
+    setModifie(false);
+  }
+
+  /** Premier, Précédent, Suivant, Dernier : parcours des fiches transmises ; sans objet en création. */
+  function parcourir(rang: number) {
+    if (modeCourant === 'Création') return;
+    setAvis(null);
+    afficherFiche(rang);
+  }
+
+  function changer(nom: keyof Saisies, valeur: string) {
+    setSaisies((actuelles) => ({ ...actuelles, [nom]: valeur }));
+    setModifie(true);
+  }
+
+  /** Validation : écriture (création ou modification) ; la ligne écrite, ou rien. */
+  async function enregistrer(): Promise<Pays | undefined> {
+    const corps = { Code: saisies.Code.trim(), Libelle: saisies.Libelle.trim(), CodeISO: saisies.CodeISO.trim() };
+    const id = courante ? idPays(courante) : undefined;
+    try {
+      return id === undefined ? await port.create(corps) : await port.update(String(id), corps);
+    } catch (cause) {
+      setAvis({ texte: cause instanceof Error ? cause.message : String(cause), ton: 'erreur' });
+      return undefined;
     }
-  }, []);
-
-  async function premier() {
-    // À reprendre : appel Premier
-    setMessage("« Premier » : à réaliser.");
-  }
-
-  async function precedent() {
-    // À reprendre : appel Precedent
-    setMessage("« Precedent » : à réaliser.");
-  }
-
-  async function imprimer() {
-    // À reprendre : dialogue info
-    // À reprendre : appel RADImprime
-    setMessage("« Imprimer » : à réaliser.");
-  }
-
-  async function suivant() {
-    // À reprendre : appel Suivant
-    setMessage("« Suivant » : à réaliser.");
-  }
-
-  async function dernier() {
-    // À reprendre : appel Dernier
-    setMessage("« Dernier » : à réaliser.");
-  }
-
-  async function nouveauIns() {
-    // À reprendre : appel Validation_Creation_Cascade
-    setMessage("« Nouveau (Ins.) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel Annulation
-    setMessage("« Fermer » : à réaliser.");
   }
 
   async function okF5() {
-    // À reprendre : appel Validation
-    setMessage("« OK (F5) » : à réaliser.");
+    if (!enSaisie) return;
+    const ecrite = await enregistrer();
+    if (!ecrite) return;
+    if (modeCourant === 'Modif') {
+      // Origine (Validation, mode « Modif ») : après l'écriture, la fiche se ferme.
+      fermer();
+      return;
+    }
+    // Origine (Validation, mode « Création ») : la fiche créée passe en modification.
+    setListe([ecrite]);
+    afficherFiche(0, [ecrite]);
+    setModeCourant('Modif');
+    setAvis({ texte: 'Enregistré.', ton: 'succes' });
   }
 
-  async function modifierCtrlM() {
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R1] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R2] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R3] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R4] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue info
-    // À reprendre : appel Modifier
-    setMessage("« Modifier (Ctrl+M) » : à réaliser.");
+  /** Origine (Validation_Creation_Cascade) : la fiche saisie est enregistrée, puis une nouvelle fiche s'ouvre en création. */
+  async function nouveauIns() {
+    if (modifie && !(await enregistrer())) return;
+    setModeCourant('Création');
+    setSaisies(VIDE);
+    setAvis(modifie ? { texte: 'Enregistré.', ton: 'succes' } : null);
+    setModifie(false);
   }
+
+  /** Origine (Passer_En_Modif) : une fiche existante passe en modification ; en création, rien. */
+  function modifierCtrlM() {
+    if (!courante) return;
+    setModeCourant('Modif');
+  }
+
+  const titre = courante ? `Pays ${texte(courante.Code)} · ${texte(courante.Libelle)}` : 'Nouveau pays';
 
   return (
-    <Dialogue titre={"Fiche PAYS"} onFermer={fermer} actions={null}>
-    <section className="screen" data-ecran={"Fiche_PAYS"}>
-      <h1>{"Fiche PAYS"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"FicheMere_DateMaj"}</span>
-          <input data-testid={"FicheMere_DateMaj"} value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code :"}</span>
-          <input data-testid={"Code"} value={values["Code"] ?? ''} onChange={(event) => change("Code", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Libelle :"}</span>
-          <input data-testid={"Libelle"} value={values["Libelle"] ?? ''} onChange={(event) => change("Libelle", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code ISO :"}</span>
-          <input data-testid={"CodeISO"} value={values["CodeISO"] ?? ''} onChange={(event) => change("CodeISO", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"Premier"} onClick={() => void premier()}>
-          {"Premier"}
-        </button>
-        <button type="button" data-testid={"Precedent"} onClick={() => void precedent()}>
-          {"Precedent"}
-        </button>
-        <button type="button" data-testid={"Btn_Imprimer_Fiche"} onClick={() => void imprimer()}>
-          {"Imprimer"}
-        </button>
-        <button type="button" data-testid={"Suivant"} onClick={() => void suivant()}>
-          {"Suivant"}
-        </button>
-        <button type="button" data-testid={"Dernier"} onClick={() => void dernier()}>
-          {"Dernier"}
-        </button>
-        <button type="button" data-testid={"Creation_Suivante"} onClick={() => void nouveauIns()}>
-          {"Nouveau (Ins.)"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan2"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"OK"} onClick={() => void okF5()}>
-          {"OK (F5)"}
-        </button>
-        <button type="button" data-testid={"Btn_Modifier"} onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
+    <section className="stack" data-page="pays-liste-et-fiche-fiche" aria-labelledby="t-fiche-pays">
+      <Carte accent>
+        <CarteEnTete>
+          <CarteTitre id="t-fiche-pays">{titre}</CarteTitre>
+        </CarteEnTete>
+        <CarteSousTitre>{sousTitre(modeCourant, position + 1, liste.length)}</CarteSousTitre>
+      </Carte>
+      <Carte aria-labelledby="t-fiche-pays">
+        <CarteEnTete>
+          <Espace />
+          <GroupeBoutons role="group" aria-label="Parcourir les fiches">
+            <Bouton variante="fantome" taille="petit" onClick={() => parcourir(0)}>
+              <Icone nom="up" />
+              Premier
+            </Bouton>
+            <Bouton variante="fantome" taille="petit" onClick={() => parcourir(position - 1)}>
+              <Icone nom="up" />
+              Précédent
+            </Bouton>
+            <Bouton variante="fantome" taille="petit" onClick={() => parcourir(position + 1)}>
+              <Icone nom="down" />
+              Suivant
+            </Bouton>
+            <Bouton variante="fantome" taille="petit" onClick={() => parcourir(liste.length - 1)}>
+              <Icone nom="down" />
+              Dernier
+            </Bouton>
+          </GroupeBoutons>
+        </CarteEnTete>
+        <Ligne>
+          <Champ>
+            <Libelle>Code :</Libelle>
+            <Saisie maxLength={3} value={saisies.Code} disabled={!enSaisie} onChange={(event) => changer('Code', event.target.value)} />
+          </Champ>
+          <Champ>
+            <Libelle>Libelle :</Libelle>
+            <Saisie maxLength={32} value={saisies.Libelle} disabled={!enSaisie} onChange={(event) => changer('Libelle', event.target.value)} />
+          </Champ>
+          <Champ>
+            <Libelle>Code ISO :</Libelle>
+            <Saisie maxLength={2} value={saisies.CodeISO} disabled={!enSaisie} onChange={(event) => changer('CodeISO', event.target.value)} />
+          </Champ>
+        </Ligne>
+        <Ligne>
+          <Champ>
+            <Libelle>Identifiant</Libelle>
+            <Saisie value={texte(courante?.IDPAYS)} readOnly />
+          </Champ>
+          <Champ>
+            <Libelle>Dernière modification</Libelle>
+            <Saisie value="" readOnly />
+          </Champ>
+        </Ligne>
+        {avis && <Message texte={avis.texte} ton={avis.ton} />}
+        <Ligne>
+          <Bouton aria-keyshortcuts="Control+M" onClick={modifierCtrlM}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </Bouton>
+          <Bouton aria-keyshortcuts="Insert" onClick={() => void nouveauIns()}>
+            <Icone nom="plus" />
+            Nouveau (Ins.)
+          </Bouton>
+          <Espace />
+          {/* Origine (RADImprime) : voir l'en-tête, rien à imprimer pour cette fiche. */}
+          <Bouton variante="fantome" onClick={() => setAvis(null)}>
+            <Icone nom="print" />
+            Imprimer
+          </Bouton>
+          <Bouton onClick={() => fermer()}>
+            <Icone nom="x" />
+            Fermer
+          </Bouton>
+          <Bouton variante="principal" aria-keyshortcuts="F5" onClick={() => void okF5()}>
+            <Icone nom="check" />
+            OK (F5)
+          </Bouton>
+        </Ligne>
+      </Carte>
     </section>
+  );
+}
+
+/** Valeurs reçues de la liste : identifiants sélectionnés (tableau ou chaîne « 1|2 »). */
+function identifiantsRecus(valeur: unknown): number[] {
+  if (Array.isArray(valeur)) return valeur.map(Number).filter((id) => Number.isFinite(id));
+  if (typeof valeur === 'string' && valeur !== '') return valeur.split('|').map(Number).filter((id) => Number.isFinite(id));
+  return [];
+}
+
+export default function PaysListeEtFicheFiche() {
+  const valeurs = useValeursDialogue();
+  const port = useGateway(paysGateway);
+  const mode: ModePays = valeurs.mode === 'Modif' || valeurs.mode === 'Visu' ? valeurs.mode : 'Création';
+  const ids = identifiantsRecus(valeurs.ids);
+  const [fiches, setFiches] = useState<Pays[] | null>(null);
+  const [erreur, setErreur] = useState('');
+
+  useEffect(() => {
+    (mode === 'Création' ? Promise.resolve<Pays[]>([]) : port.list())
+      .then((lignes) => {
+        const parId = new Map(lignes.map((ligne) => [idPays(ligne), ligne]));
+        setFiches(ids.map((id) => parId.get(id)).filter((ligne): ligne is Pays => ligne !== undefined));
+      })
+      .catch((cause: unknown) => {
+        setErreur(cause instanceof Error ? cause.message : String(cause));
+        if (mode === 'Création') setFiches([]);
+      });
+  }, []);
+
+  return (
+    <Dialogue titre="Fiche PAYS" onFermer={() => fermer()} actions={null}>
+      <Message texte={erreur} ton="erreur" />
+      {fiches && <FichePays mode={mode} fiches={fiches} />}
     </Dialogue>
   );
 }
