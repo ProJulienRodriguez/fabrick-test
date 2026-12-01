@@ -1,85 +1,85 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_test (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « test » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L1 — Transferts et livraisons] Fen_test (« test »)", () => {
-  test("Dialogue — cas nominal", async ({ page }) => {
+test.describe("Transferts et livraisons › test", { tag: ["@page-test"] }, () => {
+  test("Dialogue — cas nominal", { tag: ["@attend-L0", "@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/test");
-    const ecran = page.locator("[data-ecran=\"Fen_test\"]");
+    const ecran = page.locator("[data-page=\"test\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Dialogue1").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("button", { name: "Dialogue", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    // Dialogue attendu : Dialogue (à vérifier).
+    // Question à l'utilisateur attendue.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Ouinon — cas nominal", async ({ page }) => {
+  test("Ouinon — cas nominal", { tag: ["@attend-L0", "@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/test");
-    const ecran = page.locator("[data-ecran=\"Fen_test\"]");
+    const ecran = page.locator("[data-page=\"test\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Ouinon1").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Dialogue attendu : ouinon (à vérifier).
+    await ecran.getByRole("button", { name: "Oui / Non", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Question à l'utilisateur attendue.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("erreur — cas nominal", async ({ page }) => {
+  test("erreur — cas nominal", { tag: ["@attend-L0", "@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/test");
-    const ecran = page.locator("[data-ecran=\"Fen_test\"]");
+    const ecran = page.locator("[data-page=\"test\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("erreur1").click();
-    // Dialogue attendu : erreur (à vérifier).
+    await ecran.getByRole("button", { name: "Erreur", exact: true }).click();
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("avertissement — cas nominal", async ({ page }) => {
+  test("avertissement — cas nominal", { tag: ["@attend-L0", "@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/test");
-    const ecran = page.locator("[data-ecran=\"Fen_test\"]");
+    const ecran = page.locator("[data-page=\"test\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("avertissement1").click();
+    await ecran.getByRole("button", { name: "Avertissement", exact: true }).click();
     // Dialogue attendu : avertissement (à vérifier).
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("réel — cas nominal", async ({ page }) => {
+  test("réel — cas nominal", { tag: ["@attend-L0", "@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/test");
-    const ecran = page.locator("[data-ecran=\"Fen_test\"]");
+    const ecran = page.locator("[data-page=\"test\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Ouinon2").click();
+    await ecran.getByRole("button", { name: "Réel (trace)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("réel — cas nominal (2)", async ({ page }) => {
+  test("réel — cas nominal (2)", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/test");
-    const ecran = page.locator("[data-ecran=\"Fen_test\"]");
+    const ecran = page.locator("[data-page=\"test\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDAPPORTEURS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Sélecteur1 : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("Interrupteur1").isVisible()) await ecran.getByTestId("Interrupteur1").check();
-    // Combo_TYPEVIN : liste à choisir (valeurs à reprendre de l'écran d'origine).
+    if (await ecran.getByRole("checkbox", { name: "Interrupteur", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Interrupteur", exact: true }).check();
+    // « Type de vin » : choisir une valeur dans la liste.
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Ouinon3").click();
+    await ecran.getByRole("button", { name: "Réel : créer un bon de livraison", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
     // Écriture attendue : création BON_LIVRAISON.
   });
 });

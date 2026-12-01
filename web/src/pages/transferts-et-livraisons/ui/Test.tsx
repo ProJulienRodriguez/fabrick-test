@@ -1,429 +1,620 @@
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { apporteursGateway, type Apporteurs } from '../../../entities/apporteurs';
+import { bonLivraisonGateway } from '../../../entities/bon-livraison';
+import { typevinGateway, type Typevin } from '../../../entities/typevin';
+import { useGateway } from '../../../shared/di';
+import {
+  Avatar,
+  Badge,
+  BarreOutils,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  Case,
+  CelluleTitre,
+  Champ,
+  Choix,
+  Espace,
+  Etiquette,
+  Grille,
+  GrilleFormulaire,
+  Icone,
+  Libelle,
+  Liste,
+  Pile,
+  Point,
+  Repli,
+  Saisie,
+  Tableau,
+  ZoneTableau,
+} from '../../../shared/ds';
+import { DialogueMessage, EnTetePage, EtatOuiNon, FilArianePage, Message, QuestionOuiNon, formatDate, formatNombre } from '../../../shared/ui';
 
 /**
- * Écran d'origine Fen_test (« test »), lot L1 — Transferts et livraisons.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Page « test » (écran d'essai), lot L1 — Transferts et livraisons : boutons d'essai des messages,
+ * sélecteur, interrupteur, type de vin, liste des apporteurs et détail de la ligne sélectionnée,
+ * création en série de bons de livraison. Écran hors périmètre (DEC-21), construit pour l'ouverture.
  */
+
+type Ton = 'info' | 'succes' | 'avertissement' | 'erreur';
+type Nature = 'texte' | 'oui-non' | 'date';
+type Ouvert = 'aucun' | 'dialogue' | 'oui-non';
+
+interface Valeur {
+  libelle: string;
+  cle: string;
+  nature?: Nature;
+  /** Code affiché sous le libellé (colonne jointe). */
+  code?: string;
+  pleineLargeur?: boolean;
+}
+
+interface Section {
+  id: string;
+  titre: string;
+  ouvert?: boolean;
+  valeurs: Valeur[];
+}
+
+/** Nombre de bons créés par « Réel : créer un bon de livraison » (boucle `pour i = 1 à 15000` d'origine). */
+const NOMBRE_DE_BONS = 15000;
+
+/*
+ * À reprendre : colonnes jointes de la requête de la liste (codes et libellés de site, de type d'apporteur,
+ * de distillerie apporteuse, de secteur, de racine comptable, de mode de règlement, de commune, de groupement,
+ * transporteur, dépôt, courtier) : le SQL de la requête n'est pas dans l'espace et la ressource apporteurs
+ * ne les porte pas. Elles s'affichent vides.
+ */
+const SECTIONS: Section[] = [
+  {
+    id: 't-d-ident',
+    titre: 'Identification et statut',
+    ouvert: true,
+    valeurs: [
+      { libelle: 'Code apporteur groupement', cle: 'CODE_APPORTEUR_GP' },
+      { libelle: 'N° CVI / EVV', cle: 'NOCVI_EVV' },
+      { libelle: 'Commune de déclaration', cle: 'CODE_VITI_COMMUNES' },
+      { libelle: 'Registre du commerce', cle: 'REGISTRE_COMMERCE' },
+      { libelle: 'Apporteur de marcs', cle: 'APPORTEUR_MARC', nature: 'oui-non' },
+      { libelle: 'Apporteur partiel', cle: 'APPORTEUR_PARTIEL', nature: 'oui-non' },
+      { libelle: 'Apporteur de lies', cle: 'APPORTEUR_LIES', nature: 'oui-non' },
+      { libelle: 'Enrichissement', cle: 'ENRICHISSEMENT', nature: 'oui-non' },
+      { libelle: 'Rente', cle: 'RENTE', nature: 'oui-non' },
+      { libelle: 'Demi-tarif', cle: 'DEMITARIF', nature: 'oui-non' },
+    ],
+  },
+  {
+    id: 't-d-fisc',
+    titre: 'Fiscalité et numéros réglementaires',
+    valeurs: [
+      { libelle: 'Assujetti à la TVA', cle: 'ASSUJETTITVA', nature: 'oui-non' },
+      { libelle: 'N° de TVA', cle: 'NUM_TVA' },
+      { libelle: "N° d'accise", cle: 'NUM_ACCISE' },
+      { libelle: 'N° de bouilleur', cle: 'NUM_BOUILLEUR' },
+      { libelle: 'N° SIRET', cle: 'NUM_SIRET' },
+    ],
+  },
+  {
+    id: 't-d-adresse',
+    titre: 'Adresse et contact',
+    valeurs: [
+      { libelle: 'Adresse', cle: 'ADRESSE1' },
+      { libelle: "Complément d'adresse", cle: 'ADRESSE2' },
+      { libelle: 'Téléphone 1', cle: 'TELEPHONE1' },
+      { libelle: 'Téléphone 2', cle: 'TELEPHONE2' },
+      { libelle: 'Téléphone portable', cle: 'TELEPHONEPORTABLE' },
+      { libelle: 'Télécopie', cle: 'TELECOPIE' },
+      { libelle: 'Adresse e-mail', cle: 'ADRESSEEMAIL' },
+      { libelle: 'Envoi par e-mailing', cle: 'ENVOI_EMAILING', nature: 'oui-non' },
+      { libelle: 'Site internet', cle: 'ADRESSESITE' },
+      { libelle: 'Date de naissance', cle: 'DATENAISSANCE', nature: 'date' },
+      { libelle: 'Adresse de communication', cle: 'ADRESSE_COMMUNICATION', nature: 'oui-non' },
+    ],
+  },
+  {
+    id: 't-d-envoi',
+    titre: "Adresse d'envoi",
+    valeurs: [
+      { libelle: 'Nom', cle: 'NOME' },
+      { libelle: 'Adresse', cle: 'ADRESSE1E' },
+      { libelle: "Complément d'adresse", cle: 'ADRESSE2E' },
+      { libelle: 'Code postal', cle: 'CODEPOSTALE' },
+      { libelle: 'Ville', cle: 'VILLEE' },
+      { libelle: 'Téléphone 1', cle: 'TELEPHONE1E' },
+      { libelle: 'Téléphone 2', cle: 'TELEPHONE2E' },
+      { libelle: 'Téléphone portable', cle: 'TELEPHONEPORTABLEE' },
+      { libelle: 'Télécopie', cle: 'TELECOPIEE' },
+      { libelle: 'Adresse e-mail', cle: 'ADRESSEEMAILE' },
+      { libelle: 'Envoi par e-mailing', cle: 'ENVOI_EMAILINGE', nature: 'oui-non' },
+      { libelle: 'Site internet', cle: 'ADRESSESITEE' },
+    ],
+  },
+  {
+    id: 't-d-compta',
+    titre: 'Comptabilité et règlement',
+    valeurs: [
+      { libelle: 'Racine comptable', cle: 'LIBELLE_RACINE_COMPTABLE', code: 'CODE_RACINE_COMPTABLE' },
+      { libelle: 'N° de compte', cle: 'NUM_CPT' },
+      { libelle: 'Mode de règlement', cle: 'LIBELLE_MODE_REGLEMENT', code: 'CODE_MODE_REGLEMENT' },
+      { libelle: 'Mandat', cle: 'MANDAT', nature: 'oui-non' },
+      { libelle: 'Date du mandat', cle: 'DATE_MANDAT', nature: 'date' },
+      { libelle: 'N° de mandat', cle: 'NUM_MANDAT' },
+    ],
+  },
+  {
+    id: 't-d-adhesion',
+    titre: 'Adhésion, transport et observations',
+    valeurs: [
+      { libelle: "Date d'adhésion", cle: 'DATE_ADHESION', nature: 'date' },
+      { libelle: "Fin d'engagement", cle: 'DATE_FIN_ENGAGEMENT', nature: 'date' },
+      { libelle: 'Transporteur', cle: 'Raison_sociale_TRANSPORTEURS' },
+      { libelle: 'Transport adhérent', cle: 'TRANSPORT_ADHERENT', nature: 'oui-non' },
+      { libelle: 'Dépôt', cle: 'LIBELLE_DEPOTS' },
+      { libelle: 'Courtier', cle: 'Raison_sociale_COURTIER' },
+      { libelle: 'Observations', cle: 'OBSERVATIONS', pleineLargeur: true },
+    ],
+  },
+  {
+    id: 't-d-ids',
+    titre: 'Identifiants techniques',
+    valeurs: [
+      { libelle: 'Apporteur', cle: 'IDAPPORTEURS' },
+      { libelle: 'Site distillerie', cle: 'IDSITES_DISTILLERIES' },
+      { libelle: 'Distillerie apporteuse', cle: 'IDDISTILLERIE_APPORTEUSE' },
+      { libelle: 'Apporteur groupement', cle: 'IDAPPORTEURS_GROUPEMENT' },
+      { libelle: "Type d'apporteur", cle: 'IDTYPE_APPORTEUR' },
+      { libelle: 'Commune de déclaration', cle: 'IDVITI_COMMUNES' },
+      { libelle: 'Secteur', cle: 'IDSECTEUR' },
+      { libelle: 'Racine comptable', cle: 'IDRACINE_COMPTABLE' },
+      { libelle: 'Transporteur', cle: 'IDTRANSPORTEURS' },
+      { libelle: 'Mode de règlement', cle: 'IDMODE_REGLEMENT' },
+    ],
+  },
+];
+
+/** Valeur d'une colonne de la ligne (colonnes jointes comprises, absentes du modèle). */
+function lire(apporteur: Apporteurs | undefined, cle: string): unknown {
+  return apporteur ? (apporteur as Record<string, unknown>)[cle] : undefined;
+}
+
+function texte(apporteur: Apporteurs | undefined, cle: string): string {
+  const valeur = lire(apporteur, cle);
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+/** Initiales décoratives de la ligne (deux premiers mots de la raison sociale). */
+function initiales(apporteur: Apporteurs): string {
+  return (apporteur.RAISON_SOCIALE ?? '')
+    .split(/\s+/)
+    .filter((mot) => mot.length > 0)
+    .slice(0, 2)
+    .map((mot) => mot.charAt(0).toUpperCase())
+    .join('');
+}
+
+function valeurDetail(apporteur: Apporteurs | undefined, valeur: Valeur): ReactNode {
+  if (valeur.nature === 'oui-non') return <EtatOuiNon valeur={Boolean(lire(apporteur, valeur.cle))} />;
+  if (valeur.nature === 'date') return formatDate(texte(apporteur, valeur.cle));
+  return texte(apporteur, valeur.cle);
+}
+
+function correspond(apporteur: Apporteurs, filtre: string): boolean {
+  if (!filtre) return true;
+  const cherche = filtre.toLowerCase();
+  return [apporteur.CODE_APPORTEUR, apporteur.RAISON_SOCIALE, apporteur.NOM, apporteur.PRENOM].some((champ) => (champ ?? '').toLowerCase().includes(cherche));
+}
+
+/** Copie de l'enregistrement lu, sans son identifiant ni sa date de modification (posés par le serveur). */
+function copieSansIdentifiant(bon: Record<string, unknown> | undefined): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(bon ?? {}).filter(([cle]) => cle !== 'IDBON_LIVRAISON' && cle !== 'DATEHEURE_MODIFICATION'));
+}
+
 export default function Test() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
+  const apporteursPort = useGateway(apporteursGateway);
+  const bonLivraisonPort = useGateway(bonLivraisonGateway);
+  const typevinPort = useGateway(typevinGateway);
 
-  async function dialogue() {
-    // À reprendre : dialogue Dialogue
-    setMessage("« Dialogue » : à réaliser.");
+  const [apporteurs, setApporteurs] = useState<Apporteurs[]>([]);
+  const [typesVin, setTypesVin] = useState<Typevin[]>([]);
+  const [selection, setSelection] = useState<number | undefined>(undefined);
+  const [recherche, setRecherche] = useState('');
+  const [filtre, setFiltre] = useState('');
+  const [selecteur, setSelecteur] = useState('1');
+  const [interrupteur, setInterrupteur] = useState(false);
+  const [typeVin, setTypeVin] = useState('');
+  const [ouvert, setOuvert] = useState<Ouvert>('aucun');
+  const [enCours, setEnCours] = useState(false);
+  const [message, setMessage] = useState<{ texte: string; ton: Ton }>({ texte: '', ton: 'info' });
+
+  const afficher = (texteMessage: string, ton: Ton) => setMessage({ texte: texteMessage, ton });
+
+  useEffect(() => {
+    // Initialisation de la table : requête des apporteurs avec le paramètre « inactif » à 0.
+    // À reprendre : effet exact du paramètre « inactif » = 0 (SQL de la requête absent de l'espace) :
+    // toutes les lignes de la ressource apporteurs sont affichées.
+    apporteursPort
+      .list()
+      .then((lignes) => {
+        setApporteurs(lignes);
+        setSelection((courante) => courante ?? lignes[0]?.IDAPPORTEURS);
+      })
+      .catch((cause: Error) => afficher(cause.message, 'erreur'));
+    // Déduction : la liste « Type de vin » est liée à la table TYPEVIN (nom du champ d'origine) ;
+    // son contenu n'est pas décrit dans le code d'origine.
+    typevinPort
+      .list()
+      .then(setTypesVin)
+      .catch((cause: Error) => afficher(cause.message, 'erreur'));
+  }, [apporteursPort, typevinPort]);
+
+  const lignes = apporteurs.filter((apporteur) => correspond(apporteur, filtre));
+  const choisi = apporteurs.find((apporteur) => apporteur.IDAPPORTEURS === selection);
+
+  // « Dialogue » : question « test » à trois réponses (1 : oui, 2 : non, 3 : je sais pas) ; aucun traitement sur aucune réponse.
+  const repondreDialogue = () => setOuvert('aucun');
+
+  // « Oui / Non » : question « essai oui non » ; rien n'est fait sur Oui comme sur Non.
+  const repondreOuiNon = () => setOuvert('aucun');
+
+  function information() {
+    // L'origine calcule une division entière par zéro (25/0) : seule l'erreur d'exécution du poste en résulte,
+    // sans message de l'application. Aucun équivalent dans l'application web : rien n'est fait.
   }
 
-  async function ouinon() {
-    // À reprendre : dialogue ouinon
-    setMessage("« Ouinon » : à réaliser.");
+  function erreur() {
+    // Message d'erreur d'origine : « essai ».
+    // À reprendre : lecture de SOCIETE faite par la procédure d'erreur appelée (code de la procédure absent de l'espace).
+    afficher('essai', 'erreur');
   }
 
-  async function info() {
-    setMessage("« info » : à réaliser.");
+  function avertissement() {
+    // Message d'avertissement d'origine : « essai ».
+    afficher('essai', 'avertissement');
   }
 
-  async function erreur() {
-    // À reprendre : dialogue erreur
-    // À reprendre : appel erreur
-    setMessage("« erreur » : à réaliser.");
+  function zero() {
+    // L'origine renvoie 1/0 : seule l'erreur d'exécution du poste en résulte. Rien n'est fait.
   }
 
-  async function avertissement() {
-    // À reprendre : dialogue avertissement
-    setMessage("« avertissement » : à réaliser.");
+  function reelTrace() {
+    // L'origine liste les rubriques réelles de l'analyse du poste (fichier d'analyse local) et les trace dans
+    // la fenêtre de débogage : outil de développement du poste, sans équivalent dans l'application web.
   }
 
-  async function e0() {
-    setMessage("« _0 » : à réaliser.");
+  function deverrouiller() {
+    // Le code d'origine du bouton est en commentaire : aucun traitement.
   }
 
-  async function reel() {
-    // À reprendre : appel trace
-    setMessage("« réel » : à réaliser.");
-  }
-
-  async function deverrouillerLesErreursBloquantes() {
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
-  }
-
-  async function reel2() {
-    // À reprendre : création BON_LIVRAISON (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue erreur
-    // À reprendre : appel hajoute
-    setMessage("« réel » : à réaliser.");
+  async function creerBonsDeLivraison() {
+    // Origine : lecture du premier bon de livraison, puis 15 000 ajouts de cet enregistrement, quantité = 1 à 15 000.
+    // Déduction : le « premier » est la première ligne rendue par la ressource.
+    // À reprendre : lecture de SOCIETE et message d'erreur relevés par l'analyse sur ce bouton (procédures absentes de l'espace) ;
+    // l'erreur de l'API est affichée telle quelle.
+    setEnCours(true);
+    afficher('', 'info');
+    try {
+      const bons = await bonLivraisonPort.list();
+      const modele = copieSansIdentifiant(bons[0] as Record<string, unknown> | undefined);
+      for (let quantite = 1; quantite <= NOMBRE_DE_BONS; quantite += 1) {
+        await bonLivraisonPort.create({ ...modele, QUANTITE: quantite });
+      }
+      afficher('Enregistré.', 'succes');
+    } catch (cause) {
+      afficher((cause as Error).message, 'erreur');
+    } finally {
+      setEnCours(false);
+    }
   }
 
   return (
-    <section className="screen" data-ecran={"Fen_test"}>
-      <h1>{"test"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sélecteur1"} value={values["Sélecteur1"] ?? ''} onChange={(event) => change("Sélecteur1", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"Interrupteur1"} checked={values["Interrupteur1"] === 'true'} onChange={(event) => change("Interrupteur1", String(event.target.checked))} />
-          {"Interrupteur"}
-        </label>
-        <label className="field">
-          <span>{"Combo TYPEVIN"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Combo_TYPEVIN"} value={values["Combo_TYPEVIN"] ?? ''} onChange={(event) => change("Combo_TYPEVIN", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"IDAPPORTEURS"}</span>
-          <input data-testid={"IDAPPORTEURS"} value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODE_APPORTEUR"}</span>
-          <input data-testid={"CODE_APPORTEUR"} value={values["CODE_APPORTEUR"] ?? ''} onChange={(event) => change("CODE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"EST_INACTIF"} checked={values["EST_INACTIF"] === 'true'} onChange={(event) => change("EST_INACTIF", String(event.target.checked))} />
-          {"EST_INACTIF"}
-        </label>
-        <label className="field">
-          <span>{"RAISON_SOCIALE"}</span>
-          <input data-testid={"RAISON_SOCIALE"} value={values["RAISON_SOCIALE"] ?? ''} onChange={(event) => change("RAISON_SOCIALE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDSITES_DISTILLERIES"}</span>
-          <input data-testid={"IDSITES_DISTILLERIES"} value={values["IDSITES_DISTILLERIES"] ?? ''} onChange={(event) => change("IDSITES_DISTILLERIES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODE_SITE"}</span>
-          <input data-testid={"CODE_SITE"} value={values["CODE_SITE"] ?? ''} onChange={(event) => change("CODE_SITE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"LIBELLE_SITE"}</span>
-          <input data-testid={"LIBELLE_SITE"} value={values["LIBELLE_SITE"] ?? ''} onChange={(event) => change("LIBELLE_SITE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDDISTILLERIE_APPORTEUSE"}</span>
-          <input data-testid={"IDDISTILLERIE_APPORTEUSE"} value={values["IDDISTILLERIE_APPORTEUSE"] ?? ''} onChange={(event) => change("IDDISTILLERIE_APPORTEUSE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODE_DISTILLERIE_APPORTEUSE"}</span>
-          <input data-testid={"CODE_DISTILLERIE_APPORTEUSE"} value={values["CODE_DISTILLERIE_APPORTEUSE"] ?? ''} onChange={(event) => change("CODE_DISTILLERIE_APPORTEUSE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"LIBELLE_DISTILLERIE_APPORTEUSE"}</span>
-          <input data-testid={"LIBELLE_DISTILLERIE_APPORTEUSE"} value={values["LIBELLE_DISTILLERIE_APPORTEUSE"] ?? ''} onChange={(event) => change("LIBELLE_DISTILLERIE_APPORTEUSE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDAPPORTEURS_GROUPEMENT"}</span>
-          <input data-testid={"IDAPPORTEURS_GROUPEMENT"} value={values["IDAPPORTEURS_GROUPEMENT"] ?? ''} onChange={(event) => change("IDAPPORTEURS_GROUPEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODE_APPORTEUR_GP"}</span>
-          <input data-testid={"CODE_APPORTEUR_GP"} value={values["CODE_APPORTEUR_GP"] ?? ''} onChange={(event) => change("CODE_APPORTEUR_GP", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDTYPE_APPORTEUR"}</span>
-          <input data-testid={"IDTYPE_APPORTEUR"} value={values["IDTYPE_APPORTEUR"] ?? ''} onChange={(event) => change("IDTYPE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODE_TYPE_APPORTEUR"}</span>
-          <input data-testid={"CODE_TYPE_APPORTEUR"} value={values["CODE_TYPE_APPORTEUR"] ?? ''} onChange={(event) => change("CODE_TYPE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"LIBELLE_TYPE_APPORTEUR"}</span>
-          <input data-testid={"LIBELLE_TYPE_APPORTEUR"} value={values["LIBELLE_TYPE_APPORTEUR"] ?? ''} onChange={(event) => change("LIBELLE_TYPE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"ADHERENT"} checked={values["ADHERENT"] === 'true'} onChange={(event) => change("ADHERENT", String(event.target.checked))} />
-          {"ADHERENT"}
-        </label>
-        <label className="field">
-          <span>{"NOCVI_EVV"}</span>
-          <input data-testid={"NOCVI_EVV"} value={values["NOCVI_EVV"] ?? ''} onChange={(event) => change("NOCVI_EVV", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDVITI_COMMUNES"}</span>
-          <input data-testid={"IDVITI_COMMUNES"} value={values["IDVITI_COMMUNES"] ?? ''} onChange={(event) => change("IDVITI_COMMUNES", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODE_VITI_COMMUNES"}</span>
-          <input data-testid={"CODE_VITI_COMMUNES"} value={values["CODE_VITI_COMMUNES"] ?? ''} onChange={(event) => change("CODE_VITI_COMMUNES", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"ASSUJETTITVA"} checked={values["ASSUJETTITVA"] === 'true'} onChange={(event) => change("ASSUJETTITVA", String(event.target.checked))} />
-          {"ASSUJETTITVA"}
-        </label>
-        <label className="field">
-          <span>{"NUM_TVA"}</span>
-          <input data-testid={"NUM_TVA"} value={values["NUM_TVA"] ?? ''} onChange={(event) => change("NUM_TVA", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NUM_ACCISE"}</span>
-          <input data-testid={"NUM_ACCISE"} value={values["NUM_ACCISE"] ?? ''} onChange={(event) => change("NUM_ACCISE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NUM_BOUILLEUR"}</span>
-          <input data-testid={"NUM_BOUILLEUR"} value={values["NUM_BOUILLEUR"] ?? ''} onChange={(event) => change("NUM_BOUILLEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NUM_SIRET"}</span>
-          <input data-testid={"NUM_SIRET"} value={values["NUM_SIRET"] ?? ''} onChange={(event) => change("NUM_SIRET", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"RENTE"} checked={values["RENTE"] === 'true'} onChange={(event) => change("RENTE", String(event.target.checked))} />
-          {"RENTE"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"DEMITARIF"} checked={values["DEMITARIF"] === 'true'} onChange={(event) => change("DEMITARIF", String(event.target.checked))} />
-          {"DEMITARIF"}
-        </label>
-        <label className="field">
-          <span>{"NOM"}</span>
-          <input data-testid={"NOM"} value={values["NOM"] ?? ''} onChange={(event) => change("NOM", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"PRENOM"}</span>
-          <input data-testid={"PRENOM"} value={values["PRENOM"] ?? ''} onChange={(event) => change("PRENOM", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"ADRESSE1"}</span>
-          <input data-testid={"ADRESSE1"} value={values["ADRESSE1"] ?? ''} onChange={(event) => change("ADRESSE1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"ADRESSE2"}</span>
-          <input data-testid={"ADRESSE2"} value={values["ADRESSE2"] ?? ''} onChange={(event) => change("ADRESSE2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODEPOSTAL"}</span>
-          <input data-testid={"CODEPOSTAL"} value={values["CODEPOSTAL"] ?? ''} onChange={(event) => change("CODEPOSTAL", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"VILLE"}</span>
-          <input data-testid={"VILLE"} value={values["VILLE"] ?? ''} onChange={(event) => change("VILLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TELEPHONE1"}</span>
-          <input data-testid={"TELEPHONE1"} value={values["TELEPHONE1"] ?? ''} onChange={(event) => change("TELEPHONE1", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TELEPHONE2"}</span>
-          <input data-testid={"TELEPHONE2"} value={values["TELEPHONE2"] ?? ''} onChange={(event) => change("TELEPHONE2", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TELEPHONEPORTABLE"}</span>
-          <input data-testid={"TELEPHONEPORTABLE"} value={values["TELEPHONEPORTABLE"] ?? ''} onChange={(event) => change("TELEPHONEPORTABLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TELECOPIE"}</span>
-          <input data-testid={"TELECOPIE"} value={values["TELECOPIE"] ?? ''} onChange={(event) => change("TELECOPIE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"ADRESSEEMAIL"}</span>
-          <input data-testid={"ADRESSEEMAIL"} value={values["ADRESSEEMAIL"] ?? ''} onChange={(event) => change("ADRESSEEMAIL", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"ENVOI_EMAILING"} checked={values["ENVOI_EMAILING"] === 'true'} onChange={(event) => change("ENVOI_EMAILING", String(event.target.checked))} />
-          {"ENVOI_EMAILING"}
-        </label>
-        <label className="field">
-          <span>{"ADRESSESITE"}</span>
-          <input data-testid={"ADRESSESITE"} value={values["ADRESSESITE"] ?? ''} onChange={(event) => change("ADRESSESITE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"DATENAISSANCE"}</span>
-          <input data-testid={"DATENAISSANCE"} value={values["DATENAISSANCE"] ?? ''} onChange={(event) => change("DATENAISSANCE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDSECTEUR"}</span>
-          <input data-testid={"IDSECTEUR"} value={values["IDSECTEUR"] ?? ''} onChange={(event) => change("IDSECTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODE_SECTEUR"}</span>
-          <input data-testid={"CODE_SECTEUR"} value={values["CODE_SECTEUR"] ?? ''} onChange={(event) => change("CODE_SECTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"LIBELLE_SECTEUR"}</span>
-          <input data-testid={"LIBELLE_SECTEUR"} value={values["LIBELLE_SECTEUR"] ?? ''} onChange={(event) => change("LIBELLE_SECTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDRACINE_COMPTABLE"}</span>
-          <input data-testid={"IDRACINE_COMPTABLE"} value={values["IDRACINE_COMPTABLE"] ?? ''} onChange={(event) => change("IDRACINE_COMPTABLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODE_RACINE_COMPTABLE"}</span>
-          <input data-testid={"CODE_RACINE_COMPTABLE"} value={values["CODE_RACINE_COMPTABLE"] ?? ''} onChange={(event) => change("CODE_RACINE_COMPTABLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"LIBELLE_RACINE_COMPTABLE"}</span>
-          <input data-testid={"LIBELLE_RACINE_COMPTABLE"} value={values["LIBELLE_RACINE_COMPTABLE"] ?? ''} onChange={(event) => change("LIBELLE_RACINE_COMPTABLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NUM_CPT"}</span>
-          <input data-testid={"NUM_CPT"} value={values["NUM_CPT"] ?? ''} onChange={(event) => change("NUM_CPT", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"APPORTEUR_MARC"} checked={values["APPORTEUR_MARC"] === 'true'} onChange={(event) => change("APPORTEUR_MARC", String(event.target.checked))} />
-          {"APPORTEUR_MARC"}
-        </label>
-        <label className="field">
-          <span>{"IDTRANSPORTEURS"}</span>
-          <input data-testid={"IDTRANSPORTEURS"} value={values["IDTRANSPORTEURS"] ?? ''} onChange={(event) => change("IDTRANSPORTEURS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Raison_sociale_TRANSPORTEURS"}</span>
-          <input data-testid={"Raison_sociale_TRANSPORTEURS"} value={values["Raison_sociale_TRANSPORTEURS"] ?? ''} onChange={(event) => change("Raison_sociale_TRANSPORTEURS", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"TRANSPORT_ADHERENT"} checked={values["TRANSPORT_ADHERENT"] === 'true'} onChange={(event) => change("TRANSPORT_ADHERENT", String(event.target.checked))} />
-          {"TRANSPORT_ADHERENT"}
-        </label>
-        <label className="field">
-          <span>{"IDMODE_REGLEMENT"}</span>
-          <input data-testid={"IDMODE_REGLEMENT"} value={values["IDMODE_REGLEMENT"] ?? ''} onChange={(event) => change("IDMODE_REGLEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODE_MODE_REGLEMENT"}</span>
-          <input data-testid={"CODE_MODE_REGLEMENT"} value={values["CODE_MODE_REGLEMENT"] ?? ''} onChange={(event) => change("CODE_MODE_REGLEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"LIBELLE_MODE_REGLEMENT"}</span>
-          <input data-testid={"LIBELLE_MODE_REGLEMENT"} value={values["LIBELLE_MODE_REGLEMENT"] ?? ''} onChange={(event) => change("LIBELLE_MODE_REGLEMENT", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"ENRICHISSEMENT"} checked={values["ENRICHISSEMENT"] === 'true'} onChange={(event) => change("ENRICHISSEMENT", String(event.target.checked))} />
-          {"ENRICHISSEMENT"}
-        </label>
-        <label className="field">
-          <span>{"DATE_ADHESION"}</span>
-          <input data-testid={"DATE_ADHESION"} value={values["DATE_ADHESION"] ?? ''} onChange={(event) => change("DATE_ADHESION", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"DATE_FIN_ENGAGEMENT"}</span>
-          <input data-testid={"DATE_FIN_ENGAGEMENT"} value={values["DATE_FIN_ENGAGEMENT"] ?? ''} onChange={(event) => change("DATE_FIN_ENGAGEMENT", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"MANDAT"} checked={values["MANDAT"] === 'true'} onChange={(event) => change("MANDAT", String(event.target.checked))} />
-          {"MANDAT"}
-        </label>
-        <label className="field">
-          <span>{"DATE_MANDAT"}</span>
-          <input data-testid={"DATE_MANDAT"} value={values["DATE_MANDAT"] ?? ''} onChange={(event) => change("DATE_MANDAT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NUM_MANDAT"}</span>
-          <input data-testid={"NUM_MANDAT"} value={values["NUM_MANDAT"] ?? ''} onChange={(event) => change("NUM_MANDAT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NOME"}</span>
-          <input data-testid={"NOME"} value={values["NOME"] ?? ''} onChange={(event) => change("NOME", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"ADRESSE1E"}</span>
-          <input data-testid={"ADRESSE1E"} value={values["ADRESSE1E"] ?? ''} onChange={(event) => change("ADRESSE1E", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"ADRESSE2E"}</span>
-          <input data-testid={"ADRESSE2E"} value={values["ADRESSE2E"] ?? ''} onChange={(event) => change("ADRESSE2E", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CODEPOSTALE"}</span>
-          <input data-testid={"CODEPOSTALE"} value={values["CODEPOSTALE"] ?? ''} onChange={(event) => change("CODEPOSTALE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"VILLEE"}</span>
-          <input data-testid={"VILLEE"} value={values["VILLEE"] ?? ''} onChange={(event) => change("VILLEE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TELEPHONE1E"}</span>
-          <input data-testid={"TELEPHONE1E"} value={values["TELEPHONE1E"] ?? ''} onChange={(event) => change("TELEPHONE1E", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TELEPHONE2E"}</span>
-          <input data-testid={"TELEPHONE2E"} value={values["TELEPHONE2E"] ?? ''} onChange={(event) => change("TELEPHONE2E", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TELEPHONEPORTABLEE"}</span>
-          <input data-testid={"TELEPHONEPORTABLEE"} value={values["TELEPHONEPORTABLEE"] ?? ''} onChange={(event) => change("TELEPHONEPORTABLEE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"TELECOPIEE"}</span>
-          <input data-testid={"TELECOPIEE"} value={values["TELECOPIEE"] ?? ''} onChange={(event) => change("TELECOPIEE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"ADRESSEEMAILE"}</span>
-          <input data-testid={"ADRESSEEMAILE"} value={values["ADRESSEEMAILE"] ?? ''} onChange={(event) => change("ADRESSEEMAILE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"ENVOI_EMAILINGE"} checked={values["ENVOI_EMAILINGE"] === 'true'} onChange={(event) => change("ENVOI_EMAILINGE", String(event.target.checked))} />
-          {"ENVOI_EMAILINGE"}
-        </label>
-        <label className="field">
-          <span>{"ADRESSESITEE"}</span>
-          <input data-testid={"ADRESSESITEE"} value={values["ADRESSESITEE"] ?? ''} onChange={(event) => change("ADRESSESITEE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"OBSERVATIONS"}</span>
-          <input data-testid={"OBSERVATIONS"} value={values["OBSERVATIONS"] ?? ''} onChange={(event) => change("OBSERVATIONS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"LIBELLE_DEPOTS"}</span>
-          <input data-testid={"LIBELLE_DEPOTS"} value={values["LIBELLE_DEPOTS"] ?? ''} onChange={(event) => change("LIBELLE_DEPOTS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Raison_sociale_COURTIER"}</span>
-          <input data-testid={"Raison_sociale_COURTIER"} value={values["Raison_sociale_COURTIER"] ?? ''} onChange={(event) => change("Raison_sociale_COURTIER", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"REGISTRE_COMMERCE"}</span>
-          <input data-testid={"REGISTRE_COMMERCE"} value={values["REGISTRE_COMMERCE"] ?? ''} onChange={(event) => change("REGISTRE_COMMERCE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"APPORTEUR_PARTIEL"} checked={values["APPORTEUR_PARTIEL"] === 'true'} onChange={(event) => change("APPORTEUR_PARTIEL", String(event.target.checked))} />
-          {"APPORTEUR_PARTIEL"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"APPORTEUR_LIES"} checked={values["APPORTEUR_LIES"] === 'true'} onChange={(event) => change("APPORTEUR_LIES", String(event.target.checked))} />
-          {"APPORTEUR_LIES"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"ADRESSE_COMMUNICATION"} checked={values["ADRESSE_COMMUNICATION"] === 'true'} onChange={(event) => change("ADRESSE_COMMUNICATION", String(event.target.checked))} />
-          {"ADRESSE_COMMUNICATION"}
-        </label>
-      </form>
-      <div className="actions">
-        <button type="button" data-testid={"Dialogue1"} onClick={() => void dialogue()}>
-          {"Dialogue"}
-        </button>
-        <button type="button" data-testid={"Ouinon1"} onClick={() => void ouinon()}>
-          {"Ouinon"}
-        </button>
-        <button type="button" data-testid={"info1"} onClick={() => void info()}>
-          {"info"}
-        </button>
-        <button type="button" data-testid={"erreur1"} onClick={() => void erreur()}>
-          {"erreur"}
-        </button>
-        <button type="button" data-testid={"avertissement1"} onClick={() => void avertissement()}>
-          {"avertissement"}
-        </button>
-        <button type="button" data-testid={"_0"} onClick={() => void e0()}>
-          {"_0"}
-        </button>
-        <button type="button" data-testid={"Ouinon2"} onClick={() => void reel()}>
-          {"réel"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
-        <button type="button" data-testid={"Ouinon3"} onClick={() => void reel2()}>
-          {"réel"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+    <div data-page="test">
+      <FilArianePage etapes={[{ libelle: 'Accueil', route: 'ecran-principal' }, { libelle: 'Test' }]} />
+      <EnTetePage titre="Test" sousTitre="Écran d'essai : messages de l'application, champs de saisie et liste des apporteurs." />
+      <Pile>
+        <Carte aria-labelledby="t-essais">
+          <CarteEnTete>
+            <CarteTitre id="t-essais">Essais des messages et des saisies</CarteTitre>
+          </CarteEnTete>
+          {/* Espace sous la rangée de boutons : la grille des saisies (interrupteur compris) ne vient pas s'y coller. */}
+          <BarreOutils role="group" aria-label="Boutons d'essai des messages" style={{ marginBottom: 20 }}>
+            <Bouton taille="petit" onClick={() => setOuvert('dialogue')}>
+              Dialogue
+            </Bouton>
+            <Bouton taille="petit" onClick={() => setOuvert('oui-non')}>
+              Oui / Non
+            </Bouton>
+            <Bouton taille="petit" onClick={information}>
+              <Icone nom="info" />
+              Information
+            </Bouton>
+            <Bouton taille="petit" onClick={avertissement}>
+              <Icone nom="alert" />
+              Avertissement
+            </Bouton>
+            <Bouton taille="petit" onClick={erreur}>
+              <Icone nom="alert" />
+              Erreur
+            </Bouton>
+            <Bouton taille="petit" onClick={zero}>
+              0
+            </Bouton>
+            <Bouton taille="petit" onClick={reelTrace}>
+              Réel (trace)
+            </Bouton>
+            <Espace />
+            <Bouton variante="fantome" taille="petit" onClick={deverrouiller}>
+              <Icone nom="lock" />
+              Déverrouiller les erreurs bloquantes
+            </Bouton>
+          </BarreOutils>
+          <GrilleFormulaire>
+            {/* À reprendre : libellés et valeurs des options du sélecteur (absents du code d'origine) ; ceux de la maquette sont gardés. */}
+            <fieldset className="field">
+              <legend className="label">Sélecteur</legend>
+              {['1', '2', '3'].map((option) => (
+                <label key={option} className="check">
+                  <Choix name="test-sel" value={option} checked={selecteur === option} onChange={() => setSelecteur(option)} /> Choix {option}
+                </label>
+              ))}
+            </fieldset>
+            <Pile>
+              <Champ>
+                <label className="check" htmlFor="test-int">
+                  <Case id="test-int" className="switch" checked={interrupteur} onChange={(event) => setInterrupteur(event.target.checked)} /> Interrupteur
+                </label>
+              </Champ>
+              <Champ>
+                <Libelle htmlFor="test-typevin">Type de vin</Libelle>
+                <Liste id="test-typevin" value={typeVin} onChange={(event) => setTypeVin(event.target.value)}>
+                  <option value="">—</option>
+                  {typesVin.map((type) => (
+                    <option key={type.IDTYPEVIN} value={String(type.IDTYPEVIN ?? '')}>
+                      {type.LIBELLE ?? type.CODE ?? ''}
+                    </option>
+                  ))}
+                </Liste>
+              </Champ>
+            </Pile>
+          </GrilleFormulaire>
+        </Carte>
+
+        <Carte aria-labelledby="t-apporteurs">
+          <CarteEnTete>
+            <CarteTitre id="t-apporteurs">Apporteurs</CarteTitre>
+            <Badge>{formatNombre(lignes.length)} apporteurs affichés</Badge>
+          </CarteEnTete>
+          <BarreOutils role="search" aria-label="Rechercher un apporteur">
+            <Saisie
+              className="search"
+              type="search"
+              id="test-recherche"
+              aria-label="Rechercher un apporteur par nom ou code"
+              placeholder="Nom ou code apporteur"
+              value={recherche}
+              onChange={(event) => setRecherche(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') setFiltre(recherche.trim());
+              }}
+            />
+            <Bouton variante="fantome" taille="petit" onClick={() => setFiltre(recherche.trim())}>
+              <Icone nom="search" />
+              Rechercher
+            </Bouton>
+          </BarreOutils>
+          <ZoneTableau>
+            <Tableau>
+              <caption>Apporteurs (colonnes principales ; la ligne sélectionnée est détaillée dessous)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span>Code</span> · <span>Raison sociale</span>
+                    <br />
+                    <small>
+                      <span>Nom</span> <span>Prénom</span>
+                    </small>
+                  </th>
+                  <th scope="col">
+                    <span>Site</span>
+                    <br />
+                    <small>Code site</small>
+                  </th>
+                  <th scope="col">
+                    <span>Type d'apporteur</span>
+                    <br />
+                    <small>Code type</small>
+                  </th>
+                  <th scope="col">
+                    <span>Distillerie apporteuse</span>
+                    <br />
+                    <small>Code</small>
+                  </th>
+                  <th scope="col">
+                    <span>Ville</span>
+                    <br />
+                    <small>Code postal</small>
+                  </th>
+                  <th scope="col">
+                    <span>Secteur</span>
+                    <br />
+                    <small>Code secteur</small>
+                  </th>
+                  <th scope="col">
+                    <span>Adhérent</span>
+                    <br />
+                    <small>Inactif</small>
+                  </th>
+                  <th scope="col" className="table__actions">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {lignes.map((apporteur) => {
+                  const choisie = apporteur.IDAPPORTEURS === selection;
+                  const idLigne = `ap-${apporteur.IDAPPORTEURS ?? ''}`;
+                  return (
+                    <tr key={apporteur.IDAPPORTEURS} className={choisie ? 'is-selected' : undefined} aria-selected={choisie} onClick={() => setSelection(apporteur.IDAPPORTEURS)}>
+                      <td>
+                        <CelluleTitre>
+                          <Avatar aria-hidden="true">{initiales(apporteur)}</Avatar>
+                          <span>
+                            <strong>
+                              <span>{apporteur.CODE_APPORTEUR ?? ''}</span> ·{' '}
+                              <span id={idLigne}>
+                                {apporteur.RAISON_SOCIALE ?? ''}
+                              </span>
+                            </strong>
+                            <small>
+                              <span>{apporteur.NOM ?? ''}</span> <span>{apporteur.PRENOM ?? ''}</span>
+                            </small>
+                          </span>
+                        </CelluleTitre>
+                      </td>
+                      <td>
+                        <span>{texte(apporteur, 'LIBELLE_SITE')}</span>
+                        <br />
+                        <small className="muted">
+                          {texte(apporteur, 'CODE_SITE')}
+                        </small>
+                      </td>
+                      <td>
+                        <span>{texte(apporteur, 'LIBELLE_TYPE_APPORTEUR')}</span>
+                        <br />
+                        <small className="muted">
+                          {texte(apporteur, 'CODE_TYPE_APPORTEUR')}
+                        </small>
+                      </td>
+                      <td>
+                        <span>{texte(apporteur, 'LIBELLE_DISTILLERIE_APPORTEUSE')}</span>
+                        <br />
+                        <small className="muted">
+                          {texte(apporteur, 'CODE_DISTILLERIE_APPORTEUSE')}
+                        </small>
+                      </td>
+                      <td>
+                        <span>{apporteur.VILLE ?? ''}</span>
+                        <br />
+                        <small className="muted">
+                          {apporteur.CODEPOSTAL ?? ''}
+                        </small>
+                      </td>
+                      <td>
+                        <span>{texte(apporteur, 'LIBELLE_SECTEUR')}</span>
+                        <br />
+                        <small className="muted">
+                          {texte(apporteur, 'CODE_SECTEUR')}
+                        </small>
+                      </td>
+                      <td>
+                        {apporteur.ADHERENT ? (
+                          <Badge ton="info">
+                            <Point />
+                            Adhérent
+                          </Badge>
+                        ) : (
+                          <Badge>Non adhérent</Badge>
+                        )}
+                        <br />
+                        <small className="muted">
+                          {apporteur.EST_INACTIF ? 'inactif' : 'actif'}
+                        </small>
+                      </td>
+                      <td className="table__actions">
+                        <a
+                          className="btn btn--ghost btn--small"
+                          href="#detail-apporteur"
+                          aria-describedby={idLigne}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            setSelection(apporteur.IDAPPORTEURS);
+                            document.getElementById('detail-apporteur')?.scrollIntoView();
+                          }}
+                        >
+                          <Icone nom="info" />
+                          Voir le détail
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Tableau>
+          </ZoneTableau>
+        </Carte>
+
+        <section className="stack" id="detail-apporteur" aria-labelledby="t-detail">
+          <Carte accent>
+            <CarteEnTete>
+              <CarteTitre id="t-detail">{choisi?.RAISON_SOCIALE ?? 'Aucun apporteur sélectionné'}</CarteTitre>
+            </CarteEnTete>
+            {choisi && (
+              <CarteSousTitre>
+                Apporteur {choisi.CODE_APPORTEUR ?? ''} · {choisi.VILLE ?? ''} · ligne sélectionnée
+              </CarteSousTitre>
+            )}
+          </Carte>
+          {SECTIONS.map((section) => (
+            <Repli
+              key={section.id}
+              open={section.ouvert}
+              titre={
+                <h3 className="card__title" id={section.id}>
+                  {section.titre}
+                </h3>
+              }
+            >
+              <Grille colonnes={4}>
+                {section.valeurs.map((valeur) => (
+                  <div key={valeur.cle} className={valeur.pleineLargeur ? 'field--full' : undefined}>
+                    <Etiquette>{valeur.libelle}</Etiquette>
+                    {valeur.code ? (
+                      <p>
+                        <span>{texte(choisi, valeur.cle)}</span>
+                        <br />
+                        <small className="muted">
+                          {texte(choisi, valeur.code)}
+                        </small>
+                      </p>
+                    ) : (
+                      <p>{valeurDetail(choisi, valeur)}</p>
+                    )}
+                  </div>
+                ))}
+              </Grille>
+            </Repli>
+          ))}
+        </section>
+      </Pile>
+
+      <CartePied>
+        <span className="muted">Apporteurs affichés</span>
+        <strong className="amount">{formatNombre(lignes.length)}</strong>
+        <Espace />
+        <Bouton variante="principal" disabled={enCours} onClick={() => void creerBonsDeLivraison()}>
+          <Icone nom="check" />
+          Réel : créer un bon de livraison
+        </Bouton>
+      </CartePied>
+
+      <Message texte={message.texte} ton={message.ton} />
+
+      {ouvert === 'dialogue' && (
+        <DialogueMessage
+          ecran="test-dialogue"
+          titre="Test"
+          texte="test"
+          onFermer={repondreDialogue}
+          actions={[
+            { nom: 'oui', libelle: 'Oui', principal: true, onClick: repondreDialogue },
+            { nom: 'non', libelle: 'Non', onClick: repondreDialogue },
+            { nom: 'je-sais-pas', libelle: 'Je sais pas', onClick: repondreDialogue },
+          ]}
+        />
+      )}
+      {ouvert === 'oui-non' && <QuestionOuiNon question="essai oui non" onOui={repondreOuiNon} onNon={repondreOuiNon} />}
+    </div>
   );
 }

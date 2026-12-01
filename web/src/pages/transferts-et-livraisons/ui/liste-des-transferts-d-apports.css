@@ -1,0 +1,22 @@
+/* Feuille commune aux écrans du module Transferts et livraisons (listes et fiches).
+
+   Menu « Plus d'actions » déplié à l'ouverture (DECISIONS.md, « Plus d'actions » toujours ouvert) : sa liste prend
+   sa place dans la barre (au lieu d'être posée en absolu par-dessus) pour ne recouvrir ni les liens de la barre, ni
+   les en-têtes ou les lignes du tableau, ni les champs d'une fiche, à toute largeur ; la barre passe à la ligne
+   (flex-wrap du kit) si besoin. */
+details.menu.module-menu,
+details.menu.transferts-menu {
+  align-self: flex-start;
+}
+details.menu.module-menu > .menu__list,
+details.menu.transferts-menu > .menu__list {
+  position: static;
+  margin-top: 4px;
+}
+
+/* Fiche bon de livraison ouverte en dialogue depuis sa liste : le dialogue du kit (560 px) est trop étroit pour sa
+   mise en page en deux colonnes (saisie + informations) ; il prend la largeur de la fenêtre, dans une limite, pour
+   que le titre, les boutons Premier/Précédent/Suivant/Dernier et le champ date s'affichent entiers. */
+dialog.dialog:has(> .dialog__body > [data-page='liste-des-bons-de-livraison-fiche']) {
+  max-width: min(1200px, calc(100vw - 96px));
+}

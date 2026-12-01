@@ -3,6 +3,16 @@ import { z } from 'zod';
 /** Valeur saisie : texte (formulaire), nombre, booléen ou vide ; convertie par la base. */
 const field = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
+const entierFacultatif = z.coerce.number().int().optional();
+
+/** Critères de la table des produits disponibles de la fiche (Actualiser_tableProduitsDispo), lus dans l'adresse. */
+export const CritereProduitsDisponiblesSchema = z.object({
+  idApportType: z.coerce.number().int().default(0),
+  idSiteOrigine: z.coerce.number().int().default(0),
+  idTransfert: entierFacultatif,
+  idProduit: entierFacultatif,
+});
+
 /** Corps reçu pour APPORT_TRANSFERT : colonnes connues seulement. */
 export const ApportTransfertInputSchema = z.object({
   "IDAPPORT_TRANSFERT": field.optional(),

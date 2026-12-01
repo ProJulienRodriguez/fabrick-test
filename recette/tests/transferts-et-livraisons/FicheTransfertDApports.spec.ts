@@ -1,2891 +1,2910 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fiche_apport_transfert (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Fiche transfert d'apports » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L1 — Transferts et livraisons] Fiche_apport_transfert (« Fiche transfert d'apports »)", () => {
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+test.describe("Transferts et livraisons › Fiche transfert d'apports", { tag: ["@page-fiche-transfert-d-apports"] }, () => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R1 : SAI_LIBELLE ~= \"\"", async ({ page }) => {
+  test("Actualiser — règle TRA-R1", { tag: ["@regle-TRA-R1"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    // SAI_LIBELLE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    // « Libellé » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Libellé obligatoire!", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    // Le libellé est proposé par la fiche (GereLibelle, au choix de la date et du produit) : le vider pour le laisser vide.
+    await ecran.getByLabel("Libellé", { exact: true }).fill("");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Libellé obligatoire!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R2 : CMB_IDAPPORT_TYPE <= 0", async ({ page }) => {
+  test("Actualiser — règle TRA-R2", { tag: ["@regle-TRA-R2"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // CMB_IDAPPORT_TYPE laissé vide : la règle doit se déclencher.
+    // « Type d'apport » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Type d'apport obligatoire!", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Type d'apport obligatoire!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R3 : PAS DateheureValide(dDateHeureTest)", async ({ page }) => {
+  test("Actualiser — règle TRA-R3", { tag: ["@regle-TRA-R3"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Date du transfert incorrecte", { exact: false }).first()).toBeVisible();
+    // La date de départ reçoit la date et l'heure du jour en création (RADAffiche_Local) : la vider pour la rendre incorrecte.
+    await ecran.getByLabel("Date de départ", { exact: true }).fill("");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Date du transfert incorrecte", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R4 : CMB_SiteOrigine <= 0", async ({ page }) => {
+  test("Actualiser — règle TRA-R4", { tag: ["@regle-TRA-R4"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_SiteOrigine laissé vide : la règle doit se déclencher.
+    // « Site d'origine » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Site d'origine obligatoire!", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Site d'origine obligatoire!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R5 : CMB_SiteDestination <= 0", async ({ page }) => {
+  test("Actualiser — règle TRA-R5", { tag: ["@regle-TRA-R5"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_SiteDestination laissé vide : la règle doit se déclencher.
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Site destination » laissé vide : la règle doit se déclencher.
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Site de destination obligatoire!", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Site de destination obligatoire!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R6 : CMB_SiteDestination > 0 ET CMB_SiteDestination = CMB_SiteOrigine", async ({ page }) => {
+  test("Actualiser — règle TRA-R6", { tag: ["@regle-TRA-R6"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_SiteOrigine laissé vide : la règle doit se déclencher.
-    // CMB_SiteDestination laissé vide : la règle doit se déclencher.
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Site d'origine » laissé vide : la règle doit se déclencher.
+    // « Site destination » laissé vide : la règle doit se déclencher.
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Les sites d'origine et de destination doivent être différents", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Les sites d'origine et de destination doivent être différents", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R7 : CMB_Produits <= 0", async ({ page }) => {
+  test("Actualiser — règle TRA-R7", { tag: ["@regle-TRA-R7"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    // CMB_Produits laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Produit obligatoire!", { exact: false }).first()).toBeVisible();
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    // « Produit » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Produit obligatoire!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R8 : PAS (CMB_Produits <= 0) ET HNbEnr(REQ_ProduitsPoidsVolumeDispo) = 0", async ({ page }) => {
+  test("Actualiser — règle TRA-R8", { tag: ["@regle-TRA-R8"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    // CMB_Produits laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Produit non autorisé pour ce type d'apport!", { exact: false }).first()).toBeVisible();
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    // « Produit » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    // Actualiser_Feux l. 832-848 : le contrôle n'a lieu qu'avec un produit choisi ; le dernier produit de la liste
+    // (jeu d'essai : produit 2) n'est apporté ni au site d'origine ni pour ce type d'apport.
+    {
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.last().getAttribute('value')) ?? '');
+    }
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Produit non autorisé pour ce type d'apport!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R9 : PAS (CMB_Produits <= 0) ET (monProduit.TypeMLV = sTypeProduitMLVA_AutresSolide OU monProduit.TypeMLV = sTypeProduitMLVA_Marcs) ET SAI_POIDSNET = 0", async ({ page }) => {
+  test("Actualiser — règle TRA-R9", { tag: ["@attend-L0", "@regle-TRA-R9", "@jeu-essai"] }, async ({ page }) => {
+    // Jeu d'essai : la règle vaut pour un produit solide (TypeMLV M ou S) ; les produits du jeu d'essai fictif
+    // ont « 1 » et « 2 » : l'équipe ajoute un produit de cette nature, disponible au site d'origine.
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    // SAI_POIDSNET laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    // CMB_Produits laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Poids net obligatoire!", { exact: false }).first()).toBeVisible();
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    // « Poids net » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    // « Produit » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Poids net obligatoire!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R10 : PAS (CMB_Produits <= 0) ET (monProduit.TypeMLV = sTypeProduitMLVA_AutresSolide OU monProduit.TypeMLV = sTypeProduitMLVA_Marcs) ET PAS (SAI_POIDSNET = 0) ET PAS (arrondi(SAI_POIDSNET) = arrondi(REQ_ProduitsPoidsVolumeDispo.POIDSNET)) ET arrondi(SAI_POIDSNET) > arrondi(REQ_ProduitsPoidsVolumeDispo.POIDSNET)", async ({ page }) => {
+  test("Actualiser — règle TRA-R10", { tag: ["@attend-L0", "@regle-TRA-R10", "@jeu-essai"] }, async ({ page }) => {
+    // Jeu d'essai : la règle vaut pour un produit solide (TypeMLV M ou S) ; les produits du jeu d'essai fictif
+    // ont « 1 » et « 2 » : l'équipe ajoute un produit de cette nature, disponible au site d'origine.
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    // SAI_POIDSNET laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    // CMB_Produits laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Le poids saisi est supérieur au poids disponible pour ce produit!", { exact: false }).first()).toBeVisible();
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    // « Poids net » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    // « Produit » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Le poids saisi est supérieur au poids disponible pour ce produit!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R11 : PAS (CMB_Produits <= 0) ET (monProduit.TypeMLV = sTypeProduitMLVA_AutresFluide OU monProduit.TypeMLV = sTypeProduitMLVA_Lies OU monProduit.TypeMLV = sTypeProduitMLVA_Vins) ET SAI_VOLUME = 0", async ({ page }) => {
+  test("Actualiser — règle TRA-R11", { tag: ["@attend-L0", "@regle-TRA-R11", "@jeu-essai"] }, async ({ page }) => {
+    // Jeu d'essai : la règle vaut pour un produit liquide (TypeMLV F, L ou V) ; les produits du jeu d'essai fictif
+    // ont « 1 » et « 2 » : l'équipe ajoute un produit de cette nature, disponible au site d'origine.
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    // SAI_VOLUME laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    // CMB_Produits laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Volume obligatoire!", { exact: false }).first()).toBeVisible();
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    // « Volume » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    // « Produit » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Volume obligatoire!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R12 : PAS (CMB_Produits <= 0) ET (monProduit.TypeMLV = sTypeProduitMLVA_AutresFluide OU monProduit.TypeMLV = sTypeProduitMLVA_Lies OU monProduit.TypeMLV = sTypeProduitMLVA_Vins) ET PAS (SAI_VOLUME = 0) ET PAS (Arrondi(SAI_VOLUME, 4) = Arrondi(REQ_ProduitsPoidsVolumeDispo.VOLUME, 4)) ET Arrondi(SAI_VOLUME, 4) > Arrondi(REQ_ProduitsPoidsVolumeDispo.VOLUME, 4)", async ({ page }) => {
+  test("Actualiser — règle TRA-R12", { tag: ["@attend-L0", "@regle-TRA-R12", "@jeu-essai"] }, async ({ page }) => {
+    // Jeu d'essai : la règle vaut pour un produit liquide (TypeMLV F, L ou V) ; les produits du jeu d'essai fictif
+    // ont « 1 » et « 2 » : l'équipe ajoute un produit de cette nature, disponible au site d'origine.
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    // SAI_VOLUME laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    // CMB_Produits laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Le volume saisi est supérieur au volume disponible pour ce produit!", { exact: false }).first()).toBeVisible();
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    // « Volume » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    // « Produit » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Le volume saisi est supérieur au volume disponible pour ce produit!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R13 : SAI_Degre = 0 _ET_ Apports_Procedures.Renvoyer_Produit_Est_un_Liquide(monProduit.TypeMLV)", async ({ page }) => {
+  test("Actualiser — règle TRA-R13", { tag: ["@regle-TRA-R13"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    // SAI_Degre laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    // « Degré » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Degré obligatoire!", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Degré obligatoire!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R14 : SAI_alcp = 0 _ET_ Apports_Procedures.Renvoyer_Produit_Est_un_Liquide(monProduit.TypeMLV)", async ({ page }) => {
+  test("Actualiser — règle TRA-R14", { tag: ["@regle-TRA-R14"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    // SAI_ALCP laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    // « Alcool pur » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Alcool puissance obligatoire!", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Alcool puissance obligatoire!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R15 : SAI_NUM_TIMBRE ~= \"\"", async ({ page }) => {
+  test("Actualiser — règle TRA-R15", { tag: ["@regle-TRA-R15"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    // SAI_NUM_TIMBRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    // « Numéro de timbre » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("N° de timbre absent", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("N° de timbre absent", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_apport_transfert/Actualiser_Feux/R16 : SAI_NUM_DOC_ACCOMPAGNEMENT ~= \"\"", async ({ page }) => {
+  test("Actualiser — règle TRA-R16", { tag: ["@regle-TRA-R16"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    // SAI_NUM_DOC_ACCOMPAGNEMENT laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    // « Numéro d'accompagnement » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("N° d'accompagnement absent", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("N° d'accompagnement absent", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R1 : PAS Datevalide(dDateHeureOp..PartieDate)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R48", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R48"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Date de l'opération non valide", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Date de l'opération non valide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R2 : Datevalide(dDateHeureOp..PartieDate) ET PAS Controle_DepotDRM(:m_AAAAMM)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R49", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R49"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : D.R.M de [sMois] [Gauche(:m_AAAAMM, 4)] déjà déposée.
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : D.R.M de … … déjà déposée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R3 : PAS heureValide(dDateHeureOp..PartieHeure) OU dDateHeureOp..PartieHeure = repete(0, 9)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R50", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R50"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Heure de l'opération non valide", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Heure de l'opération non valide", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R4 : SansEspace(:LIBELLE_OPERATION) = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R51", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R51"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Libelle de l'opération non saisi", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Libelle de l'opération non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R5 : IDTYPE_OPERATION = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R52", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R52"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Type de l'opération non défini", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Type de l'opération non défini", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R6 : :IDSITES_DISTILLERIES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R53", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R53"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Site apporteur non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Site apporteur non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R7 : :m_IDTYPE_OPERATION = nOperation_Inventaire ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R54", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R54"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits dans l'inventaire", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits dans l'inventaire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R8 : :m_IDTYPE_OPERATION = nOperation_Inventaire ET PAS (:tTab_Lignes_En_Sorties..Occurrence = 0) ET PAS bOk", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R55", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R55"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produit saisi dans l'inventaire", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produit saisi dans l'inventaire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R9 : :m_IDTYPE_OPERATION = nOperation_Inventaire ET Droite(Composant_Parametres.Parametre_Lit(\"Dossier[Préférences]\", \"DateManquant\"), 4) <> Droite(:m_DATE_MVT..PartieDate, 4)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R56", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R56"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : Jour et mois de l'opération : [DateVersChaîne(:m_DATE_MVT..PartieDate, "JJ/MM")] ne correspondent pas au paramétrage du jour et mois de manquant : [DateVersChaîne(Composant_Parametres.Parametre_Lit("Dossier[Préférences]", "DateManquant"), "JJ/MM")].
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : Jour et mois de l'opération : … ne correspondent pas au paramétrage du jour et mois de manquant : …", "DateManquant"), "JJ/MM")].
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R10 : :m_IDTYPE_OPERATION = nOperation_Apport ET :tTab_Lignes_En_Sorties..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R57", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R57"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Présence de produits en sortie non autorisé en apport", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Présence de produits en sortie non autorisé en apport", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R11 : :m_IDTYPE_OPERATION = nOperation_Apport ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R58", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R58"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R12 : :m_IDTYPE_OPERATION = nOperation_Apport ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R59", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R59"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R13 : :m_IDTYPE_OPERATION = nOperation_Apport ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R60", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R60"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R14 : :m_IDTYPE_OPERATION = nOperation_Achat ET :tTab_Lignes_En_Sorties..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R61", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R61"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Présence de produits en sortie non autorisé en achat", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Présence de produits en sortie non autorisé en achat", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R15 : :m_IDTYPE_OPERATION = nOperation_Achat ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R62", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R62"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R16 : :m_IDTYPE_OPERATION = nOperation_Achat ET :IDFOURNISSEURS = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R63", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R63"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Fournisseur obligatoire en achat", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Fournisseur obligatoire en achat", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R17 : :m_IDTYPE_OPERATION = nOperation_Achat ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R64", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R64"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R18 : :m_IDTYPE_OPERATION = nOperation_Achat ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R65", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R65"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R19 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :tTab_Lignes_En_Sorties..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R66", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R66"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Présence de produits en sortie non autorisé en achat", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Présence de produits en sortie non autorisé en achat", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R20 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R67", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R67"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R21 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :IDSITES_DISTILLERIES_EXTERNE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R68", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R68"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Site apporteur d'origine non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Site apporteur d'origine non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R22 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET :IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R69", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R69"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Site apporteur d'origine identique à celui de destination", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Site apporteur d'origine identique à celui de destination", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R23 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R70", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R70"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R24 : :m_IDTYPE_OPERATION = nOperation_Relogement_Entree ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R71", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R71"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R25 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R72", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R72"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R26 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R73", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R73"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R27 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..nom, :IDSITES_DISTILLERIES)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R74", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R74"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R28 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET PAS (HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..nom, :IDSITES_DISTILLERIES))", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R75", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R75"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : Le site apporteur : [:m_LIBELLE_SITE] ne contient pas de compteur alcoolique.
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : Le site apporteur : … ne contient pas de compteur alcoolique.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R29 : :m_IDTYPE_OPERATION = nOperation_Distillation ET :IDCOMPTEURS_ALCOOL = 0 ET PAS (:IDSITES_DISTILLERIES > 0)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R76", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R76"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R30 : :m_IDTYPE_OPERATION = nOperation_Distillation ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_ALCOOL_APRES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R77", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R77"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Compteur alcoolique index alcool après à 0", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique index alcool après à 0", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R31 : :m_IDTYPE_OPERATION = nOperation_Distillation ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_volume_APRES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R78", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R78"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Compteur alcoolique index volume après à 0", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique index volume après à 0", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R32 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R79", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R79"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R33 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R80", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R80"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R34 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..Nom, :IDSITES_DISTILLERIES)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R81", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R81"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R35 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET :IDSITES_DISTILLERIES > 0 ET PAS (HLitRecherchePremier(COMPTEURS_ALCOOL, COMPTEURS_ALCOOL.IDSITES_DISTILLERIES..Nom, :IDSITES_DISTILLERIES))", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R82", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R82"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : Le site apporteur : [:m_LIBELLE_SITE] ne contient pas de compteur alcoolique.
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : Le site apporteur : … ne contient pas de compteur alcoolique.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R36 : :m_IDTYPE_OPERATION = nOperation_Repasse ET :IDCOMPTEURS_ALCOOL = 0 ET PAS (:IDSITES_DISTILLERIES > 0)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R83", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R83"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R37 : :m_IDTYPE_OPERATION = nOperation_Repasse ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_ALCOOL_APRES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R84", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R84"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Compteur alcoolique index alcool après à 0", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique index alcool après à 0", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R38 : :m_IDTYPE_OPERATION = nOperation_Repasse ET PAS (:IDCOMPTEURS_ALCOOL = 0) ET :INDEX_VOLUME_APRES = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R85", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R85"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_Transporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_Recette : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_DATE_MVT").isVisible()) await ecran.getByTestId("SAI_DATE_MVT").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
+    // « Transporteur » : choisir une valeur dans la liste.
+    // « Recette des douanes » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("Date de départ", { exact: true }).isVisible()) await ecran.getByLabel("Date de départ", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Int_Impression").isVisible()) await ecran.getByTestId("Int_Impression").check();
-    if (await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").isVisible()) await ecran.getByTestId("Int_GENERATION_RELOGEMENT_ENTREE").check();
-    if (await ecran.getByTestId("NUM_TICKET").isVisible()) await ecran.getByTestId("NUM_TICKET").fill("Essai");
-    if (await ecran.getByTestId("DATE_ARRIVEE").isVisible()) await ecran.getByTestId("DATE_ARRIVEE").fill("2026-01-01T12:00:00");
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Compteur alcoolique index volume après à 0", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Impression du transfert", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Génération du relogement entrée", exact: true }).check();
+    if (await ecran.getByLabel("N° ticket", { exact: true }).isVisible()) await ecran.getByLabel("N° ticket", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date d'arrivée", { exact: true }).isVisible()) await ecran.getByLabel("Date d'arrivée", { exact: true }).fill("2026-01-01T12:00:00");
+    if (await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture du transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Compteur alcoolique index volume après à 0", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R39 : :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R86", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R86"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R40 : :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R87", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R87"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R41 : :m_IDTYPE_OPERATION = nOperation_Dilution_alcoolique ET :NUM_TIMBRE = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R88", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R88"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R42 : :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :tTab_Lignes_En_Entrees..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R89", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R89"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en entrée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en entrée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R43 : :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R90", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R90"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R44 : :m_IDTYPE_OPERATION = nOperation_Embouteillage ET :NUM_TIMBRE = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R91", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R91"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R45 : :m_IDTYPE_OPERATION = nOperation_Regularisation ET :tTab_Lignes_En_Entrees..Occurrence = 0 ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R92", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R92"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R46 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :tTab_Lignes_En_Entrees..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R93", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R93"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Présence de produits en entrée non autorisé en relogement sortie", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Présence de produits en entrée non autorisé en relogement sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R47 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R94", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R94"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R48 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :IDSITES_DISTILLERIES_EXTERNE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R95", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R95"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Site apporteur de destination non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Site apporteur de destination non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R49 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET :IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R96", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R96"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Site apporteur de destination identique à celui d'origine", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Site apporteur de destination identique à celui d'origine", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R50 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET PAS (:IDSITES_DISTILLERIES_EXTERNE = 0) ET PAS (:IDSITES_DISTILLERIES = :IDSITES_DISTILLERIES_EXTERNE ET :IDSOUS_ENTREPOSITAIRES = :m_IDSOUS_ENTREPOSITAIRES_EXTERNE) ET :m_CODE_SOUS_ENTREPOSITAIRE <> :m_CODE_SOUS_ENTREPOSITAIRE_EXTERNE", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R97", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R97"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : Sous entrepositaire : '[:m_CODE_SOUS_ENTREPOSITAIRE]' différent du sous entrepositaire externe : '[:m_CODE_SOUS_ENTREPOSITAIRE_EXTERNE]'.
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : Sous entrepositaire : '…' différent du sous entrepositaire externe : '…'.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R51 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R98", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R98"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R52 : :m_IDTYPE_OPERATION = nOperation_Relogement_Sortie ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R99", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R99"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R53 : :m_IDTYPE_OPERATION = nOperation_Vente ET :tTab_Lignes_En_Entrees..Occurrence > 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R100", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R100"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Présence de produits en entrée non autorisé en vente/CF", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Présence de produits en entrée non autorisé en vente/CF", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R54 : :m_IDTYPE_OPERATION = nOperation_Vente ET :tTab_Lignes_En_Sorties..Occurrence = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R101", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R101"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Aucun produits en sortie", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Aucun produits en sortie", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R55 : :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDCLIENTS = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R102", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R102"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Client obligatoire en vente/CF", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Client obligatoire en vente/CF", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R56 : :m_IDTYPE_OPERATION = nOperation_Vente ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R103", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R103"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro de timbre non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R57 : :m_IDTYPE_OPERATION = nOperation_Vente ET :NUM_TIMBRE = \"\" ET :NUM_DOC_ACCOMPAGNEMENT = \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R104", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R104"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Numéro d'accompagnement non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R58 : :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDTYPE_SORTIE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R105", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R105"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Type de sortie non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Type de sortie non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Cl_Operation_Generique/Controle_Operation/R59 : :m_IDTYPE_OPERATION = nOperation_Vente ET :m_IDTYPE_REGIE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R106", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R106"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Type de régie non saisi", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Type de régie non saisi", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R3", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R4", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Actualiser — règle COM-R5", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("CMB_IDAPPORT_TYPE").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_IDAPPORT_TYPE").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type d'apport", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type d'apport", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteOrigine").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteOrigine").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'origine", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'origine", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_SiteDestination").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_SiteDestination").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site destination", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site destination", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_LIBELLE").isVisible()) await ecran.getByTestId("SAI_LIBELLE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_TIMBRE").isVisible()) await ecran.getByTestId("SAI_NUM_TIMBRE").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
+    if (await ecran.getByLabel("Libellé", { exact: true }).isVisible()) await ecran.getByLabel("Libellé", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro de timbre", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de timbre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("Numéro d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_Produits").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_Produits").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Produit", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Produit", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Premier — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Premier").click();
+    await ecran.getByRole("button", { name: "Premier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Precedent — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Precedent").click();
+    await ecran.getByRole("button", { name: "Précédent", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Imprimer — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Imprimer_Fiche").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Imprimer la fiche", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Suivant — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Suivant").click();
+    await ecran.getByRole("button", { name: "Suivant", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Dernier — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Dernier").click();
+    await ecran.getByRole("button", { name: "Dernier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Nouveau (Ins.) — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Creation_Suivante").click();
+    await ecran.getByRole("button", { name: "Nouveau (Ins.)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan2").click();
-    await expect(ecran.first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
+    await expect(ecran.first()).toBeHidden();
   });
 
   test("OK (F5) — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OK").click();
+    await ecran.getByRole("button", { name: "OK (F5)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
     await page.goto("/#/fiche-transfert-d-apports");
-    const ecran = page.locator("[data-ecran=\"Fiche_apport_transfert\"]");
+    const ecran = page.locator("[data-page=\"fiche-transfert-d-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Modifier").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 });
