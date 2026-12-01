@@ -1,247 +1,479 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { apporteursGateway } from '../../../entities/apporteurs';
 import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { sv8ProduitGateway } from '../../../entities/sv8-produit';
+import { sv8VolumeGateway } from '../../../entities/sv8-volume';
+import { zoneViticoleGateway } from '../../../entities/zone-viticole';
 import { useGateway } from '../../../shared/di';
-import { fermer, ouvrir } from '../../../shared/router';
+import { fermer, ouvrir, useDialogues } from '../../../shared/router';
+import { BarreOutils, Badge, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Choix, Espace, FilAriane, Icone, Montant, Tableau, Vide, ZoneTableau } from '../../../shared/ds';
+import { BoutonSelectionner, Dialogue, Message, MessagesEcran, formatNombre, type MessageDocumente } from '../../../shared/ui';
+import {
+  MESSAGE_AUCUNE_LIGNE,
+  MESSAGE_CHAMPS_OBLIGATOIRES,
+  QUESTION_SUPPRESSION,
+  SEUIL_SELECTION_LONGUE,
+  VERBE_SUPPRESSION,
+  aucuneLigneChoisie,
+  basculerSelection,
+  campagneDeLaPremiereSociete,
+  deLaCampagne,
+  demandeConfirmationSelectionLongue,
+  questionSelectionLongue,
+  selectionDansLOrdre,
+  type ModeFiche,
+  type SelecteurCampagne,
+} from '../model/liste-declarations';
+import { SUPPRESSION_REFUSEE, idVolume, joindreVolumes, trierVolumes, type LigneVolumeSv8 } from '../model/liste-volumes-sv8';
 
 /**
- * Écran d'origine Liste des volumes SV8 (« Liste des volumes SV8 »), lot L10 — Déclarations de récolte et SV8.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Liste des volumes SV8 (page `#/liste-des-volumes-sv8`, fenêtre d'origine Liste des volumes SV8 sur le modèle
+ * Modele_Table_Mere), lot L10 — Déclarations de récolte et SV8. Sources : docs/specs/table_sv8_volume.md,
+ * docs/origine/table_sv8_volume.md. Table Req_Table_SV8_VOLUME (SV8_VOLUME joint au produit, à l'apporteur et à la zone
+ * viticole) lue par les ports des entités ; Sel_Campagne = 1 (campagne en cours) à l'ouverture ; la « Somme » est le
+ * nombre de volumes affichés.
+ *
+ * Contrôles du modèle sans effet sur cette liste :
+ * - Règle d'origine : [DEC-R59] SI sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1)
+ *   → interrompu. La procédure ne contrôle que PARTS_HISTORIQUE_MVT, APPORT_TRANSFERT ([COM-R1], [COM-R2], dont la
+ *   demande de mot de passe [COM-R6]) et PREFACTURES_ENTETES (docs/origine/procedures.md) : pour SV8_VOLUME elle
+ *   renvoie Vrai, la fiche s'ouvre. [COM-R1], [COM-R2], [COM-R6] : hors périmètre de cette page (DECISIONS.md).
+ * - Règle d'origine : [DEC-R63] même contrôle avant la suppression (action 3) : Vrai pour SV8_VOLUME, la suppression
+ *   continue.
+ * - [COM-R3] à [COM-R5], [COM-R7] : lectures des paramètres d'affichage du socle (DEC-13), pas faites par l'écran.
+ * - [COM-R8] MDIFenetre_En_Cours : fenêtres MDI du poste, sans équivalent (DEC-30) ; la fiche s'ouvre en dialogue.
+ * - [COM-R9], [COM-R10] Bloque_Enregistrement : remplacé par le contrôle de version du serveur (DEC-26).
+ * Page ouverte par son adresse, jamais en sélection (bOuvertureModale faux) : « Sélectionner » est masqué.
+ * À reprendre :
+ * - Raccourcis clavier Inser, Ctrl+M, Suppr, Ctrl+P, Ctrl+G annoncés (`aria-keyshortcuts`), non branchés.
+ * - Libellés des options de Sel_Campagne absents des documents : déduits de RAD_AFFICHE (1 → campagne en cours).
  */
-export default function ListeDesVolumesSv8() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+const PAGE = 'liste-des-volumes-sv8';
+const FICHE = 'liste-des-volumes-sv8-fiche';
+
+/** Ouverture en sélection (`bOuvertureModale`) : jamais pour une page ouverte par son adresse. */
+const OUVERTURE_EN_SELECTION = false;
+
+const MESSAGES: MessageDocumente[] = [
+  { nature: 'Erreur', texte: MESSAGE_AUCUNE_LIGNE, contexte: 'Modifier (Ctrl+M), Consulter, Supprimer (Suppr) · aucune ligne choisie' },
+  { nature: 'Question', texte: questionSelectionLongue(SEUIL_SELECTION_LONGUE), contexte: 'Modifier (Ctrl+M), Consulter · 1 000 lignes choisies ou plus' },
+  { nature: 'Question', texte: QUESTION_SUPPRESSION, contexte: 'Supprimer (Suppr) · « Supprimer » ou « Ne pas Supprimer »' },
+  { nature: 'Information', texte: `${SUPPRESSION_REFUSEE} Détail technique du refus : [détail]`, contexte: 'Supprimer (Suppr) · refus de la base' },
+  { nature: 'Erreur', texte: MESSAGE_CHAMPS_OBLIGATOIRES, contexte: 'Fiche volume SV8 · OK (F5) sans campagne, apporteur, produit ou zone viticole' },
+];
+
+type Ton = 'info' | 'succes' | 'erreur';
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function messageErreur(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+function nombreVolumes(nombre: number): string {
+  return `${formatNombre(nombre)} volume${nombre > 1 ? 's' : ''} SV8`;
+}
+
+interface PropsLigne {
+  ligne: LigneVolumeSv8;
+  choisie: boolean;
+  onChoisir: (id: number, ajout: boolean) => void;
+  onToutChoisir: () => void;
+  onConsulter: (id: number) => void;
+}
+
+/** Une ligne : clic pour la choisir seule, Ctrl+clic pour l'ajouter ou la retirer, Ctrl+A pour tout choisir, double-clic pour consulter. */
+function LigneVolume({ ligne, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
+  const id = idVolume(ligne);
+
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      onToutChoisir();
+      return;
     }
-  }, []);
-
-  async function nouveauInser() {
-    // Règle d'origine : [DEC-R59] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [COM-R1] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [COM-R2] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R6] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-volumes-sv8-fiche");
-  }
-
-  async function modifierCtrlM() {
-    // Règle d'origine : [DEC-R60] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [DEC-R61] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-volumes-sv8-fiche");
-  }
-
-  async function supprimerSuppr() {
-    // Règle d'origine : [DEC-R62] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [DEC-R63] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [COM-R9] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R10] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
-  }
-
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
-  }
-
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function consulter() {
-    // Règle d'origine : [DEC-R60] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [DEC-R61] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-volumes-sv8-fiche");
-  }
-
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
-  }
-
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+    if (id !== undefined && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      onChoisir(id, event.ctrlKey || event.metaKey);
+    }
   }
 
   return (
-    <section className="screen" data-page={"liste-des-volumes-sv8"}>
-      <h1>{"Liste des volumes SV8"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"IDSV8_VOLUME"}</span>
-          <input value={values["IDSV8_VOLUME"] ?? ''} onChange={(event) => change("IDSV8_VOLUME", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Campagne"}</span>
-          <input value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDSV8_PRODUIT"}</span>
-          <input value={values["IDSV8_PRODUIT"] ?? ''} onChange={(event) => change("IDSV8_PRODUIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Produit"}</span>
-          <input value={values["LIBELLE_PRODUIT"] ?? ''} onChange={(event) => change("LIBELLE_PRODUIT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDAPPORTEURS"}</span>
-          <input value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code apporteur"}</span>
-          <input value={values["CODE_APPORTEUR"] ?? ''} onChange={(event) => change("CODE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Raison sociale"}</span>
-          <input value={values["Raison_sociale"] ?? ''} onChange={(event) => change("Raison_sociale", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"IDZONE_VITICOLE"}</span>
-          <input value={values["IDZONE_VITICOLE"] ?? ''} onChange={(event) => change("IDZONE_VITICOLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Zone viticole"}</span>
-          <input value={values["LIBELLE_ZONE_VITICOLE"] ?? ''} onChange={(event) => change("LIBELLE_ZONE_VITICOLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"hectos"}</span>
-          <input value={values["HLPRO"] ?? ''} onChange={(event) => change("HLPRO", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Taux"}</span>
-          <input value={values["TAUX"] ?? ''} onChange={(event) => change("TAUX", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Alcool à livrer"}</span>
-          <input value={values["ALCLIV"] ?? ''} onChange={(event) => change("ALCLIV", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"hectos totaux"}</span>
-          <input value={values["HLTOTAUX"] ?? ''} onChange={(event) => change("HLTOTAUX", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"CVI"}</span>
-          <input value={values["NoCVI_EVV"] ?? ''} onChange={(event) => change("NoCVI_EVV", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Sélecteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select value={values["Sel_Campagne"] ?? ''} onChange={(event) => change("Sel_Campagne", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <tr
+      className={choisie ? 'is-selected' : undefined}
+      aria-selected={choisie}
+      tabIndex={0}
+      onClick={(event) => id !== undefined && onChoisir(id, event.ctrlKey || event.metaKey)}
+      onDoubleClick={() => id !== undefined && onConsulter(id)}
+      onKeyDown={auClavier}
+    >
+      <td className="table__num">{texte(ligne.CAMPAGNE)}</td>
+      <td>{texte(ligne.LIBELLE_PRODUIT)}</td>
+      <td>
+        <strong>{texte(ligne.CODE_APPORTEUR)}</strong>
+      </td>
+      <td>{texte(ligne.Raison_sociale)}</td>
+      <td>{texte(ligne.LIBELLE_ZONE_VITICOLE)}</td>
+      <td className="table__num">{formatNombre(ligne.HLPRO)}</td>
+      <td className="table__num">{formatNombre(ligne.TAUX)}</td>
+      <td className="table__num">{formatNombre(ligne.ALCLIV)}</td>
+      <td className="table__num">{formatNombre(ligne.HLTOTAUX)}</td>
+      <td>{texte(ligne.NoCVI_EVV)}</td>
+    </tr>
+  );
+}
+
+export default function ListeDesVolumesSv8() {
+  const port = useGateway(sv8VolumeGateway);
+  const portProduits = useGateway(sv8ProduitGateway);
+  const portApporteurs = useGateway(apporteursGateway);
+  const portZones = useGateway(zoneViticoleGateway);
+  const portSocietes = useGateway(societeGateway);
+  const [lignes, setLignes] = useState<LigneVolumeSv8[]>([]);
+  const [selecteur, setSelecteur] = useState<SelecteurCampagne>(1);
+  /** Variables.nCampagneEnCours : campagne de la première société (HLitPremier(SOCIETE)). */
+  const [campagneEnCours, setCampagneEnCours] = useState<number | undefined>(undefined);
+  const [selection, setSelection] = useState<number[]>([]);
+  /** Lignes gardées (« Garder (Ctrl+G) ») : la liste n'affiche qu'elles jusqu'à « Tout Voir ». */
+  const [gardees, setGardees] = useState<number[] | null>(null);
+  const [questionLongue, setQuestionLongue] = useState<{ mode: ModeFiche; ids: number[] } | null>(null);
+  const [suppression, setSuppression] = useState<number[] | null>(null);
+  const [avis, setAvis] = useState<{ texte: string; ton: Ton } | null>(null);
+  /** Origine (fin d'initialisation → RAD_AFFICHE) : la page ne s'annonce (`data-page`) qu'avec ses lignes. */
+  const [prete, setPrete] = useState(false);
+  const dialogues = useDialogues();
+  const ficheOuverte = dialogues.some((ouvert) => ouvert.route === FICHE);
+
+  const deCampagne = deLaCampagne(lignes, campagneEnCours, selecteur);
+  const affichees = gardees === null ? deCampagne : deCampagne.filter((ligne) => gardees.includes(idVolume(ligne) ?? -1));
+  const choisies = selectionDansLOrdre(affichees, selection, idVolume);
+
+  /** Origine (RAD_AFFICHE) : exécution de Req_Table_SV8_VOLUME. */
+  async function charger() {
+    try {
+      const [volumes, produits, apporteurs, zones] = await Promise.all([port.list(), portProduits.list(), portApporteurs.list(), portZones.list()]);
+      setLignes(trierVolumes(joindreVolumes(volumes, produits, apporteurs, zones)));
+    } catch (cause) {
+      setAvis({ texte: messageErreur(cause), ton: 'erreur' });
+    } finally {
+      setPrete(true);
+    }
+  }
+
+  useEffect(() => {
+    portSocietes
+      .list()
+      .then((societes) => setCampagneEnCours(campagneDeLaPremiereSociete(societes)))
+      .catch(() => setCampagneEnCours(undefined));
+    void charger();
+  }, []);
+
+  function choisir(id: number, ajout: boolean) {
+    setSelection((courante) => basculerSelection(courante, id, ajout));
+  }
+
+  /** Ctrl+A : toutes les lignes affichées sont choisies, comme dans la table d'origine. */
+  function toutChoisir() {
+    setSelection(affichees.map(idVolume).filter((id): id is number => id !== undefined));
+  }
+
+  /**
+   * Ouverture de la fiche au-dessus de la liste (`MDIOuvre_OU_Active(sFiche, …, sModeOuverture, sFiltre)`) : une fiche
+   * déjà ouverte est gardée ; à sa fermeture, la liste est relue (`Set_Refresh_Sur_Focus`).
+   */
+  function afficherFiche(mode: ModeFiche, ids: number[]) {
+    if (ficheOuverte) return;
+    setAvis(null);
+    ouvrir(FICHE, { mode, ids }, () => void charger());
+  }
+
+  /**
+   * Origine (Ouvre_Fiche « Modif » / « Visu »).
+   * Règle d'origine : [DEC-R60] aucune ligne sélectionnée → « Aucune ligne sélectionnée dans la liste en cours ».
+   * Règle d'origine : [DEC-R61] 1 000 lignes sélectionnées ou plus → question ; « Passer » ouvre la fiche,
+   * « Ne pas passer » (2) arrête (RETOUR).
+   */
+  function ouvrirSelection(mode: ModeFiche) {
+    if (aucuneLigneChoisie(choisies.length)) {
+      setAvis({ texte: MESSAGE_AUCUNE_LIGNE, ton: 'erreur' });
+      return;
+    }
+    if (demandeConfirmationSelectionLongue(choisies.length)) {
+      setAvis(null);
+      setQuestionLongue({ mode, ids: choisies });
+      return;
+    }
+    afficherFiche(mode, choisies);
+  }
+
+  /** Origine (Ouvre_Fiche « Création ») ; Règle d'origine : [DEC-R59] sans effet pour SV8_VOLUME (voir l'en-tête). */
+  function nouveau(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    afficherFiche('Création', []);
+  }
+
+  function modifier(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Modif');
+  }
+
+  function consulter(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Visu');
+  }
+
+  /** Double-clic sur une ligne : « Consulter » (Fin d'initialisation de la fenêtre du modèle). */
+  function consulterLaLigne(id: number) {
+    setSelection([id]);
+    afficherFiche('Visu', [id]);
+  }
+
+  /**
+   * Origine (Supprimer, volet « Liste ») : table vide, rien (EstVide).
+   * Règle d'origine : [DEC-R62] aucune ligne sélectionnée → « Aucune ligne sélectionnée dans la liste en cours » ;
+   * sinon la question « Confirmez vous la suppression des lignes sélectionnées ? » (« Supprimer » / « Ne pas Supprimer »).
+   */
+  function supprimer() {
+    if (affichees.length === 0) return;
+    if (aucuneLigneChoisie(choisies.length)) {
+      setAvis({ texte: MESSAGE_AUCUNE_LIGNE, ton: 'erreur' });
+      return;
+    }
+    setAvis(null);
+    setSuppression(choisies);
+  }
+
+  /**
+   * Réponse « Supprimer » : Règle d'origine : [DEC-R63] le contrôle avant suppression renvoie Vrai pour SV8_VOLUME ;
+   * chaque ligne choisie est supprimée ; au premier refus, message d'origine et arrêt (`sortir`) ; la liste est relue
+   * (RAD_AFFICHE).
+   */
+  async function confirmerSuppression() {
+    const ids = suppression ?? [];
+    setSuppression(null);
+    let refus: unknown = null;
+    for (const id of ids) {
+      try {
+        await port.remove(String(id));
+      } catch (cause) {
+        refus = cause;
+        break;
+      }
+    }
+    setSelection([]);
+    await charger();
+    if (refus === null) setAvis({ texte: 'Enregistré.', ton: 'succes' });
+    else setAvis({ texte: `${SUPPRESSION_REFUSEE} Détail technique du refus : ${messageErreur(refus)}`, ton: 'erreur' });
+  }
+
+  /** Origine (Imprimer → FAAExécute(faaImprimeEtatSurTable)) : impression de la table, par le navigateur. */
+  function imprimer() {
+    window.print();
+  }
+
+  /**
+   * Origine (Garder) : les lignes choisies vont au volet « Sélections », dont « Garder » relance la liste sur ces
+   * seules lignes (RAD_AFFICHE(sFiltreIn)). Le volet n'est pas repris : les deux étapes se font sur la liste.
+   */
+  function garder() {
+    if (choisies.length === 0) return;
+    setGardees(choisies);
+  }
+
+  /** Origine (ToutVoir) : filtre retiré (TableDésactiveFiltre, sEnreg_Filtre_A_Ouverture=""), liste relue. */
+  function toutVoir() {
+    setGardees(null);
+    void charger();
+  }
+
+  /** Origine (BtnOK) : rend les identifiants choisis (Genere_Filtre(Vrai), séparés par « | »). */
+  function selectionner() {
+    if (choisies.length === 0) return;
+    fermer(choisies.join('|'));
+  }
+
+  /** Origine (Sel_Campagne, À chaque modification → RAD_AFFICHE) : la liste est relue. */
+  function changerCampagne(valeur: SelecteurCampagne) {
+    setSelecteur(valeur);
+    setSelection([]);
+    void charger();
+  }
+
+  /** Origine (Fermer, ferme(MaFenêtre)) : la liste se ferme ; une fiche ouverte au-dessus d'elle aussi. */
+  function fermerLaListe() {
+    if (ficheOuverte) fermer();
+    fermer();
+  }
+
+  if (!prete) return <div aria-busy="true" />;
+
+  return (
+    <div data-page={PAGE}>
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Liste des volumes SV8</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des volumes SV8</h1>
+          <p className="page-subtitle">Volumes SV8 par campagne : produit, apporteur, zone viticole, hectos, taux et alcool à livrer.</p>
+        </div>
+      </div>
+      {avis && <Message texte={avis.texte} ton={avis.ton} />}
+      <Carte aria-labelledby="t-liste-volumes-sv8">
+        <CarteEnTete>
+          <CarteTitre id="t-liste-volumes-sv8">Volumes SV8</CarteTitre>
+          <Badge>{`${nombreVolumes(affichees.length)} ${affichees.length > 1 ? 'affichés' : 'affiché'}`}</Badge>
+        </CarteEnTete>
+        <BarreOutils>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Insert" onClick={nouveau}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Control+M" onClick={modifier}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href={`#/${PAGE}`} onClick={consulter}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <fieldset className="chips">
+            {/* Sel_Campagne : libellés des options déduits de RAD_AFFICHE (1 → campagne en cours ; sinon toutes). */}
+            <legend className="label">Campagne</legend>
+            <label className="check">
+              <Choix name="volumes-sv8-campagne" checked={selecteur === 1} onChange={() => changerCampagne(1)} /> Campagne en cours
+            </label>
+            <label className="check">
+              <Choix name="volumes-sv8-campagne" checked={selecteur === 2} onChange={() => changerCampagne(2)} /> Toutes
+            </label>
+          </fieldset>
+          <Espace />
+          <Bouton variante="fantome" taille="petit" aria-keyshortcuts="Control+P" onClick={imprimer}>
+            <Icone nom="print" />
+            Imprimer (Ctrl+P)
+          </Bouton>
+          <Bouton variante="fantome" taille="petit" aria-keyshortcuts="Control+G" onClick={garder}>
+            <Icone nom="filter" />
+            Garder (Ctrl+G)
+          </Bouton>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>Volumes SV8 (Ctrl+clic pour choisir plusieurs lignes ou retirer une ligne du choix)</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col" className="table__num">
+                  Campagne
+                </th>
+                <th scope="col">Produit</th>
+                <th scope="col">Code apporteur</th>
+                <th scope="col">Raison sociale</th>
+                <th scope="col">Zone viticole</th>
+                <th scope="col" className="table__num">
+                  hectos
+                </th>
+                <th scope="col" className="table__num">
+                  Taux
+                </th>
+                <th scope="col" className="table__num">
+                  Alcool à livrer
+                </th>
+                <th scope="col" className="table__num">
+                  hectos totaux
+                </th>
+                <th scope="col">CVI</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
+              {affichees.map((ligne) => {
+                const id = idVolume(ligne);
+                return (
+                  <LigneVolume
+                    key={texte(ligne.IDSV8_VOLUME)}
+                    ligne={ligne}
+                    choisie={id !== undefined && selection.includes(id)}
+                    onChoisir={choisir}
+                    onToutChoisir={toutChoisir}
+                    onConsulter={consulterLaLigne}
+                  />
+                );
+              })}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+        {affichees.length === 0 && <Vide>Aucun volume SV8 à afficher.</Vide>}
+      </Carte>
+      <MessagesEcran titre="Messages de la liste des volumes SV8" messages={MESSAGES} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>
+          <strong>{nombreVolumes(affichees.length)}</strong>
+        </Montant>
+        <Espace />
+        <BoutonSelectionner visible={OUVERTURE_EN_SELECTION} onClick={selectionner} />
+        <Bouton onClick={fermerLaListe}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      {questionLongue && (
+        <Dialogue
+          titre={questionLongue.mode === 'Visu' ? 'Consulter' : 'Modifier (Ctrl+M)'}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestionLongue(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setQuestionLongue(null)}>
+                Ne pas passer
+              </Bouton>
+              <Bouton
+                variante="principal"
+                onClick={() => {
+                  const { mode, ids } = questionLongue;
+                  setQuestionLongue(null);
+                  afficherFiche(mode, ids);
+                }}
+              >
+                Passer
+              </Bouton>
+            </>
+          }
+        >
+          {/* Question d'origine (Ouvre_Fiche), affichée dans `.message` comme tout message de l'écran. */}
+          <Message texte={questionSelectionLongue(questionLongue.ids.length)} ton="avertissement" />
+        </Dialogue>
+      )}
+      {suppression && (
+        <Dialogue
+          titre={QUESTION_SUPPRESSION}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setSuppression(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setSuppression(null)}>
+                {`Ne pas ${VERBE_SUPPRESSION}`}
+              </Bouton>
+              <Bouton variante="danger" onClick={() => void confirmerSuppression()}>
+                {VERBE_SUPPRESSION}
+              </Bouton>
+            </>
+          }
+        />
+      )}
+    </div>
   );
 }
