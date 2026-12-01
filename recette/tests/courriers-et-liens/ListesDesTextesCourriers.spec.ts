@@ -81,7 +81,7 @@ test.describe("Courriers et liens › Listes des textes courriers", { tag: ["@pa
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
+  test("Modifier (Ctrl+M) — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/listes-des-textes-courriers");
     const ecran = page.locator("[data-page=\"listes-des-textes-courriers\"]");
     await expect(ecran.first()).toBeVisible();
@@ -103,6 +103,9 @@ test.describe("Courriers et liens › Listes des textes courriers", { tag: ["@pa
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [COU-R13] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -113,12 +116,15 @@ test.describe("Courriers et liens › Listes des textes courriers", { tag: ["@pa
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [COU-R14] porte sur 1 000 lignes sélectionnées ou plus ; Ctrl+A choisit toute la liste (jeu d'essai :
+    // plus de 1 000 textes courriers).
+    if (await ligne.isVisible()) await ligne.press("ControlOrMeta+a");
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — cas nominal", async ({ page }) => {
+  test("Supprimer (Suppr) — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/listes-des-textes-courriers");
     const ecran = page.locator("[data-page=\"listes-des-textes-courriers\"]");
     await expect(ecran.first()).toBeVisible();
@@ -132,6 +138,10 @@ test.describe("Courriers et liens › Listes des textes courriers", { tag: ["@pa
     // Confirmation possible : « Oui » si elle s'affiche.
     const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
+    // Complété : la confirmation d'origine (Supprimer : Dialogue("%1", sMessage, sVerbeConfirmation), boutons
+    // « %2 » / « Ne pas %2 ») se répond par « Supprimer ».
+    const confirmer = page.getByRole("dialog").getByRole("button", { name: "Supprimer", exact: true });
+    await confirmer.waitFor({ state: 'visible', timeout: 3000 }).then(() => confirmer.click(), () => undefined);
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     // Message d'erreur attendu.
     // Question à l'utilisateur attendue.
@@ -141,12 +151,15 @@ test.describe("Courriers et liens › Listes des textes courriers", { tag: ["@pa
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle COU-R15", { tag: ["@regle-COU-R15"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COU-R15", { tag: ["@attend-L0", "@regle-COU-R15"] }, async ({ page }) => {
     await page.goto("/#/listes-des-textes-courriers");
     const ecran = page.locator("[data-page=\"listes-des-textes-courriers\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : [COU-R15] porte sur une table sans ligne sélectionnée ; Ctrl+clic retire la ligne du choix
+    // (table multisélection d'origine, TableSelectOccurrence).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -191,7 +204,7 @@ test.describe("Courriers et liens › Listes des textes courriers", { tag: ["@pa
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Consulter — cas nominal", async ({ page }) => {
+  test("Consulter — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/listes-des-textes-courriers");
     const ecran = page.locator("[data-page=\"listes-des-textes-courriers\"]");
     await expect(ecran.first()).toBeVisible();
