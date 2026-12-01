@@ -69,25 +69,44 @@ INSERT INTO "SYS_PARAMS_VALEURS" ("IDSYS_PARAMS_VALEURS", "IDSYS_PARAMS_DEFINITI
 VALUES (3300, 3300, '', 0, '3300', NULL)
 ON CONFLICT DO NOTHING;
 
--- ETAT_FRAGRIMER_ENTETE : deux annexes complètes (liste et fiche) et une annexe sans mode de calcul, dont la
--- modification est refusée tant que le mode de calcul n'est pas choisi (Controle_Fiche_Local, champs obligatoires).
--- Les codes de type d'état (« ENM », « ENL ») sont des valeurs fictives : les constantes d'origine sont inconnues.
+-- ETAT_FRAGRIMER_ENTETE. La liste n'affiche que la campagne en cours (RAD_AFFICHE l. 168, P_Campagne =
+-- Variables.nCampagneEnCours, lue sur la société de plus petit identifiant) : les états d'essai prennent cette campagne.
+-- Codes de type d'état : ceux de l'hypothèse provisoire (registre) du modèle (ENMARCS, ENLIES, EMOVIN, DISTICRISE,
+-- DIVERS) ; un code inconnu ferme la fiche sur « Fiche Etat France Agrimer Code état … inconnu » (RADAffiche_Local).
+--   100 : annexe de marcs complète, avec sélections et détail (liste, fiche, Modifier, Consulter) ;
+--   101 : annexe de lies complète ;
+--   102 : annexe sans mode de calcul ni période : modification refusée (Controle_Fiche_Local, champs obligatoires) ;
+--   103 à 105 : annexes sans ligne liée, en fin de liste : « Supprimer (Suppr) » les consomme (une par passage).
 INSERT INTO "ETAT_FRAGRIMER_ENTETE" ("IDETAT_FRAGRIMER_ENTETE", "TypeEtat", "LIBELLE", "DateEtat", "DebutPeriode", "FinPeriode",
   "OBSERVATIONS", "Commentaire", "TypeMLV", "ALCPAAffecter", "VOLUMEAAffecter", "PDSAAffecter", "CoefObtentionAlcool",
   "AlcoolAObtenir", "AideDistillation", "Experimentation", "Collecte", "SoldeAnnexe", "Redistillation", "AideCarbuIndustrie",
   "Campagne", "IDAPPORT_TYPE", "IDSITES_DISTILLERIES_Apport", "IDSITES_DISTILLERIES_Annexe", "ModeCalcul", "AlcoolLivre",
   "DateLivraison", "DATEHEURE_MODIFICATION")
-VALUES
-  (100, 'ENM', 'Annexe marcs essai n° 1', DATE '2025-02-28', DATE '2025-01-01', DATE '2025-02-28', 'Observation d''essai', '',
-   'M', 125.500000, 0, 42000, 0, 118.300000, TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, 2025, 3300, 110, NULL, 1, 0, NULL,
-   TIMESTAMP '2025-03-01 10:00:00'),
-  (101, 'ENL', 'Annexe lies essai n° 1', DATE '2025-03-31', DATE '2025-03-01', DATE '2025-03-31', '', '',
-   'L', 0, 310.000000, 0, 0, 0, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, 2025, 3300, 110, 111, 2, 0, NULL,
-   TIMESTAMP '2025-04-01 10:00:00'),
-  (102, 'ENM', 'Annexe incomplète essai', DATE '2025-03-31', NULL, NULL, '', '',
-   'M', 0, 0, 0, 0, 0, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, 2025, 3300, 110, NULL, 0, 0, NULL,
-   TIMESTAMP '2025-04-02 10:00:00')
+SELECT v.id, v.type_etat, v.libelle, v.date_etat, v.debut, v.fin, v.obs, '', v.mlv, v.alcp, v.vol, v.pds, 0, v.obtenu,
+  v.aide, FALSE, v.collecte, FALSE, FALSE, FALSE, s."CampagneEnCours", 3300, 110, v.annexe, v.mode, 0, NULL, v.maj
+FROM (VALUES
+  (100, 'ENMARCS', 'Annexe marcs essai n° 1', DATE '2025-02-28', DATE '2025-01-01', DATE '2025-02-28', 'Observation d''essai',
+   'M', 125.500000, 0.000000, 42000, 118.300000, TRUE, TRUE, NULL::BIGINT, 1, TIMESTAMP '2025-03-01 10:00:00'),
+  (101, 'ENLIES', 'Annexe lies essai n° 1', DATE '2025-03-31', DATE '2025-03-01', DATE '2025-03-31', '',
+   'L', 0.000000, 310.000000, 0, 0.000000, FALSE, FALSE, 111::BIGINT, 2, TIMESTAMP '2025-04-01 10:00:00'),
+  (102, 'ENMARCS', 'Annexe incomplète essai', DATE '2025-03-31', NULL::DATE, NULL::DATE, '',
+   'M', 0.000000, 0.000000, 0, 0.000000, FALSE, FALSE, NULL::BIGINT, 0, TIMESTAMP '2025-04-02 10:00:00'),
+  (103, 'EMOVIN', 'E.M.O. vins essai (supprimable)', DATE '2025-04-30', DATE '2025-04-01', DATE '2025-04-30', '',
+   'V', 12.000000, 0.000000, 0, 0.000000, FALSE, FALSE, NULL::BIGINT, 3, TIMESTAMP '2025-05-01 10:00:00'),
+  (104, 'DISTICRISE', 'Distillation de crise essai (supprimable)', DATE '2025-05-31', DATE '2025-05-01', DATE '2025-05-31', '',
+   'V', 8.000000, 0.000000, 0, 0.000000, FALSE, FALSE, NULL::BIGINT, 3, TIMESTAMP '2025-06-01 10:00:00'),
+  (105, 'DIVERS', 'Contrats divers essai (supprimable)', DATE '2025-06-30', DATE '2025-06-01', DATE '2025-06-30', '',
+   '', 5.000000, 0.000000, 0, 0.000000, FALSE, FALSE, NULL::BIGINT, 3, TIMESTAMP '2025-07-01 10:00:00')
+) AS v(id, type_etat, libelle, date_etat, debut, fin, obs, mlv, alcp, vol, pds, obtenu, aide, collecte, annexe, mode, maj)
+CROSS JOIN (SELECT "CampagneEnCours" FROM "SOCIETE" ORDER BY "IdSocieteSoc" LIMIT 1) AS s
 ON CONFLICT DO NOTHING;
+
+-- Lignes 1 et 2 du jeu fictif généré : leur type d'état (« Essai 1 », « Essai 2 ») n'est pas un code de type d'état ;
+-- la ligne 1, en tête de liste, fermerait la fiche dès son ouverture (« Code état … inconnu »). Code reconnu posé ici
+-- (données fictives seulement, rejouable).
+UPDATE "ETAT_FRAGRIMER_ENTETE" SET "TypeEtat" = 'ENMARCS', "TypeMLV" = 'M', "ModeCalcul" = 1
+WHERE "IDETAT_FRAGRIMER_ENTETE" IN (1, 2)
+  AND "TypeEtat" NOT IN ('ENMARCS', 'ENLIES', 'EMOVIN', 'DISTICRISE', 'DPLC', 'DIVERS');
 
 -- Sélections de l'annexe 100 (RADApres_Enregistrement) et détail calculé (lignes fictives).
 INSERT INTO "ETAT_FRAGRIMER_APPORTS" ("IDETAT_FRAGRIMER_APPORTS", "IDETAT_FRAGRIMER_ENTETE", "IDAPPORTS")
@@ -106,3 +125,10 @@ INSERT INTO "ETAT_FRAGRIMER_DETAIL" ("IDETAT_FRAGRIMER_DETAIL", "IDETAT_FRAGRIME
   "VOLAffecte", "ALCPAffecte", "AlcObtenuAffecte", "AlcLivre", "DATEHEURE_MODIFICATION")
 VALUES (100, 100, 1, FALSE, 42000, 0, 125.500000, 118.300000, 0, TIMESTAMP '2025-03-01 10:05:00')
 ON CONFLICT DO NOTHING;
+
+-- Séquences recalées après les identifiants posés (une création par la fiche prend l'identifiant suivant).
+SELECT setval(pg_get_serial_sequence('"ETAT_FRAGRIMER_ENTETE"', 'IDETAT_FRAGRIMER_ENTETE'), (SELECT MAX("IDETAT_FRAGRIMER_ENTETE") FROM "ETAT_FRAGRIMER_ENTETE"));
+SELECT setval(pg_get_serial_sequence('"ETAT_FRAGRIMER_APPORTS"', 'IDETAT_FRAGRIMER_APPORTS'), (SELECT MAX("IDETAT_FRAGRIMER_APPORTS") FROM "ETAT_FRAGRIMER_APPORTS"));
+SELECT setval(pg_get_serial_sequence('"ETAT_FRAGRIMER_APPORTEURS"', 'IDETAT_FRAGRIMER_APPORTEURS'), (SELECT MAX("IDETAT_FRAGRIMER_APPORTEURS") FROM "ETAT_FRAGRIMER_APPORTEURS"));
+SELECT setval(pg_get_serial_sequence('"ETAT_FRAGRIMER_PRODUITS"', 'IDETAT_FRAGRIMER_PRODUITS'), (SELECT MAX("IDETAT_FRAGRIMER_PRODUITS") FROM "ETAT_FRAGRIMER_PRODUITS"));
+SELECT setval(pg_get_serial_sequence('"ETAT_FRAGRIMER_DETAIL"', 'IDETAT_FRAGRIMER_DETAIL'), (SELECT MAX("IDETAT_FRAGRIMER_DETAIL") FROM "ETAT_FRAGRIMER_DETAIL"));

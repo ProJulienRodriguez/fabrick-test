@@ -32,6 +32,19 @@ VALUES
   (1601, 'DEP-E2', 'Dépôt d''essai sud', 'Propriétaire fictif B', 'Non renseignée', 'Jeu d''essai', TIMESTAMP '2025-03-01 09:05:00')
 ON CONFLICT DO NOTHING;
 
+-- DEPOTS (suite) : 1 050 dépôts fictifs (1602 à 2651, codes « DP-n » uniques, non référencés par APPORTEURS). Les
+-- scénarios de la liste tournent en parallèle sur la même base :
+--  - « Supprimer (Suppr) — cas nominal » supprime la dernière ligne (tri par identifiant : 2651) ;
+--  - « Modifier (Ctrl+M) — règle STO-R8 » choisit toutes les lignes (Ctrl+A) et a besoin d'au moins 1 000 lignes
+--    pour que la question des 1 000 fiches soit posée, même après une suppression ;
+--  - Modifier, Consulter, Garder, Tout Voir et la fiche ont besoin d'au moins une ligne.
+INSERT INTO "DEPOTS" ("IDDEPOTS", "CODE", "LIBELLE", "NOMPROPRIETAIRE", "GEOLOCALISATION", "OBSERVATION", "DATEHEURE_MODIFICATION")
+SELECT n, 'DP-' || n, 'Dépôt d''essai ' || n, 'Propriétaire fictif', 'Non renseignée', 'Jeu d''essai', TIMESTAMP '2025-03-01 09:10:00'
+FROM generate_series(1602, 2651) AS n
+ON CONFLICT DO NOTHING;
+
+SELECT setval(pg_get_serial_sequence('"DEPOTS"', 'IDDEPOTS'), (SELECT MAX("IDDEPOTS") FROM "DEPOTS"));
+
 -- UNITES_STOCKAGES : deux unités (codes fictifs, uniques).
 INSERT INTO "UNITES_STOCKAGES" ("IDUNITES_STOCKAGES", "CODE_UNITE", "LIBELLE", "DATEHEURE_MODIFICATION")
 VALUES

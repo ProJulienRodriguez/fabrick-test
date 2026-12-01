@@ -123,6 +123,67 @@ FROM (SELECT "CampagneEnCours" FROM "SOCIETE" ORDER BY "IdSocieteSoc" LIMIT 1) A
 WHERE s."CampagneEnCours" IS NOT NULL
 ON CONFLICT DO NOTHING;
 
+-- Fiche Apporteur (lot L5), onglet des parts : la fiche s'ouvre sur l'apporteur 1 du jeu fictif (premier par clé,
+-- apporteurs.sql). Scénarios repris par L11 : « Consulter — cas nominal » et « (2) » (une ligne à ouvrir dans la fiche
+-- mouvement), « Supprimer — cas nominal », « Enlever — règle COM-R37 / COM-R38 ».
+-- 116 (000000071) : souscription libre de l'apporteur 1 (non validée, sans contrepartie) → supprimable ;
+-- 117 (000000081) : souscription validée de l'apporteur 1 → suppression refusée [COM-R38], fiche en consultation ;
+-- 118 / 119 (000000091 / 000000092) : cession de l'apporteur 2 vers l'apporteur 1 ; 119 est la contrepartie portée par
+--       l'apporteur 1 → suppression refusée [COM-R37], fiche en consultation (« Mouvement de contrepartie (modification
+--       impossible) »).
+-- Campagne précédant la campagne en cours (société de plus petit identifiant) : comptés dans le solde de la campagne en
+-- cours (Renvoi_Solde_Parts_Sociales : CAMPAGNE <= campagne), absents de la liste de l'historique ouverte sur la campagne
+-- en cours (ses première et dernière lignes, 115 et 110, ne changent pas). Préfixes 7 à 9, libres et inférieurs au plus
+-- grand (13) : la numérotation des créations reste 000000141.
+-- Export « Invitation AG » : l'apporteur 1 (solde 2 = 1 + 2 − 1) apparaît avec son contact « invitation AG » (contact
+-- 100 d'apporteurs.sql) ; l'apporteur 2 (solde 1) aussi.
+INSERT INTO "PARTS_HISTORIQUE_MVT" ("IDPARTS_HISTORIQUE", "CAMPAGNE", "NUM_ORDRE", "NUM_FOLIO", "DATE_MVT", "IDPARTS_CODEMVT",
+  "IDPARTS_TYPE", "IDAPPORTEURS", "DEBIT", "CREDIT", "LIBELLE", "OBSERVATION", "IDAPPORTEURS_CONTREPARTIE", "MOUVEMENT_VALIDE")
+SELECT v.id, s."CampagneEnCours" - 1, v.num, 'F-ESS-5', v.jour, v.code, 100, v.apporteur, v.debit, v.credit, v.libelle, '',
+  v.contrepartie, v.valide
+FROM (VALUES
+  (116, '000000071', DATE '2025-12-15', 100, 1, 1, 0, 'Souscription libre (essai)', NULL::bigint, FALSE),
+  (117, '000000081', DATE '2025-03-31', 100, 1, 2, 0, 'Souscription validée (essai)', NULL::bigint, TRUE),
+  (118, '000000091', DATE '2025-12-15', 101, 2, 1, 0, 'Cession (essai) de l''apporteur 2 à l''apporteur 1', 1::bigint, FALSE),
+  (119, '000000092', DATE '2025-12-15', 101, 1, 0, 1, 'Cession (essai) de l''apporteur 2 à l''apporteur 1', 2::bigint, FALSE)
+) AS v(id, num, jour, code, apporteur, debit, credit, libelle, contrepartie, valide)
+CROSS JOIN (SELECT "CampagneEnCours" FROM "SOCIETE" ORDER BY "IdSocieteSoc" LIMIT 1) AS s
+WHERE s."CampagneEnCours" IS NOT NULL
+  AND EXISTS (SELECT 1 FROM "APPORTEURS" a WHERE a."IDAPPORTEURS" = v.apporteur)
+  AND (v.contrepartie IS NULL OR EXISTS (SELECT 1 FROM "APPORTEURS" a WHERE a."IDAPPORTEURS" = v.contrepartie))
+ON CONFLICT DO NOTHING;
+
+-- Paramètre « Dossier[Préférences] » DateCloturePart (Fen_Parts_Export_AG, ouverture) : défini SANS valeur, pour que
+-- l'export n'affiche pas [COM-R5] ; la date de clôture proposée est alors la seule campagne (comme à l'origine). Aucune
+-- valeur n'est posée : la fin de campagne ([COM-R183], date de clôture des parts non renseignée) garde son refus.
+-- HYPOTHÈSES (non lues dans l'origine) : type, portée « G », niveau 1 et titre fictifs.
+INSERT INTO "SYS_PARAMS_DEFINITIONS" ("IDSYS_PARAMS_DEFINITIONS", "Famille", "Clef", "Type_De_Valeur", "Type_De_Parametre",
+  "Niveau_De_Deploiement", "Nombre_Decimale", "Titre", "Valeur_Par_Defaut", "Borne_Min", "Borne_Max", "Liste_Valeurs_Possibles",
+  "Parametre_Systeme", "Commentaire", "PremierEnregistrementListe", "NumOrdre", "FiltreSupplementaireSiMultiSociete")
+VALUES (1101, 'Dossier[Préférences]', 'DateCloturePart', '', 'G', 1, 0, 'Date de clôture des parts', '', '', '', '',
+  FALSE, 'Jeu d''essai', '', 0, '')
+ON CONFLICT DO NOTHING;
+
+-- Apports (table de L11, DEC-38) de l'apporteur 1 pour l'export « Invitation AG » (rReqapport) : type d'apport 3300 du
+-- paramètre Apports[ApurementSV8] / TypeApport (declarations-reglementaires.sql), campagne précédant la campagne en cours
+-- (l'apurement SV8 de la campagne en cours n'est pas changé). Cas qui passe : 1100 (compté) ; cas écartés : 1101 annulé,
+-- 1102 d'un autre type (absent si le type 1 du jeu fictif n'existe pas). Export avec ?campagne=<campagne en cours − 1> :
+-- poids 4200, volume lies 1,5, volume vin 12,25.
+INSERT INTO "APPORTS" ("IDAPPORTS", "CAMPAGNE", "NUM_APPORT", "IDAPPORT_TYPE", "IDAPPORTEURS", "DATE", "POIDSNET", "VOLUMEL",
+  "VOLUMEV", "FLAGAPPORTANNULE")
+SELECT v.id, s."CampagneEnCours" - 1, v.num, v.type_apport, 1, DATE '2025-09-15', v.poids, v.lies, v.vins, v.annule
+FROM (VALUES
+  (1100, 'AP-ESS-1100', 3300, 4200, 1.500000, 12.250000, FALSE),
+  (1101, 'AP-ESS-1101', 3300, 9999, 9.000000, 99.000000, TRUE),
+  (1102, 'AP-ESS-1102', 1, 7777, 7.000000, 77.000000, FALSE)
+) AS v(id, num, type_apport, poids, lies, vins, annule)
+CROSS JOIN (SELECT "CampagneEnCours" FROM "SOCIETE" ORDER BY "IdSocieteSoc" LIMIT 1) AS s
+WHERE s."CampagneEnCours" IS NOT NULL
+  AND EXISTS (SELECT 1 FROM "APPORT_TYPE" t WHERE t."IDAPPORT_TYPE" = v.type_apport)
+  AND EXISTS (SELECT 1 FROM "APPORTEURS" a WHERE a."IDAPPORTEURS" = 1)
+ON CONFLICT DO NOTHING;
+SELECT setval(pg_get_serial_sequence('"APPORTS"', 'IDAPPORTS'), GREATEST((SELECT MAX("IDAPPORTS") FROM "APPORTS"), 1));
+
 SELECT setval(pg_get_serial_sequence('"PARTS_TYPES"', 'IDPARTS_TYPE'), (SELECT MAX("IDPARTS_TYPE") FROM "PARTS_TYPES"));
 SELECT setval(pg_get_serial_sequence('"PARTS_CODEMVT"', 'IDPARTS_CODEMVT'), (SELECT MAX("IDPARTS_CODEMVT") FROM "PARTS_CODEMVT"));
 SELECT setval(pg_get_serial_sequence('"PARTS_LIBELLE_MVT"', 'IDPARTS_LIBELLE_MVT'), (SELECT MAX("IDPARTS_LIBELLE_MVT") FROM "PARTS_LIBELLE_MVT"));

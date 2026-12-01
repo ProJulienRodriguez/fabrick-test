@@ -1,0 +1,59 @@
+-- Jeu d'essai du lot L14 (Produits) : composition des produits des types d'apport
+-- (APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN, onglet « Produits d'apport » de Fiche_APPORT_TYPE).
+-- Données fictives. Identifiants 14000 et plus, pour ne pas croiser les autres jeux d'essai. Les lignes de référence
+-- (produits douane, produits, types de vin, zone, types d'apport) sont créées ici si elles manquent, pour que les clés
+-- étrangères visent des lignes existantes.
+--
+-- Vérifier les règles (docs/origine/fiche_apport_type.md, AjouterModifier_Selection) :
+-- - produit vin : ajouter au type « L14-VD » le produit « L14-MARC » (TypeMLV M) avec le type de vin « L14-BL ».
+--   La question « Le produit sélectionné n'est pas un produit vin… » est posée. Avec « L14-VIN » (TypeMLV V),
+--   la ligne passe sans question.
+-- - doublon : ajouter de nouveau au type « L14-VD » la ligne L14-BL / L14-VIN / L14-ZA. Le refus est
+--   « Cette ligne existe déjà ». Avec la zone « aucune », la ligne est acceptée.
+-- - liste « Produit » : « L14-INACTIF » (inactif) n'est pas proposé.
+
+INSERT INTO "PRODUITS_DOUANES" ("IDPRODUITS_DOUANES", "CODE_PRODUIT_DOUANE", "LIBELLE", "ID_CATEGORIE_PRODUIT", "CODE_PRODOUANE", "DEGRE")
+VALUES (14000, 'L14-PD-MP', 'Matière première vinique (essai L14)', 1, 'L14PD1', 0)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "PRODUITS" ("IDPRODUITS", "CODE_PRODUIT", "LIBELLE", "IDPRODUITS_DOUANES", "TypeMLV", "ESTINACTIF", "DEGRE_MIN", "DEGRE_MAX")
+VALUES
+  (14000, 'L14-VIN', 'Vin de distillation (essai L14)', 14000, 'V', FALSE, 7, 14),
+  (14001, 'L14-MARC', 'Marc de raisin (essai L14)', 14000, 'M', FALSE, 0, 0),
+  (14002, 'L14-LIES', 'Lies de vin (essai L14)', 14000, 'L', FALSE, 0, 0),
+  (14003, 'L14-INACTIF', 'Ancien vin de table (essai L14)', 14000, 'V', TRUE, 0, 0)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "TYPEVIN" ("IDTYPEVIN", "CODE", "LIBELLE")
+VALUES
+  (14000, 'L14-BL', 'Blanc (essai L14)'),
+  (14001, 'L14-RG', 'Rouge (essai L14)')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "ZONE_VITICOLE" ("IDZONE_VITICOLE", "CODE", "LIBELLE", "IDZONEPRODOUANE")
+VALUES (14000, 'L14-ZA', 'Zone viticole A (essai L14)', 0)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "APPORT_TYPE" ("IDAPPORT_TYPE", "CODE", "LIBELLE", "SANSCONTRAT")
+VALUES
+  (14000, 'L14-VD', 'Vins de distillation (essai L14)', FALSE),
+  (14001, 'L14-PV', 'Prestations viniques (essai L14)', FALSE)
+ON CONFLICT DO NOTHING;
+
+-- Composition : trois lignes pour « L14-VD », une pour « L14-PV » (source du bouton « Importer »).
+INSERT INTO "APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN"
+  ("IDAPPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN", "IDAPPORT_TYPE", "IDTYPEVIN", "IDPRODUITS", "IDZONE_VITICOLE", "DEGMINI", "DEGMAXI", "DEGOBL", "DATEHEURE_MODIFICATION")
+VALUES
+  (14000, 14000, 14000, 14000, 14000, 8.5, 12, TRUE, TIMESTAMP '2026-01-12 09:00:00'),
+  (14001, 14000, NULL, 14001, NULL, 0, 0, FALSE, TIMESTAMP '2026-01-12 09:05:00'),
+  (14002, 14000, NULL, 14002, 14000, 0, 0, FALSE, TIMESTAMP '2026-01-12 09:10:00'),
+  (14003, 14001, 14001, 14000, NULL, 9, 13.5, FALSE, TIMESTAMP '2026-01-12 09:15:00')
+ON CONFLICT DO NOTHING;
+
+-- Séquences : les identifiants attribués ensuite par l'application ne croisent pas ceux du jeu d'essai.
+SELECT setval(pg_get_serial_sequence('"PRODUITS_DOUANES"', 'IDPRODUITS_DOUANES'), (SELECT MAX("IDPRODUITS_DOUANES") FROM "PRODUITS_DOUANES"));
+SELECT setval(pg_get_serial_sequence('"PRODUITS"', 'IDPRODUITS'), (SELECT MAX("IDPRODUITS") FROM "PRODUITS"));
+SELECT setval(pg_get_serial_sequence('"TYPEVIN"', 'IDTYPEVIN'), (SELECT MAX("IDTYPEVIN") FROM "TYPEVIN"));
+SELECT setval(pg_get_serial_sequence('"ZONE_VITICOLE"', 'IDZONE_VITICOLE'), (SELECT MAX("IDZONE_VITICOLE") FROM "ZONE_VITICOLE"));
+SELECT setval(pg_get_serial_sequence('"APPORT_TYPE"', 'IDAPPORT_TYPE'), (SELECT MAX("IDAPPORT_TYPE") FROM "APPORT_TYPE"));
+SELECT setval(pg_get_serial_sequence('"APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN"', 'IDAPPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN'), (SELECT MAX("IDAPPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN") FROM "APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN"));
