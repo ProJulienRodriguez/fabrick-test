@@ -1,0 +1,9 @@
+/* Connexion : les boutons « Connexion avec … » tiennent dans la colonne étroite (retour à la ligne du libellé). */
+.cx-oauth > .btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  justify-content: flex-start;
+}

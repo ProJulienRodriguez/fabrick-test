@@ -1,427 +1,438 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FEN_GPU_WD_Login (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Connexion » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L19 — Connexion] FEN_GPU_WD_Login (« Connexion »)", () => {
-  // BTN_CreationCompte est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
+test.describe("Connexion › Connexion", { tag: ["@page-connexion"] }, () => {
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("S'inscrire — cas nominal", async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_CreationCompte").click();
+    await ecran.getByRole("link", { name: "S'inscrire", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Connexion avec ... — cas nominal", async ({ page }) => {
+  test("Connexion avec ... — cas nominal", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_1").click();
+    await ecran.getByRole("button", { name: "Connexion avec Google", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
   });
 
-  test("Connexion avec ... — règle FEN_GPU_WD_Login/OAuthConnecte/R1 : gbModeBaaS ET (Taille(bufCode) = 0 _OU_ ErreurDétectée)", async ({ page }) => {
+  test("Connexion avec ... — règle CON-R1", { tag: ["@hors-perimetre", "@regle-CON-R1"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_1").click();
-    // Message calculé à l'origine : [message traduit non lisible dans les sources] [ErreurInfo(errRésumé)].
+    await ecran.getByRole("button", { name: "Connexion avec Google", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Connexion avec ... — règle FEN_GPU_WD_Login/OAuthConnecte/R2 : gbModeBaaS ET (Taille(bufToken) = 0 _OU_ ErreurDétectée)", async ({ page }) => {
+  test("Connexion avec ... — règle CON-R2", { tag: ["@hors-perimetre", "@regle-CON-R2"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_1").click();
-    // Message calculé à l'origine : [message traduit non lisible dans les sources] [ErreurInfo(errRésumé)].
+    await ecran.getByRole("button", { name: "Connexion avec Google", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Connexion avec ... — règle FEN_GPU_WD_Login/OAuthConnecte/R3 : PAS (gbModeBaaS) ET ErreurDétectée", async ({ page }) => {
+  test("Connexion avec ... — règle CON-R3", { tag: ["@hors-perimetre", "@regle-CON-R3"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_1").click();
-    // Message calculé à l'origine : [message traduit non lisible dans les sources] [ErreurInfo()].
+    await ecran.getByRole("button", { name: "Connexion avec Google", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Connexion avec ... — règle FEN_GPU_WD_Login/OAuthConnecte/R4 : PAS (gbModeBaaS) ET ErreurDétectée ET PAS gpwAjouteUtilisateur(oUtilisateur)", async ({ page }) => {
+  test("Connexion avec ... — règle CON-R4", { tag: ["@hors-perimetre", "@regle-CON-R4"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_1").click();
-    // Message calculé à l'origine : [message traduit non lisible dans les sources] [ErreurInfo(errMessage)].
+    await ecran.getByRole("button", { name: "Connexion avec Google", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Connexion avec ... — cas nominal (2)", async ({ page }) => {
+  test("Connexion avec ... — cas nominal (2)", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_2").click();
+    await ecran.getByRole("button", { name: "Connexion avec Facebook", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
   });
 
-  test("Connexion avec ... — cas nominal (3)", async ({ page }) => {
+  test("Connexion avec ... — cas nominal (3)", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_3").click();
+    await ecran.getByRole("button", { name: "Connexion avec Microsoft", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
   });
 
-  test("Connexion avec ... — cas nominal (4)", async ({ page }) => {
+  test("Connexion avec ... — cas nominal (4)", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_4").click();
+    await ecran.getByRole("button", { name: "Connexion avec Salesforce", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
   });
 
-  test("Connexion avec ... — cas nominal (5)", async ({ page }) => {
+  test("Connexion avec ... — cas nominal (5)", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_5").click();
+    await ecran.getByRole("button", { name: "Connexion avec OpenID Connect", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
   });
 
-  test("Connexion avec ... — cas nominal (6)", async ({ page }) => {
+  test("Connexion avec ... — cas nominal (6)", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Connexion_6").click();
+    await ecran.getByRole("button", { name: "Connexion avec un autre fournisseur d'identité", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
   });
 
   test("Se connecter — cas nominal", async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SAI_Login").isVisible()) await ecran.getByTestId("SAI_Login").fill("Essai");
-    if (await ecran.getByTestId("INT_Confiance").isVisible()) await ecran.getByTestId("INT_Confiance").check();
-    if (await ecran.getByTestId("SAI_Code2FA").isVisible()) await ecran.getByTestId("SAI_Code2FA").fill("Essai");
-    if (await ecran.getByTestId("SAI_Code2FA1").isVisible()) await ecran.getByTestId("SAI_Code2FA1").fill("Essai");
-    if (await ecran.getByTestId("SAI_MotPasse1").isVisible()) await ecran.getByTestId("SAI_MotPasse1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Login1").isVisible()) await ecran.getByTestId("SAI_Login1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email").isVisible()) await ecran.getByTestId("SAI_Email").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email_MDP").isVisible()) await ecran.getByTestId("SAI_Email_MDP").fill("Essai");
-    if (await ecran.getByTestId("SAI_AncienMotPasse").isVisible()) await ecran.getByTestId("SAI_AncienMotPasse").fill("Essai");
-    if (await ecran.getByTestId("SAI_NouveauMotPasse").isVisible()) await ecran.getByTestId("SAI_NouveauMotPasse").fill("Essai");
-    // SEL_Action : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_MotPasse").isVisible()) await ecran.getByTestId("SAI_MotPasse").fill("Essai");
-    if (await ecran.getByTestId("INT_ConnexionAuto").isVisible()) await ecran.getByTestId("INT_ConnexionAuto").check();
+    if (await ecran.getByLabel("Identifiant", { exact: true }).isVisible()) await ecran.getByLabel("Identifiant", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).check();
+    if (await ecran.getByLabel("Code d'authentification", { exact: true }).isVisible()) await ecran.getByLabel("Code d'authentification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Code de vérification", { exact: true }).isVisible()) await ecran.getByLabel("Code de vérification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).isVisible()) await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Ancien mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Ancien mot de passe", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Nouveau mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Nouveau mot de passe", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).check();
+    // Complété : compte de recette de la connexion (RECETTE_COMPTE_*, lu dans l'environnement de la recette ;
+    // DECISIONS.md, compte de recette dédié), à la place de la valeur d'exemple « Essai ».
+    await ecran.getByLabel("Identifiant", { exact: true }).fill(process.env.RECETTE_COMPTE_LOGIN ?? "");
+    await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill(process.env.RECETTE_COMPTE_MOT_DE_PASSE ?? "");
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("BTN_Connexion").click();
+    await ecran.getByRole("button", { name: "Se connecter", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : création GPU_HistoMdp.
   });
 
-  test("Se connecter — règle FEN_GPU_WD_Login/BTN_Connexion.Clic/R1 : goUtilisateur.MotDePasseASaisir ET PAS SAI_MotPasse.EstValide", async ({ page }) => {
+  test("Se connecter — règle CON-R5", { tag: ["@regle-CON-R5"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SAI_Login").isVisible()) await ecran.getByTestId("SAI_Login").fill("Essai");
-    if (await ecran.getByTestId("INT_Confiance").isVisible()) await ecran.getByTestId("INT_Confiance").check();
-    if (await ecran.getByTestId("SAI_Code2FA").isVisible()) await ecran.getByTestId("SAI_Code2FA").fill("Essai");
-    if (await ecran.getByTestId("SAI_Code2FA1").isVisible()) await ecran.getByTestId("SAI_Code2FA1").fill("Essai");
-    if (await ecran.getByTestId("SAI_MotPasse1").isVisible()) await ecran.getByTestId("SAI_MotPasse1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Login1").isVisible()) await ecran.getByTestId("SAI_Login1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email").isVisible()) await ecran.getByTestId("SAI_Email").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email_MDP").isVisible()) await ecran.getByTestId("SAI_Email_MDP").fill("Essai");
-    if (await ecran.getByTestId("SAI_AncienMotPasse").isVisible()) await ecran.getByTestId("SAI_AncienMotPasse").fill("Essai");
-    if (await ecran.getByTestId("SAI_NouveauMotPasse").isVisible()) await ecran.getByTestId("SAI_NouveauMotPasse").fill("Essai");
-    // SEL_Action : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // SAI_MotPasse laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("INT_ConnexionAuto").isVisible()) await ecran.getByTestId("INT_ConnexionAuto").check();
-    await ecran.getByTestId("BTN_Connexion").click();
-    // Message calculé à l'origine : message traduit non lisible dans les sources.
+    if (await ecran.getByLabel("Identifiant", { exact: true }).isVisible()) await ecran.getByLabel("Identifiant", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).check();
+    if (await ecran.getByLabel("Code d'authentification", { exact: true }).isVisible()) await ecran.getByLabel("Code d'authentification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Code de vérification", { exact: true }).isVisible()) await ecran.getByLabel("Code de vérification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).isVisible()) await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Ancien mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Ancien mot de passe", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Nouveau mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Nouveau mot de passe", { exact: true }).fill("Essai");
+    // « Mot de passe » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).check();
+    await ecran.getByRole("button", { name: "Se connecter", exact: true }).click();
+    // Message attendu : message traduit non lisible dans les sources.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Se connecter — règle FEN_GPU_WD_Login/BTN_Connexion.Clic/R2 : clUtilisateur.DoubleAuthentification = 1", async ({ page }) => {
+  test("Se connecter — règle CON-R6", { tag: ["@hors-perimetre", "@regle-CON-R6"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SAI_MotPasse").isVisible()) await ecran.getByTestId("SAI_MotPasse").fill("Essai");
-    await ecran.getByTestId("BTN_Connexion").click();
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill("Essai");
+    await ecran.getByRole("button", { name: "Se connecter", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Se connecter — règle FEN_GPU_WD_Login/BTN_Connexion.Clic/R3 : bConnexionOk _ET_ clUtilisateur.DoubleAuthentification = 2", async ({ page }) => {
+  test("Se connecter — règle CON-R7", { tag: ["@hors-perimetre", "@regle-CON-R7"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SAI_MotPasse").isVisible()) await ecran.getByTestId("SAI_MotPasse").fill("Essai");
-    await ecran.getByTestId("BTN_Connexion").click();
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill("Essai");
+    await ecran.getByRole("button", { name: "Se connecter", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Se connecter — règle FEN_GPU_WD_Login/BTN_Connexion.Clic/R4 : PAS bConnexionOk ET nCode = gpwErreur", async ({ page }) => {
+  test("Se connecter — règle CON-R8", { tag: ["@regle-CON-R8"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SAI_MotPasse").isVisible()) await ecran.getByTestId("SAI_MotPasse").fill("Essai");
-    await ecran.getByTestId("BTN_Connexion").click();
-    // Message calculé à l'origine : message traduit non lisible dans les sources.
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill("Essai");
+    await ecran.getByRole("button", { name: "Se connecter", exact: true }).click();
+    // Message attendu : message traduit non lisible dans les sources.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Se connecter — règle FEN_GPU_WD_Login/BTN_Connexion.Clic/R5 : PAS bConnexionOk ET (nCode = gpwUtilisateurInconnu OU nCode = gpwMotPasseInvalide)", async ({ page }) => {
+  test("Se connecter — règle CON-R9", { tag: ["@regle-CON-R9"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SAI_MotPasse").isVisible()) await ecran.getByTestId("SAI_MotPasse").fill("Essai");
-    await ecran.getByTestId("BTN_Connexion").click();
-    // Message calculé à l'origine : message traduit non lisible dans les sources.
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill("Essai");
+    await ecran.getByRole("button", { name: "Se connecter", exact: true }).click();
+    // Message attendu : message traduit non lisible dans les sources.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Se connecter — règle FEN_GPU_WD_Login/BTN_Connexion.Clic/R6 : PAS bConnexionOk ET PAS (nCode = gpwErreur) ET PAS (nCode = gpwUtilisateurInconnu OU nCode = gpwMotPasseInvalide)", async ({ page }) => {
+  test("Se connecter — règle CON-R10", { tag: ["@regle-CON-R10"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SAI_MotPasse").isVisible()) await ecran.getByTestId("SAI_MotPasse").fill("Essai");
-    await ecran.getByTestId("BTN_Connexion").click();
-    // Message calculé à l'origine : Erreur de connexion [ErreurInfo(errRésumé)].
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill("Essai");
+    await ecran.getByRole("button", { name: "Se connecter", exact: true }).click();
+    // Message attendu : Erreur de connexion ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("BTN_Fermer — cas nominal", async ({ page }) => {
+  test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Fermer").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Valider — cas nominal", async ({ page }) => {
+  test("Valider — cas nominal", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Se_connecter1").click();
+    await ecran.getByRole("button", { name: "Valider le code", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
+    // Message d'erreur attendu.
   });
 
-  test("Valider — règle FEN_GPU_WD_Login/BTN_Se_connecter1.Clic/R1 : Taille(bufToken) = 0 _OU_ ErreurDétectée", async ({ page }) => {
+  test("Valider — règle CON-R11", { tag: ["@hors-perimetre", "@regle-CON-R11"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Se_connecter1").click();
-    // Message calculé à l'origine : [message traduit non lisible dans les sources] [ErreurInfo(errRésumé)].
+    await ecran.getByRole("button", { name: "Valider le code", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Activer la double authentification — cas nominal", async ({ page }) => {
+  test("Activer la double authentification — cas nominal", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_ACTIVER2FA").click();
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("button", { name: "Activer la double authentification", exact: true }).click();
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Activer la double authentification — règle FEN_GPU_WD_Login/BTN_ACTIVER2FA.Clic/R1 : PAS COL_GPU_WD.bRecupInfoDoubleAuthentification(sCleTOTP, sLien, sErreur)", async ({ page }) => {
+  test("Activer la double authentification — règle CON-R12", { tag: ["@hors-perimetre", "@regle-CON-R12"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_ACTIVER2FA").click();
-    // Message calculé à l'origine : [message traduit non lisible dans les sources] [sErreur].
+    await ecran.getByRole("button", { name: "Activer la double authentification", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider et se connecter — cas nominal", async ({ page }) => {
+  test("Valider et se connecter — cas nominal", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_VALIDER2FA").click();
+    await ecran.getByRole("button", { name: "Valider et se connecter", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Erreur (à vérifier).
+    // Message d'erreur attendu.
   });
 
-  test("Valider et se connecter — règle FEN_GPU_WD_Login/BTN_VALIDER2FA.Clic/R1 : PAS DoubleAuthVérifieCode(nCode, sCleTOTP)", async ({ page }) => {
+  test("Valider et se connecter — règle CON-R13", { tag: ["@hors-perimetre", "@regle-CON-R13"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_VALIDER2FA").click();
-    // Message calculé à l'origine : message traduit non lisible dans les sources.
+    await ecran.getByRole("button", { name: "Valider et se connecter", exact: true }).click();
+    // Message attendu : message traduit non lisible dans les sources.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider et se connecter — règle FEN_GPU_WD_Login/BTN_VALIDER2FA.Clic/R2 : PAS COL_GPU_WD.bActiveDoubleAuthentification(sCleTOTP, sErreur)", async ({ page }) => {
+  test("Valider et se connecter — règle CON-R14", { tag: ["@hors-perimetre", "@regle-CON-R14"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_VALIDER2FA").click();
-    // Message calculé à l'origine : [sErreur].
+    await ecran.getByRole("button", { name: "Valider et se connecter", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider — cas nominal (2)", async ({ page }) => {
+  test("Valider — cas nominal (2)", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Inscription").click();
+    await ecran.getByRole("button", { name: "Valider l'inscription", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Annuler — cas nominal", async ({ page }) => {
+  test("Annuler — cas nominal", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Annuler").click();
+    await ecran.getByRole("button", { name: "Annuler", exact: true }).nth(0).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Réinitialiser le mot de passe — cas nominal", async ({ page }) => {
+  test("Réinitialiser le mot de passe — cas nominal", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_ReinitMotPasse").click();
+    await ecran.getByRole("link", { name: "Réinitialiser le mot de passe", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Annuler — cas nominal (2)", async ({ page }) => {
+  test("Annuler — cas nominal (2)", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Annuler1").click();
+    await ecran.getByRole("button", { name: "Annuler", exact: true }).nth(1).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Enregistrer le mot de passe — cas nominal", async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    if (await ecran.getByTestId("SAI_Login").isVisible()) await ecran.getByTestId("SAI_Login").fill("Essai");
-    if (await ecran.getByTestId("INT_Confiance").isVisible()) await ecran.getByTestId("INT_Confiance").check();
-    if (await ecran.getByTestId("SAI_Code2FA").isVisible()) await ecran.getByTestId("SAI_Code2FA").fill("Essai");
-    if (await ecran.getByTestId("SAI_Code2FA1").isVisible()) await ecran.getByTestId("SAI_Code2FA1").fill("Essai");
-    if (await ecran.getByTestId("SAI_MotPasse1").isVisible()) await ecran.getByTestId("SAI_MotPasse1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Login1").isVisible()) await ecran.getByTestId("SAI_Login1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email").isVisible()) await ecran.getByTestId("SAI_Email").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email_MDP").isVisible()) await ecran.getByTestId("SAI_Email_MDP").fill("Essai");
-    if (await ecran.getByTestId("SAI_AncienMotPasse").isVisible()) await ecran.getByTestId("SAI_AncienMotPasse").fill("Essai");
-    if (await ecran.getByTestId("SAI_NouveauMotPasse").isVisible()) await ecran.getByTestId("SAI_NouveauMotPasse").fill("Essai");
-    // SEL_Action : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_MotPasse").isVisible()) await ecran.getByTestId("SAI_MotPasse").fill("Essai");
-    if (await ecran.getByTestId("INT_ConnexionAuto").isVisible()) await ecran.getByTestId("INT_ConnexionAuto").check();
+    if (await ecran.getByLabel("Identifiant", { exact: true }).isVisible()) await ecran.getByLabel("Identifiant", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).check();
+    if (await ecran.getByLabel("Code d'authentification", { exact: true }).isVisible()) await ecran.getByLabel("Code d'authentification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Code de vérification", { exact: true }).isVisible()) await ecran.getByLabel("Code de vérification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).isVisible()) await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Ancien mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Ancien mot de passe", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Nouveau mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Nouveau mot de passe", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).check();
+    // Complété : compte dédié au changement de mot de passe (RECETTE_COMPTE_MDP_*, DECISIONS.md, compte de
+    // recette dédié) ; le plan « Changement du mot de passe » s'ouvre par « Mot de passe oublié ? » en mode
+    // classique (Mot de passe oublié ?.Clic) ; nouveau mot de passe conforme aux critères et différent de l'ancien.
+    const ancienMotDePasse = process.env.RECETTE_COMPTE_MDP_MOT_DE_PASSE ?? "";
+    await ecran.getByLabel("Identifiant", { exact: true }).fill(process.env.RECETTE_COMPTE_MDP_LOGIN ?? "");
+    await ecran.getByRole("link", { name: "Mot de passe oublié ?", exact: true }).click();
+    await ecran.getByLabel("Ancien mot de passe", { exact: true }).fill(ancienMotDePasse);
+    await ecran.getByLabel("Nouveau mot de passe", { exact: true }).fill(`${ancienMotDePasse}N`);
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("BTN_ModifMotPasse").click();
+    await ecran.getByRole("button", { name: "Enregistrer le mot de passe", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'erreur attendu.
     // Dialogue attendu : ToastAffiche (à vérifier).
     // Écriture attendue : création GPU_HistoMdp.
     // Écriture attendue : modification GPU_HistoMdp.
   });
 
-  test("Enregistrer le mot de passe — règle FEN_GPU_WD_Login/Controle_Validite_Expiration_MotPasse/R1 : HLitRechercheDernier(GPU_HistoMdp, Login, SAI_Login) ET dDateActuelle > dDateButoire", async ({ page }) => {
+  test("Enregistrer le mot de passe — règle CON-R15", { tag: ["@attend-L0", "@regle-CON-R15"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    // SAI_Login laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("INT_Confiance").isVisible()) await ecran.getByTestId("INT_Confiance").check();
-    if (await ecran.getByTestId("SAI_Code2FA").isVisible()) await ecran.getByTestId("SAI_Code2FA").fill("Essai");
-    if (await ecran.getByTestId("SAI_Code2FA1").isVisible()) await ecran.getByTestId("SAI_Code2FA1").fill("Essai");
-    if (await ecran.getByTestId("SAI_MotPasse1").isVisible()) await ecran.getByTestId("SAI_MotPasse1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Login1").isVisible()) await ecran.getByTestId("SAI_Login1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email").isVisible()) await ecran.getByTestId("SAI_Email").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email_MDP").isVisible()) await ecran.getByTestId("SAI_Email_MDP").fill("Essai");
-    if (await ecran.getByTestId("SAI_AncienMotPasse").isVisible()) await ecran.getByTestId("SAI_AncienMotPasse").fill("Essai");
-    if (await ecran.getByTestId("SAI_NouveauMotPasse").isVisible()) await ecran.getByTestId("SAI_NouveauMotPasse").fill("Essai");
-    // SEL_Action : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_MotPasse").isVisible()) await ecran.getByTestId("SAI_MotPasse").fill("Essai");
-    if (await ecran.getByTestId("INT_ConnexionAuto").isVisible()) await ecran.getByTestId("INT_ConnexionAuto").check();
-    await ecran.getByTestId("BTN_ModifMotPasse").click();
-    await expect(page.getByText("Votre mot de passe à expiré. Changez votre mot de passe.", { exact: false }).first()).toBeVisible();
+    // « Identifiant » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).check();
+    if (await ecran.getByLabel("Code d'authentification", { exact: true }).isVisible()) await ecran.getByLabel("Code d'authentification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Code de vérification", { exact: true }).isVisible()) await ecran.getByLabel("Code de vérification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).isVisible()) await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Ancien mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Ancien mot de passe", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Nouveau mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Nouveau mot de passe", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).check();
+    // Complété : [CON-R15] Controle_Validite_Expiration_MotPasse lit l'historique de l'identifiant saisi
+    // (HLitRechercheDernier(GPU_HistoMdp, Login, SAI_Login), sortie du champ SAI_Login) : avec un identifiant
+    // vide, la règle ne peut pas se déclencher. Compte du jeu d'essai au mot de passe expiré
+    // (GPU_HistoMdp 101 « essai.expire », Date_Maj ancienne), saisi après les autres champs puis quitté.
+    await ecran.getByLabel("Identifiant", { exact: true }).fill("essai.expire");
+    await ecran.getByLabel("Identifiant", { exact: true }).blur();
+    await ecran.getByRole("button", { name: "Enregistrer le mot de passe", exact: true }).click();
+    await expect(page.getByText("Votre mot de passe à expiré. Changez votre mot de passe.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Annuler — cas nominal (3)", async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Annuler2").click();
+    await ecran.getByRole("button", { name: "Annuler", exact: true }).nth(2).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Validation — cas nominal", async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Validation").click();
+    await ecran.getByRole("button", { name: "Validation", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Ok — cas nominal", async ({ page }) => {
+  test("Ok — cas nominal", { tag: ["@hors-perimetre"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_RetourMessage").click();
+    await ecran.getByRole("button", { name: "Ok", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  // BTN_MotPasseOublie est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Mot de passe oublié ? — cas nominal", async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_MotPasseOublie").click();
+    await ecran.getByRole("link", { name: "Mot de passe oublié ?", exact: true }).click();
     // Dialogue attendu : ToastAffiche (à vérifier).
     await expect(ecran.first()).toBeVisible();
   });
 
-  // BTN_MotPasseOublie est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Mot de passe oublié ? — règle FEN_GPU_WD_Login/BTN_MotPasseOublie.Clic/R1 : PAS (gbModeBaaS) ET SAI_Login = \"\"", async ({ page }) => {
+  test.fixme("Mot de passe oublié ? — règle CON-R16", { tag: ["@regle-CON-R16"] }, async ({ page }) => {
     await page.goto("/#/connexion");
-    const ecran = page.locator("[data-ecran=\"FEN_GPU_WD_Login\"]");
+    const ecran = page.locator("[data-page=\"connexion\"]");
     await expect(ecran.first()).toBeVisible();
-    // SAI_Login laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("INT_Confiance").isVisible()) await ecran.getByTestId("INT_Confiance").check();
-    if (await ecran.getByTestId("SAI_Code2FA").isVisible()) await ecran.getByTestId("SAI_Code2FA").fill("Essai");
-    if (await ecran.getByTestId("SAI_Code2FA1").isVisible()) await ecran.getByTestId("SAI_Code2FA1").fill("Essai");
-    if (await ecran.getByTestId("SAI_MotPasse1").isVisible()) await ecran.getByTestId("SAI_MotPasse1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Login1").isVisible()) await ecran.getByTestId("SAI_Login1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email").isVisible()) await ecran.getByTestId("SAI_Email").fill("Essai");
-    if (await ecran.getByTestId("SAI_Email_MDP").isVisible()) await ecran.getByTestId("SAI_Email_MDP").fill("Essai");
-    if (await ecran.getByTestId("SAI_AncienMotPasse").isVisible()) await ecran.getByTestId("SAI_AncienMotPasse").fill("Essai");
-    if (await ecran.getByTestId("SAI_NouveauMotPasse").isVisible()) await ecran.getByTestId("SAI_NouveauMotPasse").fill("Essai");
-    // SEL_Action : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_MotPasse").isVisible()) await ecran.getByTestId("SAI_MotPasse").fill("Essai");
-    if (await ecran.getByTestId("INT_ConnexionAuto").isVisible()) await ecran.getByTestId("INT_ConnexionAuto").check();
-    await ecran.getByTestId("BTN_MotPasseOublie").click();
-    // Message calculé à l'origine : message traduit non lisible dans les sources.
+    // « Identifiant » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Faire confiance à cet appareil", exact: true }).check();
+    if (await ecran.getByLabel("Code d'authentification", { exact: true }).isVisible()) await ecran.getByLabel("Code d'authentification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Code de vérification", { exact: true }).isVisible()) await ecran.getByLabel("Code de vérification", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).isVisible()) await ecran.getByLabel("Nom d'utilisateur (optionnel)", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(0).fill("Essai");
+    if (await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).isVisible()) await ecran.getByLabel("Adresse e-mail", { exact: true }).nth(1).fill("Essai");
+    if (await ecran.getByLabel("Ancien mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Ancien mot de passe", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Nouveau mot de passe", { exact: true }).isVisible()) await ecran.getByLabel("Nouveau mot de passe", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).isVisible()) await ecran.getByLabel("Mot de passe", { exact: true }).nth(0).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Connexion automatique sur ce poste", exact: true }).check();
+    await ecran.getByRole("link", { name: "Mot de passe oublié ?", exact: true }).click();
+    // Message attendu : message traduit non lisible dans les sources.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 });
