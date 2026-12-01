@@ -1,1264 +1,840 @@
+// Écran construit sur sa maquette (docs/maquettes/fen_apurementsv8.html) : mêmes blocs et classes, branché.
 import { useEffect, useState } from 'react';
+import {
+  alcoolObtenuGateway,
+  type AlcoolObtenu,
+  type ApporteurApurementSv8,
+  type DemandeControleApurementSv8,
+  type ElementControleApurementSv8,
+  type FeuApurementSv8,
+  type LectureApurementSv8,
+  type LigneControleApurement,
+} from '../../../entities/alcool-obtenu';
+import { apportTransfertRepartitionGateway } from '../../../entities/apport-transfert-repartition';
 import { sitesDistilleriesGateway } from '../../../entities/sites-distilleries';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
 import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
-import { produitsGateway } from '../../../entities/produits';
-import { alcoolObtenuGateway } from '../../../entities/alcool-obtenu';
+import { LECTURE_VIDE, cleLigne, couleurFeu, elementsDuFeu, transfertsDeLaLigne, transmettreApurement } from '../model/apurement';
+import {
+  Aide,
+  Avatar,
+  Badge,
+  Choix,
+  Montant,
+  Bouton,
+  BarreOutils,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  CelluleTitre,
+  CaseLibellee,
+  Case,
+  Champ,
+  Espace,
+  FilAriane,
+  GroupeBoutons,
+  GrilleFormulaire,
+  Icone,
+  Libelle,
+  Ligne,
+  MenuDeroulant,
+  Pile,
+  Repli,
+  Saisie,
+  Tableau,
+  ZoneTableau,
+} from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { fermer, navigate } from '../../../shared/router';
+import { fermer, navigate, ouvrir } from '../../../shared/router';
+import { Message, QuestionOuiNon, formatNombre } from '../../../shared/ui';
 
 /**
- * Écran d'origine Fen_ApurementSV8 (« Fen_ApurementSV8 »), lot L10 — Déclarations de récolte et SV8.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Apurement SV8 (page `#/apurement-sv8`, lot L10), fenêtre d'origine sur le modèle Modele_Traitement_Mere
+ * (docs/origine/fen_apurementsv8.md, docs/specs/fen_apurementsv8.md). Opérations serveur : CONTRAT-LOT.md.
+ *
+ * Règles d'origine tenues par le serveur (le message s'affiche tel quel) :
+ * - controles_champs → POST /alcool_obtenu/controler-apurement-sv8 : [DEC-R6] à [DEC-R35], et [COM-R3], [COM-R4],
+ *   [COM-R5], [COM-R7] pour la lecture des bornes Apports[ApurementSV8] CtrlPrctMinALCP / CtrlPrctMaxALCP.
+ *   Règle d'origine : [DEC-R6] … [DEC-R35] — voir la table de CONTRAT-LOT.md (feu, niveau, message).
+ * - Enreg_AlcoolObtenu → POST /alcool_obtenu/enregistrer-apurement-sv8 :
+ *   Règle d'origine : [DEC-R36] si PAS monApurement:bAlcoolObtenuModifie() → « Aucune modification n'a été effectuée sur l'alcool obtenu »
+ *   Règle d'origine : [COM-R11] si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → « [22] »
+ * - Enreg_Transferts → POST /apport_transfert_repartition/enregistrer :
+ *   Règle d'origine : [DEC-R37] si PAS monApurement:bTransfertsModifies() → « Aucune modification n'a été effectuée sur les transferts »
+ * - Enreg_AffectationObtenu → POST /alcool_obtenu/enregistrer-affectation-sv8 :
+ *   Règle d'origine : [DEC-R44] si PAS monApurement:bAffectationlObtenuModifie() → « Aucune modification n'a été effectuée sur la répartition de l'alcool obtenu »
+ *
+ * - Initialiser_Ecran → GET /alcool_obtenu/apurement-sv8?idSiteTravail= (Charger_Objet, Charger_DonnesGlobales) :
+ *   lignes par site × M/L/V, apporteurs et transferts calculés par le serveur ; ces listes sont envoyées au contrôle.
+ *   Colonnes de la maquette absentes de la lecture (total apports analysé / non analysé, transferts entrée / sortie,
+ *   Kg / HL des apports, degré moyen) : laissées vides, à ajouter à la lecture si l'atelier métier les confirme.
+ *
+ * À reprendre (aucune opération serveur dans CONTRAT-LOT.md ni openapi.json) :
+ * - Affectations en mémoire de l'origine : Affecter_Degre, Affecter_AlcoolObtenu (OkPourAffecterAlcoolObtenu,
+ *   [COM-R13], [COM-R14]), Affecter_transferts, Ajuster_SV8Apporteur, AffectationVolumeAlcObtenu (degré recalculé à la
+ *   saisie de l'alcool obtenu), Enregistre_Degres, Enregistre_AjustementSV8 ([COM-R12]).
+ * - Demande_Autorisation(3, …) avant chaque affectation ([COM-R6]) : fournie par la connexion (lot L19).
+ * - Site de travail (paramètre nIdSiteDistillerieTravail) : la page s'ouvre sans paramètre, donc « tous les sites » (0).
  */
+
+/** Site de travail (nIdSiteDistillerieTravail) : la page s'ouvre sans paramètre, donc « tous les sites ». */
+const ID_SITE_TRAVAIL = 0;
+
+/** Types M/L/V de l'origine, libellés de la maquette. */
+const TYPES_MLV: Record<string, string> = { M: 'M · Marcs', L: 'L · Lies', V: 'V · Vins' };
+
+/** Feux de l'origine, un par volet d'onglet (ONG_Assistant[1] à [5]), et le feu de la fenêtre. */
+const CONTROLES: ReadonlyArray<{ id: string; feu: FeuApurementSv8; titre: string }> = [
+  { id: 'ctrl-1', feu: 'AlcoolObtenu', titre: '1 · Alcool obtenu' },
+  { id: 'ctrl-2', feu: 'Transferts', titre: '2 · Lien apports / transports' },
+  { id: 'ctrl-3', feu: 'Degre', titre: '3 · Degré' },
+  { id: 'ctrl-4', feu: 'RepartitionObtenu', titre: "4 · Affectation de l'alcool obtenu" },
+  { id: 'ctrl-5', feu: 'CtrlSV8', titre: '5 · Contrôle SV8 par apporteur' },
+  { id: 'ctrl-6', feu: 'Global', titre: '6 · Validation' },
+];
+
+/** Ligne de la synthèse par site et par type (Table_tabDetailMLVSite) : ligne lue, saisie et sélection. */
+interface LigneSynthese {
+  cle: string;
+  idSite: number;
+  libelleSite: string;
+  typeMLV: string;
+  source: LigneControleApurement;
+  obtenu: string;
+  degre?: number;
+  degreNonArrondi?: number;
+  modifie: boolean;
+  selectionnee: boolean;
+}
+
+type Ton = 'info' | 'succes' | 'erreur';
+
+interface Question {
+  texte: string;
+  detail: string;
+}
+
+/**
+ * Lignes de la synthèse : lignes calculées par la lecture de l'apurement, complétées du degré obtenu des lignes
+ * ALCOOL_OBTENU de la campagne en cours (même site, même type).
+ */
+function lignesSynthese(lues: LigneControleApurement[], obtenus: AlcoolObtenu[], campagne: number | undefined): LigneSynthese[] {
+  const degres = new Map<string, AlcoolObtenu>(
+    obtenus
+      .filter((ligne) => campagne === undefined || ligne.CAMPAGNE === campagne)
+      .map((ligne) => [cleLigne({ IDSITES_DISTILLERIES: ligne.IDSITES_DISTILLERIES ?? 0, TypeMLV: ligne.TypeMLV ?? '' }), ligne]),
+  );
+  return lues.map((ligne) => {
+    const cle = cleLigne(ligne);
+    const obtenu = degres.get(cle);
+    return {
+      cle,
+      idSite: ligne.IDSITES_DISTILLERIES,
+      libelleSite: ligne.libelleSite,
+      typeMLV: ligne.TypeMLV,
+      source: ligne,
+      obtenu: ligne.HLAlcoolObtenu === undefined ? '' : String(ligne.HLAlcoolObtenu),
+      degre: obtenu?.DegreObtenu,
+      degreNonArrondi: obtenu?.DegreObtenuNonarrondi,
+      modifie: false,
+      selectionnee: false,
+    };
+  });
+}
+
+/** Valeur d'une ligne lue, affichée (vide si absente). */
+function valeur(ligne: LigneSynthese, champ: keyof LigneControleApurement, decimales?: number): string {
+  const brut = ligne.source[champ];
+  return typeof brut === 'number' || typeof brut === 'string' ? formatNombre(brut, decimales) : '';
+}
+
+/** Signe d'un écart à la SV8, dit par le texte et la classe (pas par la couleur seule). */
+function signe(valeurBrute: number | string | undefined): 'plus' | 'moins' | undefined {
+  const lu = Number(valeurBrute ?? 0);
+  if (lu > 0) return 'plus';
+  if (lu < 0) return 'moins';
+  return undefined;
+}
+
+function nombreSaisi(valeur: string): number | string | undefined {
+  return valeur.trim() === '' ? undefined : valeur.trim();
+}
+
+function BadgesFeu({ couleur }: Readonly<{ couleur: 'rouge' | 'orange' | 'vert' }>) {
+  return (
+    <Ligne>
+      {couleur === 'rouge' ? (
+        <Badge ton="danger" className="dot">Erreur bloquante</Badge>
+      ) : (
+        <Badge>Pas d'erreur bloquante</Badge>
+      )}
+      {couleur === 'orange' ? (
+        <Badge ton="alerte" className="dot">Alerte à vérifier</Badge>
+      ) : (
+        <Badge>Pas d'alerte</Badge>
+      )}
+      {couleur === 'vert' ? (
+        <Badge ton="succes" className="dot">Conforme</Badge>
+      ) : (
+        <Badge>Non validé</Badge>
+      )}
+    </Ligne>
+  );
+}
+
 export default function ApurementSv8() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sitesDistilleries = useGateway(sitesDistilleriesGateway);
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  const produits = useGateway(produitsGateway);
   const alcoolObtenu = useGateway(alcoolObtenuGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const apportTransfertRepartition = useGateway(apportTransfertRepartitionGateway);
+  const sitesDistilleries = useGateway(sitesDistilleriesGateway);
+  const societe = useGateway(societeGateway);
+
+  const [lignes, setLignes] = useState<LigneSynthese[]>([]);
+  const [lecture, setLecture] = useState<LectureApurementSv8>(LECTURE_VIDE);
+  const [libellesSites, setLibellesSites] = useState<Map<number, string>>(new Map());
+  const [apporteurChoisi, setApporteurChoisi] = useState<number | null>(null);
+  const [questionAjustement, setQuestionAjustement] = useState<ApporteurApurementSv8 | null>(null);
+  const [elements, setElements] = useState<ElementControleApurementSv8[]>([]);
+  const [prctMin, setPrctMin] = useState('');
+  const [prctMax, setPrctMax] = useState('');
+  const [degre, setDegre] = useState('');
+  const [affecterNonAnalyses, setAffecterNonAnalyses] = useState(false);
+  const [affecterFictifs, setAffecterFictifs] = useState(false);
+  const [message, setMessage] = useState('');
+  const [ton, setTon] = useState<Ton>('info');
+  const [question, setQuestion] = useState<Question | null>(null);
+
+  function afficher(texte: string, nouveauTon: Ton) {
+    setMessage(texte);
+    setTon(nouveauTon);
+  }
+
+  /** controles_champs : feux calculés par le serveur ; rien n'est enregistré. */
+  async function controler(courantes: LigneSynthese[] = lignes, apporteurs: ApporteurApurementSv8[] = lecture.apporteurs) {
+    const demande: DemandeControleApurementSv8 = {
+      idSiteTravail: ID_SITE_TRAVAIL,
+      prctMin: nombreSaisi(prctMin),
+      prctMax: nombreSaisi(prctMax),
+      alcoolObtenuModifie: courantes.some((ligne) => ligne.modifie),
+      // Degrés et transferts : aucune modification possible dans cette page (affectations À reprendre).
+      degresModifies: false,
+      transfertsModifies: false,
+      lignes: courantes.map((ligne) => ({ ...ligne.source, HLAlcoolObtenu: nombreSaisi(ligne.obtenu) })),
+      apporteurs: apporteurs.map((apporteur) => ({
+        IDAPPORTEURS: apporteur.IDAPPORTEURS,
+        RAISON_SOCIALE: apporteur.RAISON_SOCIALE,
+        CODE_APPORTEUR: apporteur.CODE_APPORTEUR,
+        rSV8: apporteur.rSV8,
+        rDiffALCP_SV8: apporteur.rDiffALCP_SV8,
+        rDiffObtenu_SV8: apporteur.rDiffObtenu_SV8,
+        rAffectable: apporteur.rAffectable,
+      })),
+    };
+    try {
+      const resultat = await alcoolObtenu.controlerApurementSv8(demande);
+      setElements(resultat.elements);
+    } catch (cause) {
+      afficher((cause as Error).message, 'erreur');
+    }
+  }
+
+  /** Initialiser_Ecran(bCharger) : lecture de l'apurement (Charger_Objet) puis controles_champs. */
+  async function charger() {
+    try {
+      const [lue, societes, sites, obtenus] = await Promise.all([alcoolObtenu.lireApurementSv8(ID_SITE_TRAVAIL), societe.list(), sitesDistilleries.list(), alcoolObtenu.list()]);
+      setLecture(lue);
+      setLibellesSites(new Map(sites.map((site) => [site.IDSITES_DISTILLERIES ?? 0, site.LIBELLE ?? ''])));
+      const synthese = lignesSynthese(lue.lignes, obtenus, societes[0]?.CampagneEnCours);
+      setLignes(synthese);
+      await controler(synthese, lue.apporteurs);
+    } catch (cause) {
+      afficher((cause as Error).message, 'erreur');
+    }
+  }
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sites_distilleries", () => sitesDistilleries.list()], ["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()], ["/produits", () => produits.list()], ["/alcool_obtenu", () => alcoolObtenu.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
+    void charger();
+    // Chargement à l'ouverture seulement (déclarations globales de l'origine).
   }, []);
 
-  async function bouton() {
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : appel Ajuster_Transfert
-    navigate("apur-sv8-modif-transfert");
+  function changerObtenu(cle: string, valeur: string) {
+    // À reprendre : COL_Degre = monApurement:AffectationVolumeAlcObtenu(…) (degré recalculé par l'objet d'apurement).
+    setLignes((courantes) => courantes.map((ligne) => (ligne.cle === cle ? { ...ligne, obtenu: valeur, modifie: true } : ligne)));
   }
 
-  async function bouton2() {
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : appel Ajuster_Transfert
-    navigate("apur-sv8-modif-transfert");
+  function basculerSelection(cle: string) {
+    setLignes((courantes) => courantes.map((ligne) => (ligne.cle === cle ? { ...ligne, selectionnee: !ligne.selectionnee } : ligne)));
   }
 
-  async function enregistrer() {
-    // Règle d'origine : [Fen_ApurementSV8/Enreg_AlcoolObtenu/R1] si PAS monApurement:bAlcoolObtenuModifie() → le message « Aucune modification n'a été effectuée sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Surcharge_WL/HEnregistre/R1] si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → le message « [22] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue ToastAffiche
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Enreg_AlcoolObtenu
-    setMessage("« Enregistrer » : à réaliser.");
+  const selection = lignes.filter((ligne) => ligne.selectionnee);
+
+  /** Détail(s) : Détail des messages reçoit les éléments du feu (aucun n'est déblocable à l'origine). */
+  function detail(feu: FeuApurementSv8, titre: string) {
+    const gestionFeux = { elements: elementsDuFeu(elements, feu), clesDebloquees: [] };
+    ouvrir('detail-des-messages', { gestionFeux, bValiderAnnule: false, sTitreFenetre: titre });
   }
 
-  async function detailS() {
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
+  /** Déverrouiller : Debloquer_TousFeuxRouge ne lève que les éléments déblocables ; aucun ne l'est à l'origine. */
+  function deverrouiller() {
+    // Ajouter_Element est toujours appelé sans bDeblocable (faux par défaut) : les feux restent inchangés.
   }
 
-  async function actualiser() {
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
+  /** « Enregistrer » de la synthèse (Enreg_AlcoolObtenu), puis Initialiser_Ecran(faux). */
+  async function enregistrerAlcoolObtenu() {
+    try {
+      await alcoolObtenu.enregistrerApurementSv8({
+        lignes: lignes.map((ligne) => ({
+          IDSITES_DISTILLERIES: ligne.idSite,
+          TypeMLV: ligne.typeMLV,
+          HLAlcoolObtenu: nombreSaisi(ligne.obtenu),
+          DegreObtenu: ligne.degre,
+          DegreObtenuNonarrondi: ligne.degreNonArrondi,
+          modifie: ligne.modifie,
+        })),
+      });
+      const enregistrees = lignes.map((ligne) => ({ ...ligne, modifie: false }));
+      setLignes(enregistrees);
+      afficher('Enregistré.', 'succes');
+      await controler(enregistrees);
+    } catch (cause) {
+      afficher((cause as Error).message, 'erreur');
+    }
   }
 
-  async function deverrouillerLesErreursBloquantes() {
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
+  /** « Enregistrer » des transferts (Enreg_Transferts) : aucun transfert modifié dans cette page. */
+  async function enregistrerTransferts() {
+    try {
+      // À reprendre : transferts modifiés par « Affecter les transferts » ou par la page des transferts (en mémoire à l'origine).
+      await apportTransfertRepartition.enregistrerTransferts({ transferts: [] });
+      afficher('Enregistré.', 'succes');
+      await controler();
+    } catch (cause) {
+      afficher((cause as Error).message, 'erreur');
+    }
   }
 
-  async function btnDetail() {
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
+  /** « Enregistrer » de la répartition de l'alcool obtenu (Enreg_AffectationObtenu). */
+  async function enregistrerAffectation() {
+    try {
+      // repartitionEffectuee : vrai après Affecter_AlcoolObtenu (À reprendre) ; le serveur répond [DEC-R44] ou 501.
+      await alcoolObtenu.enregistrerAffectationSv8({
+        lignes: lignes.map((ligne) => ({ IDSITES_DISTILLERIES: ligne.idSite, TypeMLV: ligne.typeMLV, repartitionEffectuee: false })),
+      });
+      afficher('Enregistré.', 'succes');
+      await controler();
+    } catch (cause) {
+      afficher((cause as Error).message, 'erreur');
+    }
   }
 
-  async function actualiser2() {
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
+  /** « Enregistrer » des degrés (Enreg_degres). */
+  function enregistrerDegres() {
+    // Règle d'origine : [DEC-R41] si PAS monApurement:bDegreModifies() → « Aucune modification n'a été effectuée sur les degrés »
+    // Aucun degré n'est modifiable ici (Affecter_Degre À reprendre) : la condition est toujours vraie.
+    // Règle d'origine : [COM-R12] (ZRechercheAvecBlocage dans Enregistre_Degres) — À reprendre avec l'enregistrement.
+    afficher("Aucune modification n'a été effectuée sur les degrés", 'info');
   }
 
-  async function deverrouillerLesErreursBloquantes2() {
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
+  /** « Enregistrer » du contrôle SV8 (Enreg_AjustementSV8). */
+  function enregistrerAjustements() {
+    // Règle d'origine : [DEC-R45] si PAS monApurement:bAjustementsEffectues() → « Aucun ajustement n'a été effectué »
+    // Aucun ajustement n'est possible ici (Ajuster_SV8Apporteur À reprendre) : la condition est toujours vraie.
+    afficher("Aucun ajustement n'a été effectué", 'info');
   }
 
-  async function enregistrer2() {
-    // Règle d'origine : [Fen_ApurementSV8/Enreg_Transferts/R1] si PAS monApurement:bTransfertsModifies() → le message « Aucune modification n'a été effectuée sur les transferts » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : modification APPORT_TRANSFERT_REPARTITION (ligne ou valeurs à déterminer)
-    // À reprendre : suppression APPORT_TRANSFERT_REPARTITION (ligne ou valeurs à déterminer)
-    // À reprendre : création APPORT_TRANSFERT_REPARTITION (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue ToastAffiche
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue erreur
-    // À reprendre : appel Enreg_Transferts
-    setMessage("« Enregistrer » : à réaliser.");
+  /** « Affecter le degré » (Affecter_Degre). */
+  function affecterDegre() {
+    // Règle d'origine : [DEC-R38] si Degré à appliquer = 0 → « Aucun degré n'est saisi ! »
+    const valeur = Number(degre.replace(',', '.'));
+    if (!Number.isFinite(valeur) || valeur === 0) {
+      afficher("Aucun degré n'est saisi !", 'info');
+      return;
+    }
+    // Règle d'origine : [DEC-R39] si TableSelect(Table_tabDetailMLVSite) <= 0 → « Aucune ligne sélectionnée »
+    if (selection.length === 0) {
+      afficher('Aucune ligne sélectionnée', 'info');
+      return;
+    }
+    // Règle d'origine : [COM-R6] Demande_Autorisation(3, "Affectation du degré") → « Accès protégé niveau [n] refusé. »
+    // Règle d'origine : [DEC-R40] si tabDemandes..Occurrence = 0 → « Aucune ligne affectable n'a été sélectionnée »
+    // À reprendre : Demande_Autorisation (connexion), lignes affectables (apports sans degré, non analysés) et
+    // monApurement:Affecter_Degre : aucune opération serveur.
   }
 
-  async function btnDetail2() {
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
+  /** « Affecter l'alcool obtenu » (Affecter_AlcoolObtenu). */
+  function affecterAlcoolObtenu() {
+    // Règle d'origine : [DEC-R42] si TableSelect(Table_tabDetailMLVSite) <= 0 → « Aucune ligne sélectionnée »
+    if (selection.length === 0) {
+      afficher('Aucune ligne sélectionnée', 'info');
+      return;
+    }
+    // Règle d'origine : [COM-R6] Demande_Autorisation(3, "Affectation de l'alcool obtenu")
+    // Règle d'origine : [COM-R13] si :DonneLigneDetail(…) = Null → OkPourAffecterAlcoolObtenu renvoie Faux
+    // Règle d'origine : [COM-R14] si bTesterAussiDegreAZero ET m_DEGRE = 0 → CtrlApportsAffectes renvoie Faux
+    // Règle d'origine : [DEC-R43] si tabDemandes..Occurrence = 0 → « Aucune ligne affectable n'a été sélectionnée »
+    // À reprendre : monApurement:OkPourAffecterAlcoolObtenu et Affecter_AlcoolObtenu : aucune opération serveur.
   }
 
-  async function actualiser3() {
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
+  /** « Affecter les transferts » › entrants / sortants / les deux (Affecter_Transferts). */
+  function affecterTransferts(entrants: boolean, sortants: boolean) {
+    const titres = [entrants ? 'entrants' : '', sortants ? 'sortants' : ''].filter(Boolean);
+    // Règle d'origine : [DEC-R48] si TableSelect(Table_tabDetailMLVSite) <= 0 → « Aucune ligne sélectionnée »
+    if (selection.length === 0) {
+      afficher('Aucune ligne sélectionnée', 'info');
+      return;
+    }
+    // Règle d'origine : [DEC-R49] si OuiNon("Vous allez affecter les apports aux transferts … Continuer?") <> Oui → RETOUR
+    setQuestion({
+      texte: `Vous allez affecter les apports aux transferts ${titres.join(' et ')} sélectionnés`,
+      detail: 'Toutes les affectations existantes sur les transferts concernés vont être perdues\nContinuer?',
+    });
   }
 
-  async function deverrouillerLesErreursBloquantes3() {
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
+  function confirmerAffectationTransferts() {
+    setQuestion(null);
+    // Règle d'origine : [COM-R6] Demande_Autorisation(3, "Affectation des apports sur les transferts")
+    // À reprendre : Demande_Autorisation (connexion) et monApurement:Affecter_transferts : aucune opération serveur.
   }
 
-  async function affecterLeDegre() {
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Degre/R1] si SAI_Degre = 0 → le message « Aucun degré n'est saisi ! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Degre/R2] si TableSelect(Table_tabDetailMLVSite) <= 0 → le message « Aucune ligne sélectionnée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Degre/R3] si tabDemandes..Occurrence = 0 → le message « Aucune ligne affectable n'a été sélectionnée » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue ouinon
-    // À reprendre : appel Affecter_Degre
-    setMessage("« Affecter le degré » : à réaliser.");
+  /** « Ajustement de l'obtenu » et double clic sur le tableau des apporteurs (Ajuster_Apporteur). */
+  function ajusterApporteur() {
+    // Règle d'origine : [DEC-R46] si TableSelect(Table_tabApporteurs) <= 0 → « Aucune ligne sélectionnée »
+    const choisi = lecture.apporteurs.find((apporteur) => apporteur.IDAPPORTEURS === apporteurChoisi);
+    if (!choisi) {
+      afficher('Aucune ligne sélectionnée', 'info');
+      return;
+    }
+    // Règle d'origine : [DEC-R47] si rDiffALCP_SV8 < 0 ET ouinon("L'alcool puissance est inférieur au volume SV8 !", …) <> oui → RETOUR
+    if (Number(choisi.rDiffALCP_SV8 ?? 0) < 0) {
+      setQuestionAjustement(choisi);
+      return;
+    }
+    ouvrirAjustement(choisi);
   }
 
-  async function enregistrer3() {
-    // Règle d'origine : [Fen_ApurementSV8/Enreg_degres/R1] si PAS monApurement:bDegreModifies() → le message « Aucune modification n'a été effectuée sur les degrés » est affiché
-    // Règle d'origine : [Procedures_Globales_ClientX/ZRechercheAvecBlocage/R1] si PAS HLitRecherchePremier(sFichierHFSQL, sRubriqueID, nIdRecherche) → `Procedures_Globales_ClientX.ZRechercheAvecBlocage` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : modification APPORTS (ligne ou valeurs à déterminer)
-    // À reprendre : modification apports (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue ToastAffiche
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Enreg_degres
-    setMessage("« Enregistrer » : à réaliser.");
+  /**
+   * monApurement:Ajuster_SV8Apporteur (docs/origine/procedures.md l. 1489-1498) : l'apporteur qui apure
+   * (rDiffObtenu_SV8 > 0) est passé comme donneur, sinon comme receveur ; l'objet d'apurement est transmis.
+   */
+  function ouvrirAjustement(choisi: ApporteurApurementSv8) {
+    setQuestionAjustement(null);
+    const apure = Number(choisi.rDiffObtenu_SV8 ?? 0) > 0;
+    transmettreApurement({ lecture, apporteurs: { idApure: apure ? choisi.IDAPPORTEURS : 0, idNonApure: apure ? 0 : choisi.IDAPPORTEURS } });
+    navigate('ajustement-obtenu');
   }
 
-  async function affecterLAlcoolObtenu() {
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_AlcoolObtenu/R1] si TableSelect(Table_tabDetailMLVSite) <= 0 → le message « Aucune ligne sélectionnée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_AlcoolObtenu/R2] si tabDemandes..Occurrence = 0 → le message « Aucune ligne affectable n'a été sélectionnée » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [clApurementSV8/OkPourAffecterAlcoolObtenu/R1] si :DonneLigneDetail(nIdsiteATester, sTypeMLVATester) = Null → `monApurement:OkPourAffecterAlcoolObtenu` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clAPPORT_TRANSFERT_ApurementSV8/CtrlApportsAffectes/R1] si bTesterAussiDegreAZero ET monApportLie:monApport:m_DEGRE = 0 → `monTransfert:CtrlApportsAffectes` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue info
-    // À reprendre : appel Affecter_AlcoolObtenu
-    setMessage("« Affecter l'alcool obtenu » : à réaliser.");
+  /** Détail trs entrée / sortie (Ajuster_Transfert) : la ligne courante de la synthèse (la première cochée, sinon la première). */
+  function detailTransferts(entrants: boolean) {
+    const courante = selection[0] ?? lignes[0];
+    if (!courante) return;
+    // Détail trs entrée / Sortie : si COL_NbTrsIn / COL_NbTrsOut > 0 (nombre de transferts de la ligne, lu dans la lecture).
+    const choix = { entrants, idSite: courante.idSite, typeMLV: courante.typeMLV };
+    if (transfertsDeLaLigne(lecture.transferts, choix).length === 0) return;
+    transmettreApurement({ lecture, transferts: choix });
+    navigate('apur-sv8-modif-transfert');
   }
 
-  async function enregistrer4() {
-    // Règle d'origine : [Fen_ApurementSV8/Enreg_AffectationObtenu/R1] si PAS monApurement:bAffectationlObtenuModifie() → le message « Aucune modification n'a été effectuée sur la répartition de l'alcool obtenu » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : modification ALCOOL_OBTENU (ligne ou valeurs à déterminer)
-    // À reprendre : création ALCOOL_OBTENU (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Enreg_AffectationObtenu
-    setMessage("« Enregistrer » : à réaliser.");
-  }
-
-  async function btnDetail3() {
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
-  }
-
-  async function actualiser4() {
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
-  }
-
-  async function deverrouillerLesErreursBloquantes4() {
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
-  }
-
-  async function enregistrer5() {
-    // Règle d'origine : [Fen_ApurementSV8/Enreg_AjustementSV8/R1] si PAS monApurement:bAjustementsEffectues() → le message « Aucun ajustement n'a été effectué » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Enreg_AjustementSV8
-    setMessage("« Enregistrer » : à réaliser.");
-  }
-
-  async function ajustementDeLObtenu() {
-    // Règle d'origine : [Fen_ApurementSV8/Ajuster_Apporteur/R1] si TableSelect(Table_tabApporteurs) <= 0 → le message « Aucune ligne sélectionnée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Ajuster_Apporteur/R2] si Table_tabApporteurs[nIndice].rDiffALCP_SV8 < 0 ET ouinon("L'alcool puissance est inférieur au volume SV8 !", "L'apporteur ne pourra pas apurer le SV8 sans forcer l'apurement!", "Procéder tout de même à l'ajustement?") <> oui → le message « L'alcool puissance est inférieur au volume SV8 ! L'apporteur ne pourra pas apurer le SV8 sans forcer l'apurement! Procéder tout de même à l'ajustement? » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : dialogue info
-    // À reprendre : dialogue ouinon
-    // À reprendre : appel Ajuster_Apporteur
-    navigate("ajustement-obtenu");
-  }
-
-  async function btnDetail4() {
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
-  }
-
-  async function actualiser5() {
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
-  }
-
-  async function deverrouillerLesErreursBloquantes5() {
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
-  }
-
-  async function affecterLesTransfertsEntrants() {
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Transferts/R1] si TableSelect(Table_tabDetailMLVSite) <= 0 → le message « Aucune ligne sélectionnée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Transferts/R2] si OuiNon("Vous allez affecter les apports aux transferts " + sTitreTransfert + " sélectionnés" + RC + "Toutes les affectations existantes sur les transferts concernés vont être perdues" + RC + "Continuer?") <> Oui → le message « Vous allez affecter les apports aux transferts [sTitreTransfert] sélectionnés Toutes les affectations existantes sur les transferts concernés vont être perdues Continuer? » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Transferts/R1] si TableSelect(Table_tabDetailMLVSite) <= 0 → le message « Aucune ligne sélectionnée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue OuiNon
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Affecter_Transferts
-    setMessage("« bouton « Affecter les transferts » › Affecter les transferts entrants » : à réaliser.");
-  }
-
-  async function affecterLesTransfertsSortants() {
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Transferts/R1] si TableSelect(Table_tabDetailMLVSite) <= 0 → le message « Aucune ligne sélectionnée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Transferts/R2] si OuiNon("Vous allez affecter les apports aux transferts " + sTitreTransfert + " sélectionnés" + RC + "Toutes les affectations existantes sur les transferts concernés vont être perdues" + RC + "Continuer?") <> Oui → le message « Vous allez affecter les apports aux transferts [sTitreTransfert] sélectionnés Toutes les affectations existantes sur les transferts concernés vont être perdues Continuer? » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Transferts/R1] si TableSelect(Table_tabDetailMLVSite) <= 0 → le message « Aucune ligne sélectionnée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue OuiNon
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Affecter_Transferts
-    setMessage("« bouton « Affecter les transferts » › Affecter les transferts sortants » : à réaliser.");
-  }
-
-  async function affecterLesTransfertsEntrantsEtSortants() {
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Transferts/R1] si TableSelect(Table_tabDetailMLVSite) <= 0 → le message « Aucune ligne sélectionnée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Transferts/R2] si OuiNon("Vous allez affecter les apports aux transferts " + sTitreTransfert + " sélectionnés" + RC + "Toutes les affectations existantes sur les transferts concernés vont être perdues" + RC + "Continuer?") <> Oui → le message « Vous allez affecter les apports aux transferts [sTitreTransfert] sélectionnés Toutes les affectations existantes sur les transferts concernés vont être perdues Continuer? » est affiché
-    // Règle d'origine : [Gestion_Niveau_Securite/Demande_Autorisation/R1] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/Affecter_Transferts/R1] si TableSelect(Table_tabDetailMLVSite) <= 0 → le message « Aucune ligne sélectionnée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue OuiNon
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Affecter_Transferts
-    setMessage("« bouton « Affecter les transferts » › Affecter les transferts entrants et sortants » : à réaliser.");
-  }
-
-  async function valider() {
-    // À reprendre : appel RAD_VALIDE
-    setMessage("« Valider » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function btnDetail5() {
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
-  }
-
-  async function actualiser6() {
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
-  }
-
-  async function deverrouillerLesErreursBloquantes6() {
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
-  }
-
-  async function btnDetail6() {
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
-  }
-
-  async function actualiser7() {
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R1] si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R2] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R3] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R4] si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R5] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R6] si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R7] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R8] si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R9] si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R10] si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R11] si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R12] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R13] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R14] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R15] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R16] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R17] si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R18] si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R19] si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R20] si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R21] si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R22] si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R23] si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R24] si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R25] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R26] si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R27] si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R28] si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R29] si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // Règle d'origine : [Fen_ApurementSV8/controles_champs/R30] si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
-  }
-
-  async function deverrouillerLesErreursBloquantes7() {
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
+  /** Valider (RAD_VALIDE) : procédure vide à l'origine. */
+  function valider() {
+    // RAD_VALIDE ne contient aucun traitement (docs/origine/fen_apurementsv8.md l. 123).
   }
 
   return (
-    <section className="screen" data-ecran={"Fen_ApurementSV8"}>
-      <h1>{"Fen_ApurementSV8"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Site"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"COL_Site"} value={values["COL_Site"] ?? ''} onChange={(event) => change("COL_Site", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"M/L/V"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"COL_TypeMLV"} value={values["COL_TypeMLV"] ?? ''} onChange={(event) => change("COL_TypeMLV", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Kg"}</span>
-          <input data-testid={"COL_KgApport"} value={values["COL_KgApport"] ?? ''} onChange={(event) => change("COL_KgApport", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"HL"}</span>
-          <input data-testid={"COL_VolApport"} value={values["COL_VolApport"] ?? ''} onChange={(event) => change("COL_VolApport", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Analysé"}</span>
-          <input data-testid={"COL_AlcpApportAnalyse"} value={values["COL_AlcpApportAnalyse"] ?? ''} onChange={(event) => change("COL_AlcpApportAnalyse", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Sans D°"}</span>
-          <input data-testid={"COL_NbApportSansDegre"} value={values["COL_NbApportSansDegre"] ?? ''} onChange={(event) => change("COL_NbApportSansDegre", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Non Analysé"}</span>
-          <input data-testid={"COL_AlcpApportNonAnalyse"} value={values["COL_AlcpApportNonAnalyse"] ?? ''} onChange={(event) => change("COL_AlcpApportNonAnalyse", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Total apports"}</span>
-          <input data-testid={"COL_AlcpApport"} value={values["COL_AlcpApport"] ?? ''} onChange={(event) => change("COL_AlcpApport", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Trs. Entrée"}</span>
-          <input data-testid={"COL_AlcpTransfertIn"} value={values["COL_AlcpTransfertIn"] ?? ''} onChange={(event) => change("COL_AlcpTransfertIn", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Trs. Sortie"}</span>
-          <input data-testid={"COL_AlcpTransfertOut"} value={values["COL_AlcpTransfertOut"] ?? ''} onChange={(event) => change("COL_AlcpTransfertOut", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Alcool apporté"}</span>
-          <input data-testid={"COL_ALCPTotal"} value={values["COL_ALCPTotal"] ?? ''} onChange={(event) => change("COL_ALCPTotal", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Alcool obtenu"}</span>
-          <input data-testid={"COL_HLAlcoolObtenu"} value={values["COL_HLAlcoolObtenu"] ?? ''} onChange={(event) => change("COL_HLAlcoolObtenu", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Kg Total"}</span>
-          <input data-testid={"COL_KgTotal"} value={values["COL_KgTotal"] ?? ''} onChange={(event) => change("COL_KgTotal", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"HL Total"}</span>
-          <input data-testid={"COL_HLTotal"} value={values["COL_HLTotal"] ?? ''} onChange={(event) => change("COL_HLTotal", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Degré obtenu"}</span>
-          <input data-testid={"COL_Degre"} value={values["COL_Degre"] ?? ''} onChange={(event) => change("COL_Degre", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"D° Moyen"}</span>
-          <input data-testid={"COL_DegreMoyen"} value={values["COL_DegreMoyen"] ?? ''} onChange={(event) => change("COL_DegreMoyen", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NbTrsOut"}</span>
-          <input data-testid={"COL_NbTrsOut"} value={values["COL_NbTrsOut"] ?? ''} onChange={(event) => change("COL_NbTrsOut", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"NbTrsIn"}</span>
-          <input data-testid={"COL_NbTrsIn"} value={values["COL_NbTrsIn"] ?? ''} onChange={(event) => change("COL_NbTrsIn", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Nb non analysé"}</span>
-          <input data-testid={"COL_NbApportNonAnalyse"} value={values["COL_NbApportNonAnalyse"] ?? ''} onChange={(event) => change("COL_NbApportNonAnalyse", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Kg Entrée"}</span>
-          <input data-testid={"COL_KgTrsEntree"} value={values["COL_KgTrsEntree"] ?? ''} onChange={(event) => change("COL_KgTrsEntree", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"HL entrée"}</span>
-          <input data-testid={"COL_HLTrsEntree"} value={values["COL_HLTrsEntree"] ?? ''} onChange={(event) => change("COL_HLTrsEntree", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Kg Sortie"}</span>
-          <input data-testid={"COL_KgTrsSortie"} value={values["COL_KgTrsSortie"] ?? ''} onChange={(event) => change("COL_KgTrsSortie", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"HL Sortie"}</span>
-          <input data-testid={"COL_HLTrsSortie"} value={values["COL_HLTrsSortie"] ?? ''} onChange={(event) => change("COL_HLTrsSortie", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"GP Sans D°"}</span>
-          <input data-testid={"COL_GPSansDeg"} value={values["COL_GPSansDeg"] ?? ''} onChange={(event) => change("COL_GPSansDeg", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"GP non analysé"}</span>
-          <input data-testid={"COL_GPNonAnalyse"} value={values["COL_GPNonAnalyse"] ?? ''} onChange={(event) => change("COL_GPNonAnalyse", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Répartis sans D°"}</span>
-          <input data-testid={"COL_RepSansDeg"} value={values["COL_RepSansDeg"] ?? ''} onChange={(event) => change("COL_RepSansDeg", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"et"}</span>
-          <input data-testid={"SAI_PrctMaxObtenu"} value={values["SAI_PrctMaxObtenu"] ?? ''} onChange={(event) => change("SAI_PrctMaxObtenu", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"L'alcool obtenu doit être compris entre"}</span>
-          <input data-testid={"SAI_PrctMinObtenu"} value={values["SAI_PrctMinObtenu"] ?? ''} onChange={(event) => change("SAI_PrctMinObtenu", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Degré à appliquer"}</span>
-          <input data-testid={"SAI_Degre"} value={values["SAI_Degre"] ?? ''} onChange={(event) => change("SAI_Degre", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"INT_AffecterNonAnalyses"} checked={values["INT_AffecterNonAnalyses"] === 'true'} onChange={(event) => change("INT_AffecterNonAnalyses", String(event.target.checked))} />
-          {"Affecter aussi les d° non analysés"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"INT_AffecterFictifs"} checked={values["INT_AffecterFictifs"] === 'true'} onChange={(event) => change("INT_AffecterFictifs", String(event.target.checked))} />
-          {"Affecter aussi les d° non analysés"}
-        </label>
-        <label className="field">
-          <span>{"m_IDAPPORTEURS"}</span>
-          <input data-testid={"m_IDAPPORTEURS"} value={values["m_IDAPPORTEURS"] ?? ''} onChange={(event) => change("m_IDAPPORTEURS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Site apporteur"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"m_IDSITES_DISTILLERIES"} value={values["m_IDSITES_DISTILLERIES"] ?? ''} onChange={(event) => change("m_IDSITES_DISTILLERIES", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"CVI"}</span>
-          <input data-testid={"m_NOCVI_EVV"} value={values["m_NOCVI_EVV"] ?? ''} onChange={(event) => change("m_NOCVI_EVV", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code"}</span>
-          <input data-testid={"m_CODE_APPORTEUR"} value={values["m_CODE_APPORTEUR"] ?? ''} onChange={(event) => change("m_CODE_APPORTEUR", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Nom"}</span>
-          <input data-testid={"m_RAISON_SOCIALE"} value={values["m_RAISON_SOCIALE"] ?? ''} onChange={(event) => change("m_RAISON_SOCIALE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"SV8"}</span>
-          <input data-testid={"rSV8"} value={values["rSV8"] ?? ''} onChange={(event) => change("rSV8", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"A.P. Marcs"}</span>
-          <input data-testid={"rALCP_M"} value={values["rALCP_M"] ?? ''} onChange={(event) => change("rALCP_M", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"A.P. Lies"}</span>
-          <input data-testid={"rALCP_L"} value={values["rALCP_L"] ?? ''} onChange={(event) => change("rALCP_L", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"A.P. Vin"}</span>
-          <input data-testid={"rALCP_V"} value={values["rALCP_V"] ?? ''} onChange={(event) => change("rALCP_V", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"A.P. Total"}</span>
-          <input data-testid={"rALCP_total"} value={values["rALCP_total"] ?? ''} onChange={(event) => change("rALCP_total", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Diff. SV8"}</span>
-          <input data-testid={"rDiffALCP_SV8"} value={values["rDiffALCP_SV8"] ?? ''} onChange={(event) => change("rDiffALCP_SV8", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"A.O. Marcs"}</span>
-          <input data-testid={"rALCObtenu_M"} value={values["rALCObtenu_M"] ?? ''} onChange={(event) => change("rALCObtenu_M", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"A.O. Lies"}</span>
-          <input data-testid={"rALCObtenu_L"} value={values["rALCObtenu_L"] ?? ''} onChange={(event) => change("rALCObtenu_L", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"A.O. Vins"}</span>
-          <input data-testid={"rALCObtenu_V"} value={values["rALCObtenu_V"] ?? ''} onChange={(event) => change("rALCObtenu_V", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"A.O. Total"}</span>
-          <input data-testid={"rALCObtenu_total"} value={values["rALCObtenu_total"] ?? ''} onChange={(event) => change("rALCObtenu_total", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Diff. SV8"}</span>
-          <input data-testid={"rDiffObtenu_SV8"} value={values["rDiffObtenu_SV8"] ?? ''} onChange={(event) => change("rDiffObtenu_SV8", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Affectable"}</span>
-          <input data-testid={"rAffectable"} value={values["rAffectable"] ?? ''} onChange={(event) => change("rAffectable", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"BTN_DetailTrsEntree"} onClick={() => void bouton()}>
-          {"Bouton"}
-        </button>
-        <button type="button" data-testid={"BTN_DetailTrsSortie"} onClick={() => void bouton2()}>
-          {"Bouton"}
-        </button>
-        <button type="button" data-testid={"BTN_EnregistrerAlcoolObtenu"} onClick={() => void enregistrer()}>
-          {"Enregistrer"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void detailS()}>
-          {"Détail(s)"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail()}>
-          {"Btn_Detail"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser2()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes2()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
-        <button type="button" data-testid={"BTN_EnregistrerTransferts"} onClick={() => void enregistrer2()}>
-          {"Enregistrer"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail2()}>
-          {"Btn_Detail"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser3()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes3()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
-        <button type="button" data-testid={"BTN_AffecterDegre"} onClick={() => void affecterLeDegre()}>
-          {"Affecter le degré"}
-        </button>
-        <button type="button" data-testid={"BTN_EnregistrerDegre"} onClick={() => void enregistrer3()}>
-          {"Enregistrer"}
-        </button>
-        <button type="button" data-testid={"BTN_AffecterAlcoolObtenu"} onClick={() => void affecterLAlcoolObtenu()}>
-          {"Affecter l'alcool obtenu"}
-        </button>
-        <button type="button" data-testid={"BTN_EnregistrerAffectationObtenu"} onClick={() => void enregistrer4()}>
-          {"Enregistrer"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail3()}>
-          {"Btn_Detail"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser4()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes4()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
-        <button type="button" data-testid={"BTN_EnregistrerCTRSV8"} onClick={() => void enregistrer5()}>
-          {"Enregistrer"}
-        </button>
-        <button type="button" data-testid={"BTN_AjusteObtenu"} onClick={() => void ajustementDeLObtenu()}>
-          {"Ajustement de l'obtenu"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail4()}>
-          {"Btn_Detail"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser5()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes5()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
-        <button type="button" data-testid={"OPT_Entrant"} onClick={() => void affecterLesTransfertsEntrants()}>
-          {"bouton « Affecter les transferts » › Affecter les transferts entrants"}
-        </button>
-        <button type="button" data-testid={"OPT_Sortant"} onClick={() => void affecterLesTransfertsSortants()}>
-          {"bouton « Affecter les transferts » › Affecter les transferts sortants"}
-        </button>
-        <button type="button" data-testid={"OPT_Tous"} onClick={() => void affecterLesTransfertsEntrantsEtSortants()}>
-          {"bouton « Affecter les transferts » › Affecter les transferts entrants et sortants"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void valider()}>
-          {"Valider"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail5()}>
-          {"Btn_Detail"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser6()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes6()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail6()}>
-          {"Btn_Detail"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser7()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes7()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
+    <div data-page="apurement-sv8">
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Apurement SV8</span>
+      </FilAriane>
+
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Apurement SV8 - Tout sites</h1>
+          <p className="page-subtitle">Contrôle de l'alcool apporté et de l'alcool obtenu, site par site puis apporteur par apporteur.</p>
+        </div>
       </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+
+      <Pile data-page="apurement-sv8">
+        <Carte aria-labelledby="titre-controles">
+          <CarteEnTete>
+            <CarteTitre id="titre-controles">État des contrôles</CarteTitre>
+            <CarteSousTitre>Feux des règles métier, étape par étape</CarteSousTitre>
+          </CarteEnTete>
+          <ZoneTableau>
+            <Tableau>
+              <caption>État des règles métier de l'apurement SV8</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Contrôle</th>
+                  <th scope="col">État</th>
+                  <th scope="col" className="table__actions">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {CONTROLES.map((controle) => (
+                  <tr key={controle.id}>
+                    <th scope="row" id={controle.id}>
+                      {controle.titre}
+                    </th>
+                    <td>
+                      <BadgesFeu couleur={couleurFeu(elementsDuFeu(elements, controle.feu))} />
+                    </td>
+                    <td className="table__actions">
+                      <GroupeBoutons>
+                        <a
+                          className="btn btn--ghost btn--small"
+                         
+                          href="#/detail-des-messages"
+                          aria-describedby={controle.id}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            detail(controle.feu, controle.titre);
+                          }}
+                        >
+                          <Icone nom="info" />
+                          Détail(s)
+                        </a>
+                        <Bouton variante="fantome" taille="petit" aria-describedby={controle.id} onClick={() => void controler()}>
+                          <Icone nom="refresh" />
+                          Actualiser
+                        </Bouton>
+                        <MenuDeroulant libelle="Plus d'actions">
+                          <Bouton aria-describedby={controle.id} onClick={deverrouiller}>
+                            <Icone nom="lock" />
+                            Déverrouiller les erreurs bloquantes
+                          </Bouton>
+                        </MenuDeroulant>
+                      </GroupeBoutons>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tableau>
+          </ZoneTableau>
+        </Carte>
+
+        <Repli open titre={<h2 className="card__title" id="titre-sites">Synthèse par site</h2>}>
+          <BarreOutils>
+            <span className="muted" id="titre-transferts">
+              Transferts
+            </span>
+            <a className="btn btn--ghost btn--small" href="#/apur-sv8-modif-transfert" onClick={(event) => { event.preventDefault(); detailTransferts(true); }}>
+              <Icone nom="down" />
+              Détail trs entrée
+            </a>
+            <a className="btn btn--ghost btn--small" href="#/apur-sv8-modif-transfert" onClick={(event) => { event.preventDefault(); detailTransferts(false); }}>
+              <Icone nom="up" />
+              Détail trs sortie
+            </a>
+            <MenuDeroulant libelle="Affecter les transferts">
+              <Bouton onClick={() => affecterTransferts(true, false)}>Affecter les transferts entrants</Bouton>
+              <Bouton onClick={() => affecterTransferts(false, true)}>Affecter les transferts sortants</Bouton>
+              <Bouton onClick={() => affecterTransferts(true, true)}>Affecter les transferts entrants et sortants</Bouton>
+            </MenuDeroulant>
+            <Bouton taille="petit" aria-describedby="titre-transferts" onClick={() => void enregistrerTransferts()}>
+              <Icone nom="transfer" />
+              Enregistrer
+            </Bouton>
+          </BarreOutils>
+          <ZoneTableau>
+            <Tableau>
+              <caption>Alcool apporté et alcool obtenu par site et par type (M : marcs, L : lies, V : vins)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span>Site</span>
+                    <br />
+                    <small>M/L/V</small>
+                  </th>
+                  <th scope="col" className="table__num">Alcool apporté</th>
+                  <th scope="col" className="table__num">Alcool obtenu</th>
+                  <th scope="col" className="table__num">
+                    <span>Degré obtenu</span>
+                    <br />
+                    <small>D° Moyen</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    <span>Total apports</span>
+                    <br />
+                    <small>Analysé · Non Analysé</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    <span>Trs. Entrée</span>
+                    <br />
+                    <small>Kg Entrée · HL entrée · Nb trs in</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    <span>Trs. Sortie</span>
+                    <br />
+                    <small>Kg Sortie · HL Sortie · Nb trs out</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    <span>Kg</span>
+                    <br />
+                    <small>HL</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    <span>Kg Total</span>
+                    <br />
+                    <small>HL Total</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    <span>Sans D°</span>
+                    <br />
+                    <small>Nb non analysé · GP Sans D° · GP non analysé · Répartis sans D°</small>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {lignes.map((ligne) => (
+                  <tr key={ligne.cle} aria-selected={ligne.selectionnee}>
+                    <td>
+                      <CelluleTitre>
+                        <Case aria-label={`Sélectionner ${ligne.libelleSite} (${ligne.typeMLV})`} checked={ligne.selectionnee} onChange={() => basculerSelection(ligne.cle)} />
+                        <Icone nom="folder" />
+                        <span>
+                          <strong>{ligne.libelleSite}</strong>
+                          <br />
+                          <small>{TYPES_MLV[ligne.typeMLV] ?? ligne.typeMLV}</small>
+                        </span>
+                      </CelluleTitre>
+                    </td>
+                    <td className="table__num"><strong>{valeur(ligne, 'ALCPTotal', 2)}</strong></td>
+                    <td className="table__num">
+                      <Saisie
+                       
+                        inputMode="decimal"
+                        aria-label={`Alcool obtenu ${ligne.libelleSite} (${ligne.typeMLV})`}
+                        value={ligne.obtenu}
+                        onChange={(event) => changerObtenu(ligne.cle, event.target.value)}
+                        onBlur={() => void controler()}
+                      />
+                    </td>
+                    <td className="table__num">
+                      <span>{formatNombre(ligne.degre)}</span>
+                      <br />
+                      <small className="muted"></small>
+                    </td>
+                    {/* Colonnes absentes de la lecture de l'apurement (voir l'en-tête) : vides. */}
+                    <td className="table__num"><span></span></td>
+                    <td className="table__num">
+                      <span></span>
+                      <br />
+                      <small className="muted">{transfertsDeLaLigne(lecture.transferts, { entrants: true, idSite: ligne.idSite, typeMLV: ligne.typeMLV }).length}</small>
+                    </td>
+                    <td className="table__num">
+                      <span></span>
+                      <br />
+                      <small className="muted">{transfertsDeLaLigne(lecture.transferts, { entrants: false, idSite: ligne.idSite, typeMLV: ligne.typeMLV }).length}</small>
+                    </td>
+                    <td className="table__num"><span></span></td>
+                    <td className="table__num">
+                      <span>{valeur(ligne, 'KgTotal')}</span>
+                      <br />
+                      <small className="muted">{valeur(ligne, 'HLTotal', 2)}</small>
+                    </td>
+                    <td className="table__num">
+                      <span>{valeur(ligne, 'NbApportSansDegre')}</span>
+                      <br />
+                      <small className="muted">
+                        <span>{valeur(ligne, 'NbApportNonAnalyse')}</span> · <span>{valeur(ligne, 'GPSansDeg')}</span> ·{' '}
+                        <span>{valeur(ligne, 'GPNonAnalyse')}</span> · <span>{valeur(ligne, 'RepSansDeg')}</span>
+                      </small>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tableau>
+          </ZoneTableau>
+          <Ligne>
+            <Espace />
+            <Bouton variante="principal" aria-describedby="titre-sites" onClick={() => void enregistrerAlcoolObtenu()}>
+              <Icone nom="check" />
+              Enregistrer
+            </Bouton>
+          </Ligne>
+        </Repli>
+
+        <Repli titre={<h2 className="card__title" id="titre-degre">Affectation du degré</h2>}>
+          <GrilleFormulaire>
+            <Champ>
+              <Libelle htmlFor="sai-degre">Degré à appliquer</Libelle>
+              <Saisie id="sai-degre" inputMode="decimal" aria-describedby="sai-degre-aide" value={degre} onChange={(event) => setDegre(event.target.value)} />
+              <Aide id="sai-degre-aide">En % vol.</Aide>
+            </Champ>
+            <Champ>
+              <CaseLibellee libelle=" Affecter aussi les d° non analysés" checked={affecterNonAnalyses} onChange={(event) => setAffecterNonAnalyses(event.target.checked)} />
+            </Champ>
+          </GrilleFormulaire>
+          <Ligne>
+            <Espace />
+            <Bouton variante="principal" aria-describedby="titre-degre" onClick={enregistrerDegres}>
+              <Icone nom="check" />
+              Enregistrer
+            </Bouton>
+            <Bouton onClick={affecterDegre}>
+              Affecter le degré
+            </Bouton>
+          </Ligne>
+        </Repli>
+
+        <Repli titre={<h2 className="card__title" id="titre-obtenu">Affectation de l'alcool obtenu</h2>}>
+          <GrilleFormulaire role="group" aria-labelledby="lbl-prct-min">
+            <Champ>
+              <Libelle htmlFor="sai-prct-min" id="lbl-prct-min">L'alcool obtenu doit être compris entre</Libelle>
+              <Saisie id="sai-prct-min" inputMode="decimal" aria-describedby="prct-aide" value={prctMin} onChange={(event) => setPrctMin(event.target.value)} onBlur={() => void controler()} />
+            </Champ>
+            <Champ>
+              <Libelle htmlFor="sai-prct-max">et</Libelle>
+              <Saisie id="sai-prct-max" inputMode="decimal" aria-describedby="prct-aide" value={prctMax} onChange={(event) => setPrctMax(event.target.value)} onBlur={() => void controler()} />
+            </Champ>
+            <Aide className="field--full" id="prct-aide">En % de l'alcool apporté.</Aide>
+            <Champ pleineLargeur>
+              <CaseLibellee libelle=" Affecter aussi les d° non analysés" checked={affecterFictifs} onChange={(event) => setAffecterFictifs(event.target.checked)} />
+            </Champ>
+          </GrilleFormulaire>
+          <Ligne>
+            <Espace />
+            <Bouton variante="principal" aria-describedby="titre-obtenu" onClick={() => void enregistrerAffectation()}>
+              <Icone nom="check" />
+              Enregistrer
+            </Bouton>
+            <Bouton onClick={affecterAlcoolObtenu}>
+              Affecter l'alcool obtenu
+            </Bouton>
+          </Ligne>
+        </Repli>
+
+        <Repli titre={<h2 className="card__title" id="titre-apporteurs">Répartition par apporteur</h2>}>
+          <BarreOutils>
+            <a className="btn btn--ghost btn--small" href="#/ajustement-obtenu" onClick={(event) => { event.preventDefault(); ajusterApporteur(); }}>
+              <Icone nom="edit" />
+              Ajustement de l'obtenu
+            </a>
+            <a className="btn btn--ghost btn--small" href="#/ajustement-obtenu" onClick={(event) => { event.preventDefault(); ajusterApporteur(); }}>
+              <Icone nom="list" />
+              Table tabApporteurs
+            </a>
+          </BarreOutils>
+          <ZoneTableau>
+            <Tableau>
+              <caption>Alcool pur (A.P.) et alcool obtenu (A.O.) par apporteur, comparés à la SV8</caption>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span>Nom</span>
+                    <br />
+                    <small>Code · M IDAPPORTEURS</small>
+                  </th>
+                  <th scope="col">
+                    <span>Site apporteur</span>
+                    <br />
+                    <small>CVI</small>
+                  </th>
+                  <th scope="col" className="table__num">SV8</th>
+                  <th scope="col" className="table__num">
+                    <span>A.P. Total</span>
+                    <br />
+                    <small>A.P. Marcs · A.P. Lies · A.P. Vin</small>
+                  </th>
+                  <th scope="col" className="table__num">Diff. SV8 (A.P.)</th>
+                  <th scope="col" className="table__num">
+                    <span>A.O. Total</span>
+                    <br />
+                    <small>A.O. Marcs · A.O. Lies · A.O. Vins</small>
+                  </th>
+                  <th scope="col" className="table__num">Diff. SV8 (A.O.)</th>
+                  <th scope="col">Affectable</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lecture.apporteurs.map((apporteur) => (
+                  <tr key={apporteur.IDAPPORTEURS} aria-selected={apporteur.IDAPPORTEURS === apporteurChoisi}>
+                    <td>
+                      <CelluleTitre>
+                        <Choix
+                          name="apporteur-choisi"
+                          aria-label={`Choisir ${apporteur.RAISON_SOCIALE}`}
+                          checked={apporteur.IDAPPORTEURS === apporteurChoisi}
+                          onChange={() => setApporteurChoisi(apporteur.IDAPPORTEURS)}
+                        />
+                        <Avatar>{apporteur.RAISON_SOCIALE.slice(0, 2).toUpperCase()}</Avatar>
+                        <span>
+                          <strong>{apporteur.RAISON_SOCIALE}</strong>
+                          <br />
+                          <small className="muted">
+                            <span>{apporteur.CODE_APPORTEUR}</span> · <span>{apporteur.IDAPPORTEURS}</span>
+                          </small>
+                        </span>
+                      </CelluleTitre>
+                    </td>
+                    <td>
+                      <span>{libellesSites.get(apporteur.IDSITES_DISTILLERIES ?? 0) ?? ''}</span>
+                      {/* CVI (m_NOCVI_EVV) : absent de la lecture de l'apurement. */}
+                    </td>
+                    <td className="table__num">{formatNombre(apporteur.rSV8, 2)}</td>
+                    <td className="table__num">
+                      <strong>{formatNombre(apporteur.rALCP_total, 2)}</strong>
+                      <br />
+                      <small className="muted">
+                        M <span>{formatNombre(apporteur.rALCP_M, 2)}</span> · L <span>{formatNombre(apporteur.rALCP_L, 2)}</span> · V{' '}
+                        <span>{formatNombre(apporteur.rALCP_V, 2)}</span>
+                      </small>
+                    </td>
+                    <td className="table__num">
+                      <Montant signe={signe(apporteur.rDiffALCP_SV8)}>{formatNombre(apporteur.rDiffALCP_SV8, 2)}</Montant>
+                    </td>
+                    <td className="table__num">
+                      <strong>{formatNombre(apporteur.rALCObtenu_total, 2)}</strong>
+                      <br />
+                      <small className="muted">
+                        M <span>{formatNombre(apporteur.rALCObtenu_M, 2)}</span> · L <span>{formatNombre(apporteur.rALCObtenu_L, 2)}</span> · V{' '}
+                        <span>{formatNombre(apporteur.rALCObtenu_V, 2)}</span>
+                      </small>
+                    </td>
+                    <td className="table__num">
+                      <Montant signe={signe(apporteur.rDiffObtenu_SV8)}>{formatNombre(apporteur.rDiffObtenu_SV8, 2)}</Montant>
+                    </td>
+                    <td>{formatNombre(apporteur.rAffectable, 2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tableau>
+          </ZoneTableau>
+          <Ligne>
+            <Espace />
+            <Bouton variante="principal" aria-describedby="titre-apporteurs" onClick={enregistrerAjustements}>
+              <Icone nom="check" />
+              Enregistrer
+            </Bouton>
+          </Ligne>
+        </Repli>
+      </Pile>
+
+      <Message texte={message} ton={ton} />
+
+      <CartePied>
+        <Espace />
+        <Bouton variante="principal" onClick={valider}>
+          <Icone nom="check" />
+          Valider
+        </Bouton>
+        <Bouton onClick={() => fermer()}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+
+      {question && <QuestionOuiNon question={question.texte} detail={question.detail} onOui={confirmerAffectationTransferts} onNon={() => setQuestion(null)} />}
+      {questionAjustement && (
+        <QuestionOuiNon
+          question="L'alcool puissance est inférieur au volume SV8 !"
+          detail={"L'apporteur ne pourra pas apurer le SV8 sans forcer l'apurement!\nProcéder tout de même à l'ajustement?"}
+          onOui={() => ouvrirAjustement(questionAjustement)}
+          onNon={() => setQuestionAjustement(null)}
+        />
+      )}
+    </div>
   );
 }

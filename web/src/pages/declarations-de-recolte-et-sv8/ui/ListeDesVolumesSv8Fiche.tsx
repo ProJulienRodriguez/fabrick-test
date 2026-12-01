@@ -8,7 +8,7 @@ import { fermer } from '../../../shared/router';
 import { Dialogue } from '../../../shared/ui';
 
 /**
- * Écran d'origine Fiche_SV8_VOLUME (« Fiche volume SV8 »), lot L10 — Déclarations de récolte et SV8.
+ * Écran d'origine Fiche volume SV8 (« Fiche volume SV8 »), lot L10 — Déclarations de récolte et SV8.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -74,12 +74,12 @@ export default function ListeDesVolumesSv8Fiche() {
   }
 
   async function modifierCtrlM() {
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R1] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [BDD/Bloque_Enregistrement/R2] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R1] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R2] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R3] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [CWDManipFic/bLitEnrEnCours/R4] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R9] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R10] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R19] si :m_nNumEnr = 0 ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R20] si :m_nNumEnr = hNumEnrInvalide → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R21] si {:m_sNomFichier, indfichier}..Type = hFichierNormal ET :m_nNumEnr = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R22] si PAS ({:m_sNomFichier, indfichier}..Type = hFichierNormal) ET :m_nNumContexte = 0 → `:m_clFic:bLitEnrEnCours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
     // À reprendre : dialogue info
     // À reprendre : appel Modifier
     setMessage("« Modifier (Ctrl+M) » : à réaliser.");
@@ -87,53 +87,53 @@ export default function ListeDesVolumesSv8Fiche() {
 
   return (
     <Dialogue titre={"Fiche volume SV8"} onFermer={fermer} actions={null}>
-    <section className="screen" data-ecran={"Fiche_SV8_VOLUME"}>
+    <section className="screen" data-page={"liste-des-volumes-sv8-fiche"}>
       <h1>{"Fiche volume SV8"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"* Campagne :"}</span>
-          <input data-testid={"CAMPAGNE"} value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
+          <input value={values["CAMPAGNE"] ?? ''} onChange={(event) => change("CAMPAGNE", event.target.value)} />
         </label>
         <label className="field">
           <span>{"* Apporteur :"}</span>
           {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDAPPORTEURS"} value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)}>
+          <select value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)}>
             <option value="">—</option>
           </select>
         </label>
         <label className="field">
           <span>{"* Produit :"}</span>
           {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDSV8_PRODUIT"} value={values["IDSV8_PRODUIT"] ?? ''} onChange={(event) => change("IDSV8_PRODUIT", event.target.value)}>
+          <select value={values["IDSV8_PRODUIT"] ?? ''} onChange={(event) => change("IDSV8_PRODUIT", event.target.value)}>
             <option value="">—</option>
           </select>
         </label>
         <label className="field">
           <span>{"* Zone viticole :"}</span>
           {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDZONE_VITICOLE"} value={values["IDZONE_VITICOLE"] ?? ''} onChange={(event) => change("IDZONE_VITICOLE", event.target.value)}>
+          <select value={values["IDZONE_VITICOLE"] ?? ''} onChange={(event) => change("IDZONE_VITICOLE", event.target.value)}>
             <option value="">—</option>
           </select>
         </label>
         <label className="field">
           <span>{"Hectos :"}</span>
-          <input data-testid={"HLPRO"} value={values["HLPRO"] ?? ''} onChange={(event) => change("HLPRO", event.target.value)} />
+          <input value={values["HLPRO"] ?? ''} onChange={(event) => change("HLPRO", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Taux :"}</span>
-          <input data-testid={"TAUX"} value={values["TAUX"] ?? ''} onChange={(event) => change("TAUX", event.target.value)} />
+          <input value={values["TAUX"] ?? ''} onChange={(event) => change("TAUX", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Alcool à livrer :"}</span>
-          <input data-testid={"ALCLIV"} value={values["ALCLIV"] ?? ''} onChange={(event) => change("ALCLIV", event.target.value)} />
+          <input value={values["ALCLIV"] ?? ''} onChange={(event) => change("ALCLIV", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Hectos totaux :"}</span>
-          <input data-testid={"HLTOTAUX"} value={values["HLTOTAUX"] ?? ''} onChange={(event) => change("HLTOTAUX", event.target.value)} />
+          <input value={values["HLTOTAUX"] ?? ''} onChange={(event) => change("HLTOTAUX", event.target.value)} />
         </label>
         <label className="field">
           <span>{"FicheMere_DateMaj"}</span>
-          <input data-testid={"FicheMere_DateMaj"} value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
+          <input value={values["FicheMere_DateMaj"] ?? ''} onChange={(event) => change("FicheMere_DateMaj", event.target.value)} />
         </label>
       </form>
       {Object.entries(lists)
@@ -160,31 +160,31 @@ export default function ListeDesVolumesSv8Fiche() {
           </table>
         ))}
       <div className="actions">
-        <button type="button" data-testid={"Premier"} onClick={() => void premier()}>
+        <button type="button" onClick={() => void premier()}>
           {"Premier"}
         </button>
-        <button type="button" data-testid={"Precedent"} onClick={() => void precedent()}>
+        <button type="button" onClick={() => void precedent()}>
           {"Precedent"}
         </button>
-        <button type="button" data-testid={"Btn_Imprimer_Fiche"} onClick={() => void imprimer()}>
+        <button type="button" onClick={() => void imprimer()}>
           {"Imprimer"}
         </button>
-        <button type="button" data-testid={"Suivant"} onClick={() => void suivant()}>
+        <button type="button" onClick={() => void suivant()}>
           {"Suivant"}
         </button>
-        <button type="button" data-testid={"Dernier"} onClick={() => void dernier()}>
+        <button type="button" onClick={() => void dernier()}>
           {"Dernier"}
         </button>
-        <button type="button" data-testid={"Creation_Suivante"} onClick={() => void nouveauIns()}>
+        <button type="button" onClick={() => void nouveauIns()}>
           {"Nouveau (Ins.)"}
         </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan2"} onClick={() => void fermerAction()}>
+        <button type="button" onClick={() => void fermerAction()}>
           {"Fermer"}
         </button>
-        <button type="button" data-testid={"OK"} onClick={() => void okF5()}>
+        <button type="button" onClick={() => void okF5()}>
           {"OK (F5)"}
         </button>
-        <button type="button" data-testid={"Btn_Modifier"} onClick={() => void modifierCtrlM()}>
+        <button type="button" onClick={() => void modifierCtrlM()}>
           {"Modifier (Ctrl+M)"}
         </button>
       </div>

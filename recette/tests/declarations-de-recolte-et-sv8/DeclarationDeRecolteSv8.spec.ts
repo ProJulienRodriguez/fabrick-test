@@ -1,47 +1,48 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine TABLE_DECLARATION_RECOLTE_SV8_SAISIE_MASSE (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Déclaration de récolte / SV8 » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L10 — Déclarations de récolte et SV8] TABLE_DECLARATION_RECOLTE_SV8_SAISIE_MASSE (« Déclaration de récolte / SV8 »)", () => {
+test.describe("Déclarations de récolte et SV8 › Déclaration de récolte / SV8", { tag: ["@page-declaration-de-recolte-sv8"] }, () => {
   test("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/declaration-de-recolte-sv8");
-    const ecran = page.locator("[data-ecran=\"TABLE_DECLARATION_RECOLTE_SV8_SAISIE_MASSE\"]");
+    const ecran = page.locator("[data-page=\"declaration-de-recolte-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Valider la saisie", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/declaration-de-recolte-sv8");
-    const ecran = page.locator("[data-ecran=\"TABLE_DECLARATION_RECOLTE_SV8_SAISIE_MASSE\"]");
+    const ecran = page.locator("[data-page=\"declaration-de-recolte-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/declaration-de-recolte-sv8");
-    const ecran = page.locator("[data-ecran=\"TABLE_DECLARATION_RECOLTE_SV8_SAISIE_MASSE\"]");
+    const ecran = page.locator("[data-page=\"declaration-de-recolte-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/declaration-de-recolte-sv8");
-    const ecran = page.locator("[data-ecran=\"TABLE_DECLARATION_RECOLTE_SV8_SAISIE_MASSE\"]");
+    const ecran = page.locator("[data-page=\"declaration-de-recolte-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/declaration-de-recolte-sv8");
-    const ecran = page.locator("[data-ecran=\"TABLE_DECLARATION_RECOLTE_SV8_SAISIE_MASSE\"]");
+    const ecran = page.locator("[data-page=\"declaration-de-recolte-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 });

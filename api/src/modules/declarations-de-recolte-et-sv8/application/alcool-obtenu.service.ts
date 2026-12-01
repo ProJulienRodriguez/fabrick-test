@@ -1,16 +1,57 @@
 import { Injectable } from '@nestjs/common';
 import { BusinessError } from '../../../core/errors/business-error';
+import { TransactionPort } from '../../../core/persistence/unite-de-travail';
+import { verifierFamilleEtClefLues, verifierParametreLuDefini } from '../../../core/socle/parametre-lit';
+import { ParametresPort } from '../../../core/socle/ports-du-socle';
 import type { AlcoolObtenu } from '../domain/alcool-obtenu';
+import { controlerApurementSv8, type ElementFeu, type EtatApurementSv8 } from '../domain/rules/controles-apurement-sv8';
+import {
+  type AlcoolObtenuSaisi,
+  ligneAlcoolObtenuAEnregistrer,
+  verifierAlcoolObtenuModifie,
+  verifierRepartitionObtenuModifiee,
+} from '../domain/rules/enregistrement-apurement-sv8';
 import { AlcoolObtenuRepository } from './ports/alcool-obtenu.repository';
+import { CampagneEnCoursPort } from './ports/campagne-en-cours.port';
+
+/** Famille et clés des bornes de la zone cible (Initialiser_Ecran, docs/origine/fen_apurementsv8.md l. 705-706). */
+export const FAMILLE_APUREMENT_SV8 = 'Apports[ApurementSV8]';
+export const CLEF_PRCT_MIN = 'CtrlPrctMinALCP';
+export const CLEF_PRCT_MAX = 'CtrlPrctMaxALCP';
+
+/** Message de la cible (absent de l'origine) : écritures dans APPORTS et APPORT_TRANSFERT non décrites dans l'espace. */
+export const MESSAGE_AFFECTATION_NON_DISPONIBLE = "L'enregistrement de la répartition de l'alcool obtenu n'est pas encore disponible.";
+
+/** État de l'écran envoyé pour le calcul des feux ; bornes absentes : lues dans les paramètres. */
+export type DemandeControleApurement = Omit<EtatApurementSv8, 'prctMin' | 'prctMax'> & { prctMin?: number; prctMax?: number };
+
+/** Message de la cible (absent de l'origine) : aucune société, donc aucune campagne en cours. */
+export const MESSAGE_CAMPAGNE_INCONNUE = "La campagne en cours n'est pas connue.";
+
+export interface DemandeEnregistrementAlcoolObtenu {
+  lignes: Array<AlcoolObtenuSaisi & { modifie: boolean }>;
+}
+
+export interface DemandeEnregistrementAffectation {
+  lignes: Array<{ IDSITES_DISTILLERIES: number; TypeMLV: string; repartitionEffectuee: boolean }>;
+}
 
 /**
- * Cas d'usage de la ressource ALCOOL_OBTENU. Une règle de gestion s'écrit dans domain/rules/ (fonction
- * pure, testée) et s'appelle ici ; elle lève une BusinessError, traduite en statut HTTP par le
- * filtre du socle.
+ * Cas d'usage de la ressource ALCOOL_OBTENU (écran Apurement SV8). Règles d'origine traduites :
+ * - [DEC-R6] à [DEC-R35] (controles_champs) : domain/rules/controles-apurement-sv8.ts, opération controlerApurementSv8 ;
+ * - [DEC-R44] (Enreg_AffectationObtenu) : domain/rules/enregistrement-apurement-sv8.ts, opération enregistrerAffectationObtenu ;
+ * - [COM-R3] [COM-R4] [COM-R5] [COM-R7] (Parametre_Lit des bornes CtrlPrctMinALCP / CtrlPrctMaxALCP) : contrôles du socle
+ *   (core/socle/parametre-lit.ts) appelés avant la lecture par le port « paramètres ».
+ * Les créations et modifications génériques n'ont aucune règle à l'origine : l'écran enregistre par les opérations dédiées.
  */
 @Injectable()
 export class AlcoolObtenuService {
-  constructor(private readonly repository: AlcoolObtenuRepository) {}
+  constructor(
+    private readonly repository: AlcoolObtenuRepository,
+    private readonly parametres: ParametresPort,
+    private readonly transaction: TransactionPort,
+    private readonly campagneEnCours: CampagneEnCoursPort,
+  ) {}
 
   list(): Promise<AlcoolObtenu[]> {
     return this.repository.findAll();
@@ -23,84 +64,10 @@ export class AlcoolObtenuService {
   }
 
   create(input: Partial<AlcoolObtenu>): Promise<AlcoolObtenu> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [Fen_Principale/BTN_Correctifs.Clic/R1] Fen_Principale › Appliquer les correctifs : si SAI_VersionCorrectifs ~~ "" → le message « Pas de n° de version saisi! » est affiché
-    // - [Gestion_Stocks/Recalcule_Stocks/R3] Fen_Principale › Appliquer les correctifs : si HExécuteRequête(Req_Constate_Dernier_Inventaire) ET HExécuteRequête(Req_Mouvement_Depuis_Dernier_Inventaire) ET HExécuteRequête(Req_Stock_AU) ET PAS HSupprimeTout(STOCKS_PRODUITS) → le message « Suppression des lignes de stocks échouées, opération abandonnée [sErreur] » est affiché
-    // - [Fen_ApurementSV8/Enreg_AffectationObtenu/R1] Fen_ApurementSV8 › Enregistrer : si PAS monApurement:bAffectationlObtenuModifie() → le message « Aucune modification n'a été effectuée sur la répartition de l'alcool obtenu » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R1] Fen_ApurementSV8 › Enregistrer : si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R2] Fen_ApurementSV8 › Enregistrer : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R3] Fen_ApurementSV8 › Enregistrer : si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // - [Composant_Parametres/Est_Parametre_Valide/R1] Fen_ApurementSV8 › Enregistrer : si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Fen_ApurementSV8/controles_champs/R1] Fen_ApurementSV8 › Enregistrer : si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R2] Fen_ApurementSV8 › Enregistrer : si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R3] Fen_ApurementSV8 › Enregistrer : si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R4] Fen_ApurementSV8 › Enregistrer : si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R5] Fen_ApurementSV8 › Enregistrer : si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R6] Fen_ApurementSV8 › Enregistrer : si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R7] Fen_ApurementSV8 › Enregistrer : si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R8] Fen_ApurementSV8 › Enregistrer : si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R9] Fen_ApurementSV8 › Enregistrer : si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R10] Fen_ApurementSV8 › Enregistrer : si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R11] Fen_ApurementSV8 › Enregistrer : si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R12] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R13] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R14] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R15] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R16] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R17] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R18] Fen_ApurementSV8 › Enregistrer : si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R19] Fen_ApurementSV8 › Enregistrer : si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R20] Fen_ApurementSV8 › Enregistrer : si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R21] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R22] Fen_ApurementSV8 › Enregistrer : si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R23] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R24] Fen_ApurementSV8 › Enregistrer : si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R25] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R26] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R27] Fen_ApurementSV8 › Enregistrer : si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R28] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R29] Fen_ApurementSV8 › Enregistrer : si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R30] Fen_ApurementSV8 › Enregistrer : si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
     return this.repository.create(input);
   }
 
   async update(id: string, input: Partial<AlcoolObtenu>): Promise<AlcoolObtenu> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [Fen_ApurementSV8/Enreg_AffectationObtenu/R1] Fen_ApurementSV8 › Enregistrer : si PAS monApurement:bAffectationlObtenuModifie() → le message « Aucune modification n'a été effectuée sur la répartition de l'alcool obtenu » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R1] Fen_ApurementSV8 › Enregistrer : si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R2] Fen_ApurementSV8 › Enregistrer : si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // - [Composant_Parametres/Parametre_Lit/R3] Fen_ApurementSV8 › Enregistrer : si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // - [Composant_Parametres/Est_Parametre_Valide/R1] Fen_ApurementSV8 › Enregistrer : si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Fen_ApurementSV8/controles_champs/R1] Fen_ApurementSV8 › Enregistrer : si Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) → le message « [sLib] alcool obtenu saisi sans apports » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R2] Fen_ApurementSV8 › Enregistrer : si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0 → le message « [sLib] non saisi malgré la présence d'apports! » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R3] Fen_ApurementSV8 › Enregistrer : si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) → le message « [sLib] degré à affecter » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R4] Fen_ApurementSV8 › Enregistrer : si PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4)) → le message « [sLib] en dehors de la zone cible » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R5] Fen_ApurementSV8 › Enregistrer : si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R6] Fen_ApurementSV8 › Enregistrer : si monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R7] Fen_ApurementSV8 › Enregistrer : si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé) » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R8] Fen_ApurementSV8 › Enregistrer : si monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2 → le message « [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R9] Fen_ApurementSV8 › Enregistrer : si Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R10] Fen_ApurementSV8 › Enregistrer : si Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0 → le message « [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R11] Fen_ApurementSV8 › Enregistrer : si monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0 → le message « [sLib]: la répartition de l'alcool obtenu doit être effectuée » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R12] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0 → le message « [sLib] : Alcool puissance < SV8 !!! » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R13] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0 → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R14] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0) → le message « [sLib] : Alcool obtenu < SV8 !!! » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R15] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0 → le message « Tous les apporteurs apurent » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R16] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1 → le message « Présence d'apporteurs sans SV8 » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R17] Fen_ApurementSV8 › Enregistrer : si PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2 → le message « Certains apporteurs n'apurent pas » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R18] Fen_ApurementSV8 › Enregistrer : si nIdSiteDistillerieTravail > 0 → le message « Contrôle SV8 / apporteur inaccessible si un seul site sélectionné » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R19] Fen_ApurementSV8 › Enregistrer : si PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux) → le message « Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R20] Fen_ApurementSV8 › Enregistrer : si PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0)) → le message « Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R21] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Alcool obtenu OK » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R22] Fen_ApurementSV8 › Enregistrer : si PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur l'alcool obtenu » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R23] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R24] Fen_ApurementSV8 › Enregistrer : si PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)) → le message « Anomalies sur les transferts » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R25] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse → le message « Degrés affectés OK (présence de degrés non analysés) » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R26] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse) → le message « Degrés affectés OK » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R27] Fen_ApurementSV8 › Enregistrer : si PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux)) → le message « Il reste des degrés non affectés » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R28] Fen_ApurementSV8 › Enregistrer : si FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux) → le message « Transferts OK » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R29] Fen_ApurementSV8 › Enregistrer : si PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)) → le message « Répartition de l'alcool obtenu à effectuer » est affiché
-    // - [Fen_ApurementSV8/controles_champs/R30] Fen_ApurementSV8 › Enregistrer : si monApurement:EstModifie(Vrai, Faux, Faux) → le message « Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu » est affiché
     const row = await this.repository.update(id, input);
     if (!row) throw new BusinessError('not_found', `ALCOOL_OBTENU ${id} introuvable`);
     return row;
@@ -108,5 +75,54 @@ export class AlcoolObtenuService {
 
   async remove(id: string): Promise<void> {
     if (!(await this.repository.remove(id))) throw new BusinessError('not_found', `ALCOOL_OBTENU ${id} introuvable`);
+  }
+
+  /**
+   * Composant_Parametres.Parametre_Lit(famille, clé) : [COM-R3] [COM-R4] longueurs, [COM-R5] / [COM-R7] paramètre défini
+   * (Est_Parametre_Valide), puis valeur convertie en entier (nPrctMinALCP / nPrctMaxALCP sont des entiers ; Val("") = 0).
+   */
+  private async lirePourcentage(clef: string, login?: string): Promise<number> {
+    verifierFamilleEtClefLues(FAMILLE_APUREMENT_SV8, clef);
+    verifierParametreLuDefini(FAMILLE_APUREMENT_SV8, clef, await this.parametres.estDefini(FAMILLE_APUREMENT_SV8, clef));
+    const valeur = Number(String((await this.parametres.lire(FAMILLE_APUREMENT_SV8, clef, login)) ?? '').replace(',', '.'));
+    return Number.isFinite(valeur) ? Math.trunc(valeur) : 0;
+  }
+
+  /** Feux de l'apurement SV8 (controles_champs) : lecture calculée, rien n'est enregistré. */
+  async controlerApurementSv8(demande: DemandeControleApurement, login?: string): Promise<ElementFeu[]> {
+    const prctMin = demande.prctMin ?? (await this.lirePourcentage(CLEF_PRCT_MIN, login));
+    const prctMax = demande.prctMax ?? (await this.lirePourcentage(CLEF_PRCT_MAX, login));
+    return controlerApurementSv8({ ...demande, prctMin: Math.trunc(prctMin), prctMax: Math.trunc(prctMax) });
+  }
+
+  /**
+   * Enreg_AlcoolObtenu → clApurementSV8.Enregistre_VOLAlcoolObtenu : refus si aucune ligne n'est modifiée, puis chaque
+   * ligne site × M/L/V est enregistrée dans ALCOOL_OBTENU pour la campagne en cours (Variables.nCampagneEnCours, port
+   * « campagne en cours »), dans une seule transaction.
+   */
+  async enregistrerAlcoolObtenu(demande: DemandeEnregistrementAlcoolObtenu): Promise<AlcoolObtenu[]> {
+    verifierAlcoolObtenuModifie(demande.lignes.filter((l) => l.modifie).length);
+    const campagne = await this.campagneEnCours.lire();
+    if (campagne === undefined) throw new BusinessError('not_implemented', MESSAGE_CAMPAGNE_INCONNUE);
+    return this.transaction.executer(async () => {
+      const enregistrees: AlcoolObtenu[] = [];
+      for (const ligne of demande.lignes) {
+        const { id, valeurs } = ligneAlcoolObtenuAEnregistrer(await this.repository.findAll(), campagne, ligne);
+        const enregistree = id === undefined ? await this.repository.create(valeurs) : await this.repository.update(id, valeurs);
+        if (enregistree) enregistrees.push(enregistree);
+      }
+      return enregistrees;
+    });
+  }
+
+  /**
+   * Enreg_AffectationObtenu : [DEC-R44] refus si aucune répartition n'a été effectuée. À reprendre : l'enregistrement
+   * lui-même (monApport:EnregistrerObtenu, monTransfert:EnregistrerObtenu, puis SET_AlcoolObtenuDoitEtreAffecte) écrit
+   * l'obtenu dans APPORTS et les transferts ; le code de EnregistrerObtenu n'est pas dans l'espace : refus 501 plutôt
+   * qu'un enregistrement partiel.
+   */
+  async enregistrerAffectationObtenu(demande: DemandeEnregistrementAffectation): Promise<never> {
+    verifierRepartitionObtenuModifiee(demande.lignes.filter((l) => l.repartitionEffectuee).length);
+    throw new BusinessError('not_implemented', MESSAGE_AFFECTATION_NON_DISPONIBLE);
   }
 }

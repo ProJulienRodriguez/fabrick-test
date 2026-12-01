@@ -3,6 +3,8 @@ import { parseOrBadRequest } from '../../../../core/validation';
 import type { AlcoolObtenu } from '../../domain/alcool-obtenu';
 import { AlcoolObtenuService } from '../../application/alcool-obtenu.service';
 import { AlcoolObtenuInputSchema } from '../schemas/alcool-obtenu.schema';
+import type { ElementFeu } from '../../domain/rules/controles-apurement-sv8';
+import { ControleApurementSchema, EnregistrementAffectationSchema, EnregistrementAlcoolObtenuSchema } from '../schemas/apurement-sv8.schema';
 
 /** /alcool_obtenu : mêmes opérations que openapi.json. */
 @Controller("alcool_obtenu")
@@ -33,5 +35,26 @@ export class AlcoolObtenuController {
   @HttpCode(204)
   remove(@Param('id') id: string): Promise<void> {
     return this.service.remove(id);
+  }
+
+  /** Feux de l'apurement SV8 (controles_champs) : lecture calculée, voir CONTRAT.md. */
+  @Post('controler-apurement-sv8')
+  @HttpCode(200)
+  async controlerApurementSv8(@Body() body: unknown): Promise<{ elements: ElementFeu[] }> {
+    return { elements: await this.service.controlerApurementSv8(parseOrBadRequest(ControleApurementSchema, body)) };
+  }
+
+  /** Bouton « Enregistrer » de l'onglet alcool obtenu (Enreg_AlcoolObtenu). */
+  @Post('enregistrer-apurement-sv8')
+  @HttpCode(200)
+  async enregistrerAlcoolObtenu(@Body() body: unknown): Promise<{ elements: AlcoolObtenu[] }> {
+    return { elements: await this.service.enregistrerAlcoolObtenu(parseOrBadRequest(EnregistrementAlcoolObtenuSchema, body)) };
+  }
+
+  /** Bouton « Enregistrer » de l'onglet répartition de l'alcool obtenu (Enreg_AffectationObtenu). */
+  @Post('enregistrer-affectation-sv8')
+  @HttpCode(200)
+  enregistrerAffectationObtenu(@Body() body: unknown): Promise<never> {
+    return this.service.enregistrerAffectationObtenu(parseOrBadRequest(EnregistrementAffectationSchema, body));
   }
 }

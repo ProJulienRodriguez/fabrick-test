@@ -1,0 +1,195 @@
+/*
+ * Règles d'écran de l'Apurement SV8 et de ses deux pages filles, en fonctions pures (sans React) :
+ * reprises du code d'origine cité au-dessus de chaque fonction. Les règles [DEC-R…] de contrôle restent au serveur.
+ */
+import type {
+  ApporteurApurementSv8,
+  ElementControleApurementSv8,
+  LectureApurementSv8,
+  LigneControleApurement,
+  TransfertApurementSv8,
+} from '../../../entities/alcool-obtenu';
+
+export type CouleurFeu = 'rouge' | 'orange' | 'vert';
+
+/** Élément d'un feu, au format attendu par la page Détail des messages (Gestion_FeuxTricolores). */
+export interface ElementFeuEcran {
+  cle: string;
+  niveau: number;
+  message: string;
+  deblocable: boolean;
+  debloquee: boolean;
+}
+
+/** Feu allumé (Gerer_Allumage_Feux) : rouge si un élément de niveau 2 non débloqué, orange si un niveau 1, sinon vert. */
+export function couleurFeu(elements: ReadonlyArray<Pick<ElementFeuEcran, 'niveau'> & { debloquee?: boolean }>): CouleurFeu {
+  if (elements.some((element) => element.niveau >= 2 && !element.debloquee)) return 'rouge';
+  if (elements.some((element) => element.niveau === 1)) return 'orange';
+  return 'vert';
+}
+
+/** Éléments d'un feu de l'Apurement, au format du Détail des messages (Ajouter_Element sans bDeblocable : faux). */
+export function elementsDuFeu(elements: ElementControleApurementSv8[], feu: ElementControleApurementSv8['feu']): ElementFeuEcran[] {
+  return elements
+    .filter((element) => element.feu === feu)
+    .map((element) => ({ cle: element.cle, niveau: element.niveau, message: element.message, deblocable: false, debloquee: false }));
+}
+
+/** Clé d'une ligne de synthèse (site × M/L/V). */
+export function cleLigne(ligne: Pick<LigneControleApurement, 'IDSITES_DISTILLERIES' | 'TypeMLV'>): string {
+  return `${ligne.IDSITES_DISTILLERIES}-${ligne.TypeMLV}`;
+}
+
+/**
+ * Transferts d'une ligne de synthèse (monApurement:ModifierTransferts(bTransfertsIn, nIdSite, sTypeMLV)) :
+ * entrants = destination sur le site, sortants = origine sur le site, même type M/L/V.
+ * Déduction du nom des paramètres (Modif_Transferts n'est pas dans l'espace) : à relire.
+ * Sans site choisi (page ouverte par sa route seule), tous les transferts lus.
+ */
+export function transfertsDeLaLigne(
+  transferts: TransfertApurementSv8[],
+  choix: { entrants: boolean; idSite: number; typeMLV: string } | null,
+): TransfertApurementSv8[] {
+  if (!choix) return transferts;
+  return transferts.filter((transfert) => {
+    const site = choix.entrants ? transfert.IDSITES_DISTILLERIES_DESTINATION : transfert.IDSITES_DISTILLERIES_ORIGINE;
+    return site === choix.idSite && transfert.TypeMLV === choix.typeMLV;
+  });
+}
+
+/**
+ * Renvoyer_Produit_Est_un_Liquide (docs/origine/procedures.md l. 29-31) : liquide sauf marcs et autres solides.
+ * Déduction : « M » = marcs (libellés de la maquette) ; le code des autres solides (sTypeProduitMLVA_AutresSolide)
+ * n'est pas dans l'espace : à confirmer par l'atelier métier.
+ */
+export function estLiquide(typeMLV: string): boolean {
+  return typeMLV !== 'M';
+}
+
+/** CtrlApportsAffectes (docs/origine/procedures-3.md l. 3085-3103) : apports liés égaux à la quantité transférée. */
+export function apportsAffectes(transfert: TransfertApurementSv8): boolean {
+  const volume = transfert.apportsLies.reduce((total, lie) => total + nombre(lie.VOLUME), 0);
+  const poids = transfert.apportsLies.reduce((total, lie) => total + nombre(lie.POIDSNET), 0);
+  return estLiquide(transfert.TypeMLV) ? volume === nombre(transfert.VOLUME) : poids === nombre(transfert.POIDSNET);
+}
+
+/** Apporteur d'un apport, d'après les apports des apporteurs de la lecture. */
+export function apporteurDeLApport(apporteurs: ApporteurApurementSv8[], idApport: number): ApporteurApurementSv8 | undefined {
+  return apporteurs.find((apporteur) => apporteur.apports.some((apport) => apport.IDAPPORTS === idApport));
+}
+
+function parRaisonSociale(a: ApporteurApurementSv8, b: ApporteurApurementSv8): number {
+  return a.RAISON_SOCIALE.localeCompare(b.RAISON_SOCIALE, 'fr');
+}
+
+function nombre(valeur: number | string | undefined): number {
+  if (valeur === undefined || valeur === '') return 0;
+  const lu = typeof valeur === 'number' ? valeur : Number(String(valeur).replace(',', '.'));
+  return Number.isFinite(lu) ? lu : 0;
+}
+
+/**
+ * Listes de l'Ajustement obtenu (Charge_Donnees, docs/origine/fen_ajustementobtenu_sv8.md l. 270-308) :
+ * rDiffObtenu_SV8 > 0 → apporteur qui apure, sinon qui n'apure pas ; avec « Tous », la liste des apporteurs
+ * qui n'apurent pas reçoit tous les apporteurs. Tri par raison sociale.
+ */
+export function repartirApporteurs(apporteurs: ApporteurApurementSv8[], tous: boolean): { apure: ApporteurApurementSv8[]; nonApure: ApporteurApurementSv8[] } {
+  const apure = apporteurs.filter((apporteur) => nombre(apporteur.rDiffObtenu_SV8) > 0);
+  const nonApure = tous ? apporteurs : apporteurs.filter((apporteur) => nombre(apporteur.rDiffObtenu_SV8) <= 0);
+  return { apure: [...apure].sort(parRaisonSociale), nonApure: [...nonApure].sort(parRaisonSociale) };
+}
+
+/** Ligne du détail de l'ajustement (clAjustementObtenuDetail) : valeurs calculées par CalculerValeurs. */
+export interface DetailAjustement {
+  libelle: string;
+  cle: string;
+  rDispo: number;
+  rAffectable: number;
+  rAtransferer: number;
+}
+
+/** Totaux de l'ajustement (clAjustementObtenuApporteur.CalculerTotaux, docs/origine/procedures-3.md l. 346-360). */
+export function calculerTotaux(
+  apure: ApporteurApurementSv8 | null,
+  nonApure: ApporteurApurementSv8 | null,
+  detail: DetailAjustement[],
+): { rTransfereTotal: number; rManquantEnCours: number; rUtilisableEnCours: number } {
+  const rTransfereTotal = detail.reduce((total, ligne) => total + ligne.rAtransferer, 0);
+  return {
+    rTransfereTotal,
+    rManquantEnCours: nonApure ? nombre(nonApure.rALCObtenu_total) + rTransfereTotal - nombre(nonApure.rSV8) : 0,
+    rUtilisableEnCours: apure ? nombre(apure.rALCObtenu_total) - rTransfereTotal - nombre(apure.rSV8) : 0,
+  };
+}
+
+/** Contrôles des lignes du détail (boucle de Controler, l. 407-423). */
+function controlerDetail(detail: DetailAjustement[]): ElementFeuEcran[] {
+  return detail.flatMap((ligne) => {
+    const elements: ElementFeuEcran[] = [];
+    // [COM-R26] si mAtransferer > mAffectable
+    if (ligne.rAtransferer > ligne.rAffectable) {
+      elements.push({ cle: ligne.cle, niveau: 2, message: `${ligne.libelle} : Valeur à transférer supérieure à l'affectable`, deblocable: true, debloquee: false });
+    }
+    // [COM-R27] si mAtransferer > mDispo
+    if (ligne.rAtransferer > ligne.rDispo) {
+      elements.push({ cle: ligne.cle, niveau: 2, message: `${ligne.libelle} : Valeur à transférer supérieure à l'attribuable`, deblocable: false, debloquee: false });
+    }
+    return elements;
+  });
+}
+
+/** Contrôle de l'ajustement (clAjustementObtenuApporteur.Controler, docs/origine/procedures.md l. 383-442). */
+export function controlerAjustement(
+  apure: ApporteurApurementSv8 | null,
+  nonApure: ApporteurApurementSv8 | null,
+  detail: DetailAjustement[],
+): ElementFeuEcran[] {
+  const elements: ElementFeuEcran[] = [];
+  const ajouter = (cle: string, niveau: number, message: string, deblocable: boolean) => elements.push({ cle, niveau, message, deblocable, debloquee: false });
+  // [COM-R23] si monApporteurApure = Null → « Il faut sélectionner un apporteur qui apure »
+  if (!apure) ajouter('PasApure', 2, 'Il faut sélectionner un apporteur qui apure', false);
+  // [COM-R24] si monApporteurnonApure = Null → « Il faut sélectionner un apporteur qui n'apure pas »
+  if (!nonApure) ajouter('PasNonApure', 2, "Il faut sélectionner un apporteur qui n'apure pas", false);
+  if (!apure || !nonApure) return elements;
+  // [COM-R25] même apporteur des deux côtés
+  if (apure.IDAPPORTEURS === nonApure.IDAPPORTEURS) ajouter('MemeApporteurs', 2, "L'apporteur receveur est le même que l'apporteur donneur", false);
+  elements.push(...controlerDetail(detail));
+  const saisie = detail.some((ligne) => ligne.rAtransferer !== 0);
+  const { rTransfereTotal } = calculerTotaux(apure, nonApure, detail);
+  const obtenuReceveur = nombre(nonApure.rALCObtenu_total) + rTransfereTotal;
+  // [COM-R28] obtenu du receveur + transféré >= alcool puissance total du receveur
+  if (obtenuReceveur >= nombre(nonApure.rALCP_total)) ajouter('DepassementALCP', 2, "L'alcool obtenu serait supérieur à l'alcool puissance !", true);
+  // [COM-R29] obtenu du donneur - transféré < SV8 du donneur
+  if (nombre(apure.rALCObtenu_total) - rTransfereTotal < nombre(apure.rSV8)) ajouter('DesapurementApure', 2, "L'apporteur qui apure n'apurerait plus !", false);
+  // [COM-R30] / [COM-R31] obtenu du receveur + transféré >= SV8 du receveur
+  if (obtenuReceveur >= nombre(nonApure.rSV8)) ajouter('Apurement', 0, "L'apporteur pourra apurer !", false);
+  else ajouter('Apurement', 1, "L'apporteur n'apurera pas !", false);
+  // [COM-R32] si PAS bSaisie → « Aucune valeur n'a été saisie! »
+  if (!saisie) ajouter('PasSaisie', 2, "Aucune valeur n'a été saisie!", false);
+  return elements;
+}
+
+/** Lecture vide (avant la réponse du serveur). */
+export const LECTURE_VIDE: LectureApurementSv8 = { lignes: [], apporteurs: [], transferts: [] };
+
+/**
+ * Valeurs transmises par l'Apurement SV8 à ses pages filles, comme les paramètres de MaFenêtre à l'origine
+ * (lecture, ligne de transferts choisie, apporteurs choisis). Une page ouverte par sa route seule n'en reçoit pas :
+ * elle relit l'apurement.
+ */
+let transmis: {
+  lecture: LectureApurementSv8;
+  transferts?: { entrants: boolean; idSite: number; typeMLV: string };
+  apporteurs?: { idApure: number; idNonApure: number };
+} | null = null;
+
+export function transmettreApurement(valeurs: NonNullable<typeof transmis>): void {
+  transmis = valeurs;
+}
+
+/** Valeurs transmises, lues une seule fois. */
+export function recevoirApurement(): typeof transmis {
+  const recu = transmis;
+  transmis = null;
+  return recu;
+}

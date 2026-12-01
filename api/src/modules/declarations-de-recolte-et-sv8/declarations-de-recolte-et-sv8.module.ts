@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { hasDatabase } from '../../core/persistence/database';
+import { FOURNISSEURS_DU_SOCLE } from '../../core/socle/fournisseurs';
 import { AlcoolObtenuService } from './application/alcool-obtenu.service';
 import { AlcoolObtenuRepository } from './application/ports/alcool-obtenu.repository';
 import { InMemoryAlcoolObtenuRepository, PgAlcoolObtenuRepository } from './infrastructure/persistence/alcool-obtenu.repository';
@@ -8,14 +9,18 @@ import { ApportTransfertRepartitionService } from './application/apport-transfer
 import { ApportTransfertRepartitionRepository } from './application/ports/apport-transfert-repartition.repository';
 import { InMemoryApportTransfertRepartitionRepository, PgApportTransfertRepartitionRepository } from './infrastructure/persistence/apport-transfert-repartition.repository';
 import { ApportTransfertRepartitionController } from './presentation/http/apport-transfert-repartition.controller';
+import { LiaisonsApurementSv8Gateway } from './public';
+import { CampagneEnCoursPort } from './application/ports/campagne-en-cours.port';
+import { CampagneEnCoursEnMemoire, CampagneEnCoursSurBase } from './infrastructure/persistence/campagne-en-cours.adapter';
 
 /**
  * L10 — Déclarations de récolte et SV8.
- * Écrans d'origine : FEN_AjustementObtenu_SV8, FEN_ApurSV8_ModifTransfert, Fen_ApurementSV8, Fiche_DECLARATION_RECOLTE, Fiche_SV8_PRODUIT, Fiche_SV8_VOLUME, TABLE_DECLARATION_RECOLTE_SV8_SAISIE_MASSE, Table_DECLARATION_RECOLTE, Table_SV8_PRODUIT, Table_SV8_VOLUME.
+ * Écrans d'origine : Ajustement obtenu, Modification des transferts, Apurement SV8, Fiche déclaration de récolte, Fiche produit SV8, Fiche volume SV8, Déclaration de récolte / SV8, Liste des déclarations de récoltes, Liste des produits SV8, Liste des volumes SV8.
  */
 @Module({
   controllers: [AlcoolObtenuController, ApportTransfertRepartitionController],
   providers: [
+    ...FOURNISSEURS_DU_SOCLE,
     AlcoolObtenuService,
     {
       provide: AlcoolObtenuRepository,
@@ -27,7 +32,16 @@ import { ApportTransfertRepartitionController } from './presentation/http/apport
       provide: ApportTransfertRepartitionRepository,
       // Base (database/schema.sql) si DATABASE_URL est défini, en mémoire sinon.
       useFactory: (): ApportTransfertRepartitionRepository => (hasDatabase() ? new PgApportTransfertRepartitionRepository() : new InMemoryApportTransfertRepartitionRepository()),
-    }
+    },
+    LiaisonsApurementSv8Gateway,
+    {
+      provide: CampagneEnCoursPort,
+      // Variables.nCampagneEnCours : SOCIETE sur la base ; sans base, inconnue (enregistrement refusé en 501).
+      // Provisoire : remplacé par le port « campagne en cours » du socle quand le lead back l'aura ajouté.
+      useFactory: (): CampagneEnCoursPort => (hasDatabase() ? new CampagneEnCoursSurBase() : new CampagneEnCoursEnMemoire(undefined)),
+    },
   ],
+  // Surface publique (public/) : liaisons de l'apurement SV8, pour le lot L1.
+  exports: [LiaisonsApurementSv8Gateway],
 })
 export class DeclarationsDeRecolteEtSv8Module {}

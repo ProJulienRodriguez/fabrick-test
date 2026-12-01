@@ -1,1042 +1,1042 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_ApurementSV8 (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Apurement SV8 » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L10 — Déclarations de récolte et SV8] Fen_ApurementSV8 (« Fen_ApurementSV8 »)", () => {
+test.describe("Déclarations de récolte et SV8 › Apurement SV8", { tag: ["@page-apurement-sv8"] }, () => {
   test("Bouton — cas nominal", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.locator("[data-ecran=\"FEN_ApurSV8_ModifTransfert\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.locator("[data-page=\"apur-sv8-modif-transfert\"]").first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R1 : Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0 ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0)", async ({ page }) => {
+  test("Bouton — règle DEC-R6", { tag: ["@regle-DEC-R6"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib] alcool obtenu saisi sans apports.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : … alcool obtenu saisi sans apports.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R2 : PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0", async ({ page }) => {
+  test("Bouton — règle DEC-R7", { tag: ["@regle-DEC-R7"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib] non saisi malgré la présence d'apports!.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : … non saisi malgré la présence d'apports!.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R3 : PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg)", async ({ page }) => {
+  test("Bouton — règle DEC-R8", { tag: ["@regle-DEC-R8"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib] degré à affecter.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : … degré à affecter.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R4 : PAS (Table_tabDetailMLVSite[nLigne].COL_KgTotal = 0 _ET_ Table_tabDetailMLVSite[nLigne].COL_HLTotal = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu = 0) ET PAS (Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg) ET PAS (ArrondiSupérieur(nPrctMinALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4) <= Table_tabDetailMLVSite[nLigne].COL_HLAlcoolObtenu <= ArrondiSupérieur(nPrctMaxALCP * Table_tabDetailMLVSite[nLigne].COL_ALCPTotal / 100, 4))", async ({ page }) => {
+  test("Bouton — règle DEC-R9", { tag: ["@regle-DEC-R9"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib] en dehors de la zone cible.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : … en dehors de la zone cible.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R5 : monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1", async ({ page }) => {
+  test("Bouton — règle DEC-R10", { tag: ["@regle-DEC-R10"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib]: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé).
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : …: Transfert(s) entrant(s) non affecté(s) , le traitement peut être lancé).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R6 : monApurement:Controle_TransfertsIn(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2", async ({ page }) => {
+  test("Bouton — règle DEC-R11", { tag: ["@regle-DEC-R11"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib]: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : …: Transfert(s) entrant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R7 : monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 1", async ({ page }) => {
+  test("Bouton — règle DEC-R12", { tag: ["@regle-DEC-R12"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib]: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé).
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : …: Transfert(s) sortant(s) non affecté(s) , le traitement peut être lancé).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R8 : monApurement:Controle_TransfertsOut(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 2", async ({ page }) => {
+  test("Bouton — règle DEC-R13", { tag: ["@regle-DEC-R13"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib]: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : …: Transfert(s) sortant(s) non affecté(s) , Apports d'origine sans degré ou Degré obtenu destination non saisi, le traitement NE peut PAS être lancé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R9 : Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPSansDeg > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_repSansDeg > 0", async ({ page }) => {
+  test("Bouton — règle DEC-R14", { tag: ["@regle-DEC-R14"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportSansDegre][Table_tabDetailMLVSite[nLigne].COL_GPSansDeg][Table_tabDetailMLVSite[nLigne].COL_RepSansDeg] apports sans degré.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : …:….COL_NbApportSansDegre]….COL_GPSansDeg]….COL_RepSansDeg] apports sans degré.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R10 : Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse > 0 _OU_ Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse > 0", async ({ page }) => {
+  test("Bouton — règle DEC-R15", { tag: ["@regle-DEC-R15"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib]:[Table_tabDetailMLVSite[nLigne].COL_NbApportNonAnalyse][Table_tabDetailMLVSite[nLigne].COL_GPNonAnalyse] apports avec degré non analysé.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : …:….COL_NbApportNonAnalyse]….COL_GPNonAnalyse] apports avec degré non analysé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R11 : monApurement:ControleAlcoolObtenuOK(Table_tabDetailMLVSite[nLigne].COL_Site, Table_tabDetailMLVSite[nLigne].COL_TypeMLV) = 0", async ({ page }) => {
+  test("Bouton — règle DEC-R16", { tag: ["@regle-DEC-R16"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib]: la répartition de l'alcool obtenu doit être effectuée.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : …: la répartition de l'alcool obtenu doit être effectuée.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R12 : PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffALCP_SV8 < 0", async ({ page }) => {
+  test("Bouton — règle DEC-R17", { tag: ["@regle-DEC-R17"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib] : Alcool puissance < SV8 !!!.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : … : Alcool puissance < SV8 !!!.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R13 : PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET Table_tabApporteurs[nLigne].rAffectable > 0", async ({ page }) => {
+  test("Bouton — règle DEC-R18", { tag: ["@regle-DEC-R18"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib] : Alcool obtenu < SV8 !!!.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : … : Alcool obtenu < SV8 !!!.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R14 : PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET PAS (Table_tabApporteurs[nLigne].rSV8 = 0) ET Table_tabApporteurs[nLigne].rDiffObtenu_SV8 < 0 ET PAS (Table_tabApporteurs[nLigne].rAffectable > 0)", async ({ page }) => {
+  test("Bouton — règle DEC-R19", { tag: ["@regle-DEC-R19"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    // Message calculé à l'origine : [sLib] : Alcool obtenu < SV8 !!!.
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    // Message attendu : … : Alcool obtenu < SV8 !!!.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R15 : PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 0", async ({ page }) => {
+  test("Bouton — règle DEC-R20", { tag: ["@regle-DEC-R20"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Tous les apporteurs apurent", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Tous les apporteurs apurent", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R16 : PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 1", async ({ page }) => {
+  test("Bouton — règle DEC-R21", { tag: ["@regle-DEC-R21"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Présence d'apporteurs sans SV8", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Présence d'apporteurs sans SV8", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R17 : PAS (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0) OU nIdSiteDistillerieTravail > 0 OU monApurement:EstModifie(Vrai, Faux, Faux)) ET nOkSV8 = 2", async ({ page }) => {
+  test("Bouton — règle DEC-R22", { tag: ["@regle-DEC-R22"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Certains apporteurs n'apurent pas", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Certains apporteurs n'apurent pas", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R18 : nIdSiteDistillerieTravail > 0", async ({ page }) => {
+  test("Bouton — règle DEC-R23", { tag: ["@regle-DEC-R23"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Contrôle SV8 / apporteur inaccessible si un seul site sélectionné", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Contrôle SV8 / apporteur inaccessible si un seul site sélectionné", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R19 : PAS (nIdSiteDistillerieTravail > 0) ET monApurement:EstModifie(Vrai, Faux, Faux)", async ({ page }) => {
+  test("Bouton — règle DEC-R24", { tag: ["@regle-DEC-R24"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Contrôle SV8 / apporteur inaccessible: enregistrez les modifications saisies", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R20 : PAS (nIdSiteDistillerieTravail > 0) ET (PAS bOkRepartition OU PAS bOkDegre OU PAS bOkTransferts OU PAS (nOkAlcoolProduit = 0))", async ({ page }) => {
+  test("Bouton — règle DEC-R25", { tag: ["@regle-DEC-R25"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Contrôle SV8 / apporteur inaccessible: anomalies sur les phases précédentes", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R21 : FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux)", async ({ page }) => {
+  test("Bouton — règle DEC-R26", { tag: ["@regle-DEC-R26"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Alcool obtenu OK", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Alcool obtenu OK", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R22 : PAS (FeuxTricoloresAlcoolObtenu.Controle_Feux(Vrai, Vrai, Faux))", async ({ page }) => {
+  test("Bouton — règle DEC-R27", { tag: ["@regle-DEC-R27"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Anomalies sur l'alcool obtenu", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Anomalies sur l'alcool obtenu", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R23 : FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux)", async ({ page }) => {
+  test("Bouton — règle DEC-R28", { tag: ["@regle-DEC-R28"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Transferts OK", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Transferts OK", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R24 : PAS (FeuxTricoloresTransferts.Controle_Feux(Vrai, Vrai, Faux))", async ({ page }) => {
+  test("Bouton — règle DEC-R29", { tag: ["@regle-DEC-R29"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Anomalies sur les transferts", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Anomalies sur les transferts", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R25 : FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET bDegreNonAnalyse", async ({ page }) => {
+  test("Bouton — règle DEC-R30", { tag: ["@regle-DEC-R30"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Degrés affectés OK (présence de degrés non analysés)", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Degrés affectés OK (présence de degrés non analysés)", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R26 : FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux) ET PAS (bDegreNonAnalyse)", async ({ page }) => {
+  test("Bouton — règle DEC-R31", { tag: ["@regle-DEC-R31"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Degrés affectés OK", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Degrés affectés OK", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R27 : PAS (FeuxTricoloresDegre.Controle_Feux(Vrai, Vrai, Faux))", async ({ page }) => {
+  test("Bouton — règle DEC-R32", { tag: ["@regle-DEC-R32"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Il reste des degrés non affectés", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Il reste des degrés non affectés", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R28 : FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux)", async ({ page }) => {
+  test("Bouton — règle DEC-R33", { tag: ["@regle-DEC-R33"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Transferts OK", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Transferts OK", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R29 : PAS (FeuxTricoloresRepartitionObtenu.Controle_Feux(Vrai, Vrai, Faux))", async ({ page }) => {
+  test("Bouton — règle DEC-R34", { tag: ["@regle-DEC-R34"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Répartition de l'alcool obtenu à effectuer", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Répartition de l'alcool obtenu à effectuer", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Fen_ApurementSV8/controles_champs/R30 : monApurement:EstModifie(Vrai, Faux, Faux)", async ({ page }) => {
+  test("Bouton — règle DEC-R35", { tag: ["@regle-DEC-R35"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsEntree").click();
-    await expect(page.getByText("Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs entrée", exact: true }).click();
+    await expect(page.getByText("Il faut enregistrer les modifications avant de passer à la répartition de l'alcool obtenu", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Bouton — cas nominal (2)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DetailTrsSortie").click();
-    await expect(page.locator("[data-ecran=\"FEN_ApurSV8_ModifTransfert\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail trs sortie", exact: true }).click();
+    await expect(page.locator("[data-page=\"apur-sv8-modif-transfert\"]").first()).toBeVisible();
   });
 
   test("Enregistrer — cas nominal", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerAlcoolObtenu").click();
-    // Dialogue attendu : Info (à vérifier).
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(1).click();
+    // Message d'information attendu.
     // Dialogue attendu : ToastAffiche (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Enregistrer — règle Fen_ApurementSV8/Enreg_AlcoolObtenu/R1 : PAS monApurement:bAlcoolObtenuModifie()", async ({ page }) => {
+  test("Enregistrer — règle DEC-R36", { tag: ["@regle-DEC-R36"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerAlcoolObtenu").click();
-    await expect(page.getByText("Aucune modification n'a été effectuée sur l'alcool obtenu", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(1).click();
+    await expect(page.getByText("Aucune modification n'a été effectuée sur l'alcool obtenu", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Enregistrer — règle Surcharge_WL/HEnregistre/R1 : HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Enregistrer — règle COM-R11", { tag: ["@depend-appelant", "@regle-COM-R11"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerAlcoolObtenu").click();
-    // Message calculé à l'origine : [22].
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(1).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Enregistrer — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Enregistrer — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerAlcoolObtenu").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(1).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Enregistrer — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Enregistrer — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerAlcoolObtenu").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(1).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Enregistrer — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Enregistrer — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerAlcoolObtenu").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(1).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Détail(s) — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail(s)", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("button", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail(s) — cas nominal (2)", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail(s)", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal (2)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal (2)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("button", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Enregistrer — cas nominal (2)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Enregistrer — cas nominal (2)", { tag: ["@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").last();
+    const ligne = ecran.locator("tbody tr").last();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("BTN_EnregistrerTransferts").click();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(0).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'information attendu.
     // Dialogue attendu : ToastAffiche (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : modification APPORT_TRANSFERT_REPARTITION.
     // Écriture attendue : suppression APPORT_TRANSFERT_REPARTITION.
     // Écriture attendue : création APPORT_TRANSFERT_REPARTITION.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Enregistrer — règle Fen_ApurementSV8/Enreg_Transferts/R1 : PAS monApurement:bTransfertsModifies()", async ({ page }) => {
+  test("Enregistrer — règle DEC-R37", { tag: ["@regle-DEC-R37"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerTransferts").click();
-    await expect(page.getByText("Aucune modification n'a été effectuée sur les transferts", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(0).click();
+    await expect(page.getByText("Aucune modification n'a été effectuée sur les transferts", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Btn_Detail — cas nominal (2)", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail(s) — cas nominal (2) (2)", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail(s)", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal (3)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal (3)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("button", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Affecter le degré — cas nominal", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_AffecterDegre").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : ouinon (à vérifier).
+    await ecran.getByRole("button", { name: "Affecter le degré", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message d'information attendu.
+    // Message d'information attendu.
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter le degré — règle Fen_ApurementSV8/Affecter_Degre/R1 : SAI_Degre = 0", async ({ page }) => {
+  test("Affecter le degré — règle DEC-R38", { tag: ["@regle-DEC-R38"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    // SAI_Degre laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_AffecterDegre").click();
-    await expect(page.getByText("Aucun degré n'est saisi !", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    // « Degré à appliquer » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("button", { name: "Affecter le degré", exact: true }).click();
+    await expect(page.getByText("Aucun degré n'est saisi !", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Affecter le degré — règle Fen_ApurementSV8/Affecter_Degre/R2 : TableSelect(Table_tabDetailMLVSite) <= 0", async ({ page }) => {
+  test("Affecter le degré — règle DEC-R39", { tag: ["@regle-DEC-R39"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    await ecran.getByTestId("BTN_AffecterDegre").click();
-    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    await ecran.getByRole("button", { name: "Affecter le degré", exact: true }).click();
+    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Affecter le degré — règle Fen_ApurementSV8/Affecter_Degre/R3 : tabDemandes..Occurrence = 0", async ({ page }) => {
+  test("Affecter le degré — règle DEC-R40", { tag: ["@regle-DEC-R40"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    await ecran.getByTestId("BTN_AffecterDegre").click();
-    await page.getByTestId("BTN_Oui").click();
-    await expect(page.getByText("Aucune ligne affectable n'a été sélectionnée", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    await ecran.getByRole("button", { name: "Affecter le degré", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    await expect(page.getByText("Aucune ligne affectable n'a été sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Affecter le degré — règle Gestion_Niveau_Securite/Demande_Autorisation/R1 : Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> \"\" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Affecter le degré — règle COM-R6", { tag: ["@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    await ecran.getByTestId("BTN_AffecterDegre").click();
-    // Message calculé à l'origine : Accès protégé niveau [nNiveauDemande] refusé..
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    await ecran.getByRole("button", { name: "Affecter le degré", exact: true }).click();
+    // Message attendu : Accès protégé niveau … refusé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Enregistrer — cas nominal (3)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Enregistrer — cas nominal (3)", { tag: ["@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("BTN_EnregistrerDegre").click();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(2).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'information attendu.
     // Dialogue attendu : ToastAffiche (à vérifier).
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
+    // Message d'information attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : modification APPORTS.
     // Écriture attendue : modification apports.
   });
 
-  test("Enregistrer — règle Fen_ApurementSV8/Enreg_degres/R1 : PAS monApurement:bDegreModifies()", async ({ page }) => {
+  test("Enregistrer — règle DEC-R41", { tag: ["@regle-DEC-R41"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerDegre").click();
-    await expect(page.getByText("Aucune modification n'a été effectuée sur les degrés", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(2).click();
+    await expect(page.getByText("Aucune modification n'a été effectuée sur les degrés", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Affecter l'alcool obtenu — cas nominal", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_AffecterAlcoolObtenu").click();
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Affecter l'alcool obtenu", exact: true }).click();
+    // Message d'information attendu.
+    // Message d'erreur attendu.
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter l'alcool obtenu — règle Fen_ApurementSV8/Affecter_AlcoolObtenu/R1 : TableSelect(Table_tabDetailMLVSite) <= 0", async ({ page }) => {
+  test("Affecter l'alcool obtenu — règle DEC-R42", { tag: ["@regle-DEC-R42"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_AffecterAlcoolObtenu").click();
-    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Affecter l'alcool obtenu", exact: true }).click();
+    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Affecter l'alcool obtenu — règle Fen_ApurementSV8/Affecter_AlcoolObtenu/R2 : tabDemandes..Occurrence = 0", async ({ page }) => {
+  test("Affecter l'alcool obtenu — règle DEC-R43", { tag: ["@regle-DEC-R43"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_AffecterAlcoolObtenu").click();
-    await expect(page.getByText("Aucune ligne affectable n'a été sélectionnée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Affecter l'alcool obtenu", exact: true }).click();
+    await expect(page.getByText("Aucune ligne affectable n'a été sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Enregistrer — cas nominal (4)", { tag: ["@attend-L0", "@procedure-partagee"] }, async ({ page }) => {
+  test("Enregistrer — cas nominal (4)", { tag: ["@attend-L0", "@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("BTN_EnregistrerAffectationObtenu").click();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(3).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Ouvre Composant_Jauge.FEN_jauge à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Ouvre FEN_jauge_Libre à l'origine : remplacé par les dialogues communs, rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
+    // Message d'information attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : modification ALCOOL_OBTENU.
     // Écriture attendue : création ALCOOL_OBTENU.
   });
 
-  test("Enregistrer — règle Fen_ApurementSV8/Enreg_AffectationObtenu/R1 : PAS monApurement:bAffectationlObtenuModifie()", async ({ page }) => {
+  test("Enregistrer — règle DEC-R44", { tag: ["@regle-DEC-R44"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerAffectationObtenu").click();
-    await expect(page.getByText("Aucune modification n'a été effectuée sur la répartition de l'alcool obtenu", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(3).click();
+    await expect(page.getByText("Aucune modification n'a été effectuée sur la répartition de l'alcool obtenu", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Btn_Detail — cas nominal (3)", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail(s) — cas nominal (3)", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail(s)", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal (4)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal (4)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("button", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  // Sans objet : BTN_EnregistrerCTRSV8 n'ouvre que Composant_Jauge.FEN_jauge, FEN_jauge_Libre, remplacé(s) ou abandonné(s) dans la nouvelle application.
   test.fixme("Enregistrer — cas nominal (5)", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerCTRSV8").click();
-    // Ouvre Composant_Jauge.FEN_jauge à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Ouvre FEN_jauge_Libre à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(4).click();
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Message d'information attendu.
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Enregistrer — règle Fen_ApurementSV8/Enreg_AjustementSV8/R1 : PAS monApurement:bAjustementsEffectues()", async ({ page }) => {
+  test("Enregistrer — règle DEC-R45", { tag: ["@regle-DEC-R45"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_EnregistrerCTRSV8").click();
-    await expect(page.getByText("Aucun ajustement n'a été effectué", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Enregistrer", exact: true }).nth(4).click();
+    await expect(page.getByText("Aucun ajustement n'a été effectué", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Ajustement de l'obtenu — cas nominal", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_AjusteObtenu").click();
-    await page.getByTestId("BTN_Oui").click();
-    await expect(page.locator("[data-ecran=\"FEN_AjustementObtenu_SV8\"]")).toBeVisible();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : ouinon (à vérifier).
+    await ecran.getByRole("link", { name: "Ajustement de l'obtenu", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    await expect(page.locator("[data-page=\"ajustement-obtenu\"]").first()).toBeVisible();
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
   });
 
-  test("Ajustement de l'obtenu — règle Fen_ApurementSV8/Ajuster_Apporteur/R1 : TableSelect(Table_tabApporteurs) <= 0", async ({ page }) => {
+  test("Ajustement de l'obtenu — règle DEC-R46", { tag: ["@regle-DEC-R46"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_AjusteObtenu").click();
-    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Ajustement de l'obtenu", exact: true }).click();
+    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ajustement de l'obtenu — règle Fen_ApurementSV8/Ajuster_Apporteur/R2 : Table_tabApporteurs[nIndice].rDiffALCP_SV8 < 0 ET ouinon(\"L'alcool puissance est inférieur au volume SV8 !\", \"L'apporteur ne pourra pas apurer le SV8 sans forcer l'apurement!\", \"Procéder tout de même à l'ajustement?\") <> oui", async ({ page }) => {
+  test("Ajustement de l'obtenu — règle DEC-R47", { tag: ["@regle-DEC-R47"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_PrctMaxObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMaxObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_PrctMinObtenu").isVisible()) await ecran.getByTestId("SAI_PrctMinObtenu").fill("Essai");
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    if (await ecran.getByTestId("INT_AffecterNonAnalyses").isVisible()) await ecran.getByTestId("INT_AffecterNonAnalyses").check();
-    if (await ecran.getByTestId("INT_AffecterFictifs").isVisible()) await ecran.getByTestId("INT_AffecterFictifs").check();
-    await ecran.getByTestId("BTN_AjusteObtenu").click();
+    if (await ecran.getByLabel("et", { exact: true }).isVisible()) await ecran.getByLabel("et", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).isVisible()) await ecran.getByLabel("L'alcool obtenu doit être compris entre", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré à appliquer", { exact: true }).isVisible()) await ecran.getByLabel("Degré à appliquer", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(0).check();
+    if (await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).isVisible()) await ecran.getByRole("checkbox", { name: "Affecter aussi les d° non analysés", exact: true }).nth(1).check();
+    await ecran.getByRole("link", { name: "Ajustement de l'obtenu", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Btn_Detail — cas nominal (4)", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail(s) — cas nominal (4)", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail(s)", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal (5)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal (5)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("button", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter les transferts entrants — cas nominal", async ({ page }) => {
+  test("Affecter les transferts entrants — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
-    if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OPT_Entrant").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : OuiNon (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    await expect(ecran.first()).toBeVisible();
-  });
-
-  test("Affecter les transferts entrants — règle Fen_ApurementSV8/Affecter_Transferts/R1 : TableSelect(Table_tabDetailMLVSite) <= 0", async ({ page }) => {
-    await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
-    await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     await ecran.getByTestId("OPT_Entrant").click();
-    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'erreur attendu.
+    await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter les transferts entrants — règle Fen_ApurementSV8/Affecter_Transferts/R2 : OuiNon(\"Vous allez affecter les apports aux transferts \" + sTitreTransfert + \" sélectionnés\" + RC + \"Toutes les affectations existantes sur les transferts concernés vont être perdues\" + RC + \"Continuer?\") <> Oui", async ({ page }) => {
+  test("Affecter les transferts entrants — règle DEC-R48", { tag: ["@regle-DEC-R48", "@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
+    if (await ligne.isVisible()) await ligne.click();
+    await ecran.getByTestId("OPT_Entrant").click();
+    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
+  });
+
+  test("Affecter les transferts entrants — règle DEC-R49", { tag: ["@regle-DEC-R49", "@a-traduire"] }, async ({ page }) => {
+    await page.goto("/#/apurement-sv8");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
+    await expect(ecran.first()).toBeVisible();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     await ecran.getByTestId("OPT_Entrant").click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter les transferts sortants — cas nominal", async ({ page }) => {
+  test("Affecter les transferts sortants — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     await ecran.getByTestId("OPT_Sortant").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : OuiNon (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Affecter les transferts entrants et sortants — cas nominal", async ({ page }) => {
+  test("Affecter les transferts entrants et sortants — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     await ecran.getByTestId("OPT_Tous").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : OuiNon (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'erreur attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Btn_Detail — cas nominal (5)", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail(s) — cas nominal (5)", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail(s)", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal (6)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal (6)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("button", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Btn_Detail — cas nominal (6)", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail(s) — cas nominal (6)", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail(s)", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal (7)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal (7)", async ({ page }) => {
     await page.goto("/#/apurement-sv8");
-    const ecran = page.locator("[data-ecran=\"Fen_ApurementSV8\"]");
+    const ecran = page.locator("[data-page=\"apurement-sv8\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_Site").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("button", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 });
