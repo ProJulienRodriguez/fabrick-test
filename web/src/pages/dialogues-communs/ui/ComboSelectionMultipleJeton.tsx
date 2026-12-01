@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fermer } from '../../../shared/router';
 
 /**
- * Écran d'origine FEN_Popup_Combo_Selection_Multiple_jeton (« Popup Combo Selection Multiple jeton »), lot L20 — Dialogues communs.
+ * Écran d'origine Popup Combo Selection Multiple jeton (« Popup Combo Selection Multiple jeton »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -30,29 +30,29 @@ export default function ComboSelectionMultipleJeton() {
   }
 
   return (
-    <section className="screen" data-ecran={"FEN_Popup_Combo_Selection_Multiple_jeton"}>
+    <section className="screen" data-page={"combo-selection-multiple-jeton"}>
       <h1>{"Popup Combo Selection Multiple jeton"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="check">
-          <input type="checkbox" data-testid={"INT_TousAucun"} checked={values["INT_TousAucun"] === 'true'} onChange={(event) => change("INT_TousAucun", String(event.target.checked))} />
-          {"INT_TousAucun"}
+          <input type="checkbox" checked={values["INT_TousAucun"] === 'true'} onChange={(event) => change("INT_TousAucun", String(event.target.checked))} />
+          {"Tout cocher ou tout décocher"}
         </label>
         <label className="check">
-          <input type="checkbox" data-testid={"INT_Sélection"} checked={values["INT_Sélection"] === 'true'} onChange={(event) => change("INT_Sélection", String(event.target.checked))} />
-          {"INT_Sélection"}
+          <input type="checkbox" checked={values["INT_Sélection"] === 'true'} onChange={(event) => change("INT_Sélection", String(event.target.checked))} />
+          {"Segonzac"}
         </label>
       </form>
       <div className="actions">
-        <button type="button" data-testid={"BTN_Tous"} onClick={() => void tous()}>
+        <button type="button" onClick={() => void tous()}>
           {"Tous"}
         </button>
-        <button type="button" data-testid={"BTN_Aucun"} onClick={() => void aucun()}>
+        <button type="button" onClick={() => void aucun()}>
           {"Aucun"}
         </button>
-        <button type="button" data-testid={"Valider"} onClick={() => void ok()}>
+        <button type="button" onClick={() => void ok()}>
           {"OK"}
         </button>
-        <button type="button" data-testid={"Annuler"} onClick={() => void annuler()}>
+        <button type="button" onClick={() => void annuler()}>
           {"Annuler"}
         </button>
       </div>

@@ -11,16 +11,16 @@ export default function ZiApporteursContact() {
   const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
 
   return (
-    <section className="screen" data-ecran={"ZI_APPORTEURS_CONTACT"}>
-      <h1>{"ZI_APPORTEURS_CONTACT"}</h1>
+    <section className="screen" data-page={"zi-apporteurs-contact"}>
+      <h1>{"zi-apporteurs-contact"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"Code apporteur"}</span>
-          <input data-testid={"CODE_APPORTEUR"} value={values["CODE_APPORTEUR"] ?? ''} onChange={(event) => change("CODE_APPORTEUR", event.target.value)} />
+          <input value={values["CODE_APPORTEUR"] ?? ''} onChange={(event) => change("CODE_APPORTEUR", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Raison sociale"}</span>
-          <input data-testid={"RAISON_SOCIALE"} value={values["RAISON_SOCIALE"] ?? ''} onChange={(event) => change("RAISON_SOCIALE", event.target.value)} />
+          <input value={values["RAISON_SOCIALE"] ?? ''} onChange={(event) => change("RAISON_SOCIALE", event.target.value)} />
         </label>
       </form>
       {message && <p className="message">{message}</p>}

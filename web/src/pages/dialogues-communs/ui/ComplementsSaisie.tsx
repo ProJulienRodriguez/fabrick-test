@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { navigate } from '../../../shared/router';
 
 /**
- * Écran d'origine Fen_Complements_Saisie (« Fen_Complements_Saisie »), lot L20 — Dialogues communs.
+ * Écran d'origine Complements saisie (« Complements saisie »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -18,31 +18,31 @@ export default function ComplementsSaisie() {
   }
 
   return (
-    <section className="screen" data-ecran={"Fen_Complements_Saisie"}>
-      <h1>{"Fen_Complements_Saisie"}</h1>
+    <section className="screen" data-page={"complements-saisie"}>
+      <h1>{"complements-saisie"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"Combo_valChoix"}</span>
           {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Combo_valChoix"} value={values["Combo_valChoix"] ?? ''} onChange={(event) => change("Combo_valChoix", event.target.value)}>
+          <select value={values["Combo_valChoix"] ?? ''} onChange={(event) => change("Combo_valChoix", event.target.value)}>
             <option value="">—</option>
           </select>
         </label>
         <label className="field">
           <span>{"SAI_Valdate"}</span>
-          <input data-testid={"SAI_Valdate"} value={values["SAI_Valdate"] ?? ''} onChange={(event) => change("SAI_Valdate", event.target.value)} />
+          <input value={values["SAI_Valdate"] ?? ''} onChange={(event) => change("SAI_Valdate", event.target.value)} />
         </label>
         <label className="field">
           <span>{"SAI_numerique"}</span>
-          <input data-testid={"SAI_numerique"} value={values["SAI_numerique"] ?? ''} onChange={(event) => change("SAI_numerique", event.target.value)} />
+          <input value={values["SAI_numerique"] ?? ''} onChange={(event) => change("SAI_numerique", event.target.value)} />
         </label>
         <label className="field">
           <span>{"SAI_texte"}</span>
-          <input data-testid={"SAI_texte"} value={values["SAI_texte"] ?? ''} onChange={(event) => change("SAI_texte", event.target.value)} />
+          <input value={values["SAI_texte"] ?? ''} onChange={(event) => change("SAI_texte", event.target.value)} />
         </label>
       </form>
       <div className="actions">
-        <button type="button" data-testid={"BTN_Complements"} onClick={() => void complements()}>
+        <button type="button" onClick={() => void complements()}>
           {"Compléments :"}
         </button>
       </div>

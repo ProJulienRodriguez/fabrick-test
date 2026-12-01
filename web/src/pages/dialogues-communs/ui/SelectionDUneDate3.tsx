@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fermer } from '../../../shared/router';
 
 /**
- * Écran d'origine Composant_Selection.Fen_Calendrier (« Sélection d'une date »), lot L20 — Dialogues communs.
+ * Écran d'origine Sélection d'une date (« Sélection d'une date »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -26,16 +26,16 @@ export default function SelectionDUneDate3() {
   }
 
   return (
-    <section className="screen" data-ecran={"Composant_Selection.Fen_Calendrier"}>
+    <section className="screen" data-page={"selection-d-une-date-3"}>
       <h1>{"Sélection d'une date"}</h1>
       <div className="actions">
-        <button type="button" data-testid={"ImgJour"} onClick={() => void imgJour()}>
+        <button type="button" onClick={() => void imgJour()}>
           {"ImgJour"}
         </button>
-        <button type="button" data-testid={"Quitter"} onClick={() => void annuler()}>
+        <button type="button" onClick={() => void annuler()}>
           {"Annuler"}
         </button>
-        <button type="button" data-testid={"BTN_OK"} onClick={() => void ok()}>
+        <button type="button" onClick={() => void ok()}>
           {"OK"}
         </button>
       </div>

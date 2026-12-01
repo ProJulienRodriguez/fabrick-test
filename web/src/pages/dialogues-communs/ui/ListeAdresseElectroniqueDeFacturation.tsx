@@ -4,7 +4,7 @@ import { fermer } from '../../../shared/router';
 
 import { DialogueSelection } from '../../../shared/ui';
 /**
- * Écran d'origine FENANNU_Liste_Adress (« Liste Adresse electronique de facturation »), lot L20 — Dialogues communs.
+ * Écran d'origine Liste Adresse electronique de facturation (« Liste Adresse electronique de facturation »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -24,7 +24,7 @@ export default function ListeAdresseElectroniqueDeFacturation() {
 
   return (
     <DialogueSelection
-      ecran={"FENANNU_Liste_Adress"}
+      ecran={"liste-adresse-electronique-de-facturation"}
       titre={"Liste Adresse electronique de facturation"}
       colonnes={[
         { nom: "IDDF_COMPTE", libelle: "Identifiant Adresse" },

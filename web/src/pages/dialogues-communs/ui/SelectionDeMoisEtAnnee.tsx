@@ -4,7 +4,7 @@ import { fermer } from '../../../shared/router';
 
 import { DialogueFormulaire } from '../../../shared/ui';
 /**
- * Écran d'origine Fen_Selection_AAAAMM (« Sélection de Mois et Année »), lot L20 — Dialogues communs.
+ * Écran d'origine Sélection de Mois et Année (« Sélection de Mois et Année »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -19,15 +19,15 @@ export default function SelectionDeMoisEtAnnee() {
   }
 
   async function validerEntree() {
-    // Règle d'origine : [Fen_Selection_AAAAMM/Btn_Validation.Clic/R1] si ListeSelect(Cmb_Mois) < 1 → le traitement est interrompu
-    // Règle d'origine : [Fen_Selection_AAAAMM/Btn_Validation.Clic/R2] si SAI_ANNEE = 0 → le traitement est interrompu
+    // Règle d'origine : [DIA-R2] si ListeSelect(Mois) < 1 → le traitement est interrompu
+    // Règle d'origine : [DIA-R3] si Année = 0 → le traitement est interrompu
     // À reprendre : appel ferme
     fermer();
   }
 
   return (
     <DialogueFormulaire
-      ecran={"Fen_Selection_AAAAMM"}
+      ecran={"selection-de-mois-et-annee"}
       titre={"Sélection de Mois et Année"}
       champs={[
         { nom: "Cmb_Mois", libelle: "Mois", type: 'liste' },

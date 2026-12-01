@@ -1,27 +1,28 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_Selection_Tables_Lies (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Tables liées » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L20 — Dialogues communs] Fen_Selection_Tables_Lies (« Tables liées »)", () => {
+test.describe("Dialogues communs › Tables liées", { tag: ["@page-tables-liees"] }, () => {
   test("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/tables-liees");
-    const ecran = page.locator("[data-ecran=\"Fen_Selection_Tables_Lies\"]");
+    const ecran = page.locator("[data-page=\"tables-liees\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("ID_Primaire").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "ID primaire" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Valider").click();
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
   test("Annuler — cas nominal", async ({ page }) => {
     await page.goto("/#/tables-liees");
-    const ecran = page.locator("[data-ecran=\"Fen_Selection_Tables_Lies\"]");
+    const ecran = page.locator("[data-page=\"tables-liees\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("ID_Primaire").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "ID primaire" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Annuler").click();
+    await ecran.getByRole("button", { name: "Annuler", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });

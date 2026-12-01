@@ -4,7 +4,7 @@ import { fermer } from '../../../shared/router';
 
 import { DialogueSelection } from '../../../shared/ui';
 /**
- * Écran d'origine Fen_Popup_MultiSel (« Fen_Popup_MultiSel »), lot L20 — Dialogues communs.
+ * Écran d'origine Multi sel (« Multi sel »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -14,8 +14,8 @@ export default function MultiSel() {
 
   return (
     <DialogueSelection
-      ecran={"Fen_Popup_MultiSel"}
-      titre={"Fen_Popup_MultiSel"}
+      ecran={"multi-sel"}
+      titre={"multi-sel"}
       colonnes={[
         { nom: "COL_Code", libelle: "Code" },
         { nom: "COL_IndicateurPortee", libelle: "IndicateurPortee" },

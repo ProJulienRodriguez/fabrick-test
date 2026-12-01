@@ -1,23 +1,24 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FEN_Popup_Combo_Selection_Multiple_jeton (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Popup Combo Selection Multiple jeton » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L20 — Dialogues communs] FEN_Popup_Combo_Selection_Multiple_jeton (« Popup Combo Selection Multiple jeton »)", () => {
+test.describe("Dialogues communs › Popup Combo Selection Multiple jeton", { tag: ["@page-combo-selection-multiple-jeton"] }, () => {
   test("OK — cas nominal", async ({ page }) => {
     await page.goto("/#/combo-selection-multiple-jeton");
-    const ecran = page.locator("[data-ecran=\"FEN_Popup_Combo_Selection_Multiple_jeton\"]");
+    const ecran = page.locator("[data-page=\"combo-selection-multiple-jeton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Valider").click();
+    await ecran.getByRole("button", { name: "OK", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
   test("Annuler — cas nominal", async ({ page }) => {
     await page.goto("/#/combo-selection-multiple-jeton");
-    const ecran = page.locator("[data-ecran=\"FEN_Popup_Combo_Selection_Multiple_jeton\"]");
+    const ecran = page.locator("[data-page=\"combo-selection-multiple-jeton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Annuler").click();
+    await ecran.getByRole("button", { name: "Annuler", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });

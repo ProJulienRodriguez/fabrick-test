@@ -1,146 +1,147 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Wgt_Bouton (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Wgt_Bouton » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L20 — Dialogues communs] Wgt_Bouton (« Wgt_Bouton »)", () => {
-  test("Supprimer le raccourci — cas nominal", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+test.describe("Dialogues communs › Wgt_Bouton", { tag: ["@page-wgt-bouton"] }, () => {
+  test("Supprimer le raccourci — cas nominal", { tag: ["@depend-appelant"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
-    // Dialogue attendu : ouinon (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Question à l'utilisateur attendue.
+    // Message d'erreur attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : modification SYS_PARAMS_VALEURS.
     // Écriture attendue : création SYS_PARAMS_VALEURS.
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R1 : taille(sFamille) = 0 OU taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R127", { tag: ["@depend-appelant", "@regle-COM-R127"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres.
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Famille : … Clé : … La famille doit être compris entre 0 et 50 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R128", { tag: ["@depend-appelant", "@regle-COM-R128"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres.
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Famille : … Clé : … La clé doit être compris entre 0 et 50 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R3 : Taille(sValeur) > 255", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R129", { tag: ["@depend-appelant", "@regle-COM-R129"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres.
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Famille : … Clé : … Valeur : … La valeur doit être comprise entre 0 et 255 caractéres.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R4 : bRetour ET PAS Est_Parametre_Valide(sFamille, sClef)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R130", { tag: ["@depend-appelant", "@regle-COM-R130"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R5 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"B\" ET sValeur <> \"0\" ET sValeur <> \"1\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R131", { tag: ["@depend-appelant", "@regle-COM-R131"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1).
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … doit être un booléen (0,1).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R6 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET PAS EstNumérique(sValeur)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R132", { tag: ["@depend-appelant", "@regle-COM-R132"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique.
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … doit être numérique.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R7 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R133", { tag: ["@depend-appelant", "@regle-COM-R133"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale].
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme nombre de décimale(s) : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R8 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> \"\" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R134", { tag: ["@depend-appelant", "@regle-COM-R134"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min].
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne minimum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R9 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"N\" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> \"\" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R135", { tag: ["@depend-appelant", "@regle-COM-R135"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max].
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne maximum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R10 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"D\" ET PAS DateValide(sValeur) ET sValeur <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R136", { tag: ["@depend-appelant", "@regle-COM-R136"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date.
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … doit être une date.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R11 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"D\" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> \"\" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R137", { tag: ["@depend-appelant", "@regle-COM-R137"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)].
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne minimum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer le raccourci — règle Composant_Parametres/Parametre_Ecrit/R12 : bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = \"D\" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> \"\" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer le raccourci — règle COM-R138", { tag: ["@depend-appelant", "@regle-COM-R138"] }, async ({ page }) => {
     await page.goto("/#/wgt-bouton");
-    const ecran = page.locator("[data-ecran=\"Wgt_Bouton\"]");
+    const ecran = page.locator("[data-page=\"wgt-bouton\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Supprimer_le_raccourci").click();
-    await page.getByTestId("BTN_Oui").click();
-    // Message calculé à l'origine : Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)].
+    await ecran.getByRole("button", { name: "menu contextuel « Menu contextuel supprime » › Supprimer le raccourci", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
+    // Message attendu : Le paramètre … a comme borne maximum : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 });

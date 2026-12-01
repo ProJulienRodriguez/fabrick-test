@@ -1,27 +1,28 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FENACHAT_Liste_Fournisseurs (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Liste des fournisseurs » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L20 — Dialogues communs] FENACHAT_Liste_Fournisseurs (« Liste des fournisseurs »)", () => {
+test.describe("Dialogues communs › Liste des fournisseurs", { tag: ["@page-liste-des-fournisseurs-2"] }, () => {
   test("Annuler (Echap) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-fournisseurs-2");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Liste_Fournisseurs\"]");
+    const ecran = page.locator("[data-page=\"liste-des-fournisseurs-2\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("RAISONSOCIALE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("FERMER").click();
+    await ecran.getByRole("button", { name: "Annuler (Echap)", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
   test("OK (Entrée) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-fournisseurs-2");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Liste_Fournisseurs\"]");
+    const ecran = page.locator("[data-page=\"liste-des-fournisseurs-2\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("RAISONSOCIALE").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("VALIDE").click();
+    await ecran.getByRole("button", { name: "OK (Entrée)", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });

@@ -51,28 +51,28 @@ export default function ModeMdi() {
   }
 
   return (
-    <section className="screen" data-ecran={"PopupFenModeMDI"}>
-      <h1>{"PopupFenModeMDI"}</h1>
+    <section className="screen" data-page={"mode-mdi"}>
+      <h1>{"mode-mdi"}</h1>
       <div className="actions">
-        <button type="button" data-testid={"BtnMosaiqueHorizontale"} onClick={() => void mosaiqueHorizontale()}>
+        <button type="button" onClick={() => void mosaiqueHorizontale()}>
           {"Mosaïque horizontale"}
         </button>
-        <button type="button" data-testid={"BtnMosaiqueVerticale"} onClick={() => void mosaiqueVerticale()}>
+        <button type="button" onClick={() => void mosaiqueVerticale()}>
           {"Mosaïque verticale"}
         </button>
-        <button type="button" data-testid={"BtnReorganiserICone"} onClick={() => void reorganiserLesIcones()}>
+        <button type="button" onClick={() => void reorganiserLesIcones()}>
           {"Réorganiser les icônes"}
         </button>
-        <button type="button" data-testid={"BtnIconiseTout"} onClick={() => void iconiseTout()}>
+        <button type="button" onClick={() => void iconiseTout()}>
           {"Icônise tout"}
         </button>
-        <button type="button" data-testid={"BtnRestaureTout"} onClick={() => void restaureTout()}>
+        <button type="button" onClick={() => void restaureTout()}>
           {"Restaure tout"}
         </button>
-        <button type="button" data-testid={"BtnFermeTout"} onClick={() => void fermerTout()}>
+        <button type="button" onClick={() => void fermerTout()}>
           {"Fermer tout"}
         </button>
-        <button type="button" data-testid={"Bouton1"} onClick={() => void button()}>
+        <button type="button" onClick={() => void button()}>
           {"Button"}
         </button>
       </div>

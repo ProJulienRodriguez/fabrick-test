@@ -14,8 +14,8 @@ export default function Mdi() {
 
   return (
     <DialogueSelection
-      ecran={"PopupFenMDI"}
-      titre={"PopupFenMDI"}
+      ecran={"mdi"}
+      titre={"mdi"}
       colonnes={[
         { nom: "Titre", libelle: "Alias" },
         { nom: "Alias", libelle: "Somme" },

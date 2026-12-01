@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fermer } from '../../../shared/router';
 
 /**
- * Écran d'origine FenCedex (« Liste des villes et des codes postaux »), lot L20 — Dialogues communs.
+ * Écran d'origine Liste des villes et des codes postaux (« Liste des villes et des codes postaux »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -22,23 +22,23 @@ export default function ListeDesVillesEtDesCodes() {
   }
 
   return (
-    <section className="screen" data-ecran={"FenCedex"}>
+    <section className="screen" data-page={"liste-des-villes-et-des-codes"}>
       <h1>{"Liste des villes et des codes postaux"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"CP"}</span>
-          <input data-testid={"CodePostal"} value={values["CodePostal"] ?? ''} onChange={(event) => change("CodePostal", event.target.value)} />
+          <input value={values["CodePostal"] ?? ''} onChange={(event) => change("CodePostal", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Ville"}</span>
-          <input data-testid={"Ville"} value={values["Ville"] ?? ''} onChange={(event) => change("Ville", event.target.value)} />
+          <input value={values["Ville"] ?? ''} onChange={(event) => change("Ville", event.target.value)} />
         </label>
       </form>
       <div className="actions">
-        <button type="button" data-testid={"BtnFermer"} onClick={() => void fermerAction()}>
+        <button type="button" onClick={() => void fermerAction()}>
           {"Fermer"}
         </button>
-        <button type="button" data-testid={"BtnValider"} onClick={() => void ok()}>
+        <button type="button" onClick={() => void ok()}>
           {"OK"}
         </button>
       </div>

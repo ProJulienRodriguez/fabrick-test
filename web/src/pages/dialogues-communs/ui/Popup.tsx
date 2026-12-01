@@ -4,7 +4,7 @@ import { fermer } from '../../../shared/router';
 
 import { DialogueSelection } from '../../../shared/ui';
 /**
- * Écran d'origine Fen_Popup (« Fen_Popup »), lot L20 — Dialogues communs.
+ * Écran d'origine Popup (« Popup »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -14,8 +14,8 @@ export default function Popup() {
 
   return (
     <DialogueSelection
-      ecran={"Fen_Popup"}
-      titre={"Fen_Popup"}
+      ecran={"popup"}
+      titre={"popup"}
       colonnes={[
         { nom: "COL_Code", libelle: "Code" },
         { nom: "COL_IndicateurPortee", libelle: "IndicateurPortee" },

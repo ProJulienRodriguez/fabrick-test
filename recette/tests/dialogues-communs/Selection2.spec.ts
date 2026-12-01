@@ -1,32 +1,32 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FI_Selection (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Selection 2 » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L20 — Dialogues communs] FI_Selection (« FI_Selection »)", () => {
-  test("BTN_SELFichier — cas nominal", async ({ page }) => {
+test.describe("Dialogues communs › Selection 2", { tag: ["@page-selection-2"] }, () => {
+  test("BTN_SELFichier — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/selection-2");
-    const ecran = page.locator("[data-ecran=\"FI_Selection\"]");
+    const ecran = page.locator("[data-page=\"selection-2\"]");
     await expect(ecran.first()).toBeVisible();
     await ecran.getByTestId("BTN_SELFichier").click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  // Sans objet : BTN_Selection n'ouvre que Fen_Table, Fen_Table_SQL, remplacé(s) ou abandonné(s) dans la nouvelle application.
-  test.fixme("Sélection sur exploitations — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test.fixme("Sélection sur exploitations — cas nominal", { tag: ["@attend-L0", "@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/selection-2");
-    const ecran = page.locator("[data-ecran=\"FI_Selection\"]");
+    const ecran = page.locator("[data-page=\"selection-2\"]");
     await expect(ecran.first()).toBeVisible();
     await ecran.getByTestId("BTN_Selection").click();
-    // Ouvre Fen_Table à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Ouvre Fen_Table_SQL à l'origine : remplacé par les dialogues communs, rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Bouton — cas nominal", async ({ page }) => {
+  test("Bouton — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/selection-2");
-    const ecran = page.locator("[data-ecran=\"FI_Selection\"]");
+    const ecran = page.locator("[data-page=\"selection-2\"]");
     await expect(ecran.first()).toBeVisible();
     await ecran.getByTestId("BTN_bouton").click();
     await expect(ecran.first()).toBeVisible();
@@ -34,44 +34,44 @@ test.describe("[L20 — Dialogues communs] FI_Selection (« FI_Selection »)", (
 
   test("Annuler — cas nominal", async ({ page }) => {
     await page.goto("/#/selection-2");
-    const ecran = page.locator("[data-ecran=\"FI_Selection\"]");
+    const ecran = page.locator("[data-page=\"selection-2\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Fermer").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
   test("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/selection-2");
-    const ecran = page.locator("[data-ecran=\"FI_Selection\"]");
+    const ecran = page.locator("[data-page=\"selection-2\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Btn_Valider").click();
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'information attendu.
   });
 
-  test("Annuler — cas nominal (2)", async ({ page }) => {
+  test("Annuler — cas nominal (2)", { tag: ["@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/selection-2");
-    const ecran = page.locator("[data-ecran=\"FI_Selection\"]");
+    const ecran = page.locator("[data-page=\"selection-2\"]");
     await expect(ecran.first()).toBeVisible();
     await ecran.getByTestId("Btn_Fermer1").click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Valider — cas nominal (2)", async ({ page }) => {
+  test("Valider — cas nominal (2)", { tag: ["@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/selection-2");
-    const ecran = page.locator("[data-ecran=\"FI_Selection\"]");
+    const ecran = page.locator("[data-page=\"selection-2\"]");
     await expect(ecran.first()).toBeVisible();
     await ecran.getByTestId("Btn_Valider1").click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'information attendu.
   });
 
-  test("l'objet et le corps de l'E-Mail — cas nominal", async ({ page }) => {
+  test("l'objet et le corps de l'E-Mail — cas nominal", { tag: ["@a-traduire"] }, async ({ page }) => {
     await page.goto("/#/selection-2");
-    const ecran = page.locator("[data-ecran=\"FI_Selection\"]");
+    const ecran = page.locator("[data-page=\"selection-2\"]");
     await expect(ecran.first()).toBeVisible();
     await ecran.getByTestId("BTN_boutonObjetCorpsEmail").click();
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 });

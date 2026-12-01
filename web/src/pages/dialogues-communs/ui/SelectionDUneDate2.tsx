@@ -4,7 +4,7 @@ import { fermer } from '../../../shared/router';
 
 import { DialogueCalendrier } from '../../../shared/ui';
 /**
- * Écran d'origine Composant_Parametres.Fen_Calendrier (« Sélection d'une date »), lot L20 — Dialogues communs.
+ * Écran d'origine Sélection d'une date (« Sélection d'une date »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -31,7 +31,7 @@ export default function SelectionDUneDate2() {
 
   return (
     <DialogueCalendrier
-      ecran={"Composant_Parametres.Fen_Calendrier"}
+      ecran={"selection-d-une-date-2"}
       titre={"Sélection d'une date"}
       champ={"DATE"}
       valeur={values["DATE"] ?? ''}

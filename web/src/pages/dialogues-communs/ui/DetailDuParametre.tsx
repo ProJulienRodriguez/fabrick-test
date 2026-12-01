@@ -4,7 +4,7 @@ import { fermer } from '../../../shared/router';
 
 import { DialogueFormulaire } from '../../../shared/ui';
 /**
- * Écran d'origine Fen_Detail_Param (« Détail du paramètre »), lot L20 — Dialogues communs.
+ * Écran d'origine Détail du paramètre (« Détail du paramètre »), lot L20 — Dialogues communs.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -15,7 +15,7 @@ export default function DetailDuParametre() {
 
   return (
     <DialogueFormulaire
-      ecran={"Fen_Detail_Param"}
+      ecran={"detail-du-parametre"}
       titre={"Détail du paramètre"}
       champs={[
         { nom: "Sai_Famille", libelle: "Famille", type: 'texte' },
