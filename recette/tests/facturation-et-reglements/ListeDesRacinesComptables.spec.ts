@@ -103,6 +103,8 @@ test.describe("Facturation et règlements › Liste des racines comptables", { t
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Aucune ligne choisie : Ctrl+clic retire la ligne de la sélection (table à sélection multiple d'origine).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ['Control'] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -113,6 +115,8 @@ test.describe("Facturation et règlements › Liste des racines comptables", { t
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // [FR-R48] 1 000 lignes choisies ou plus : tout choisir (Ctrl+A dans la table d'origine).
+    if (await ligne.isVisible()) await ligne.press('Control+a');
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();
@@ -147,6 +151,8 @@ test.describe("Facturation et règlements › Liste des racines comptables", { t
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Aucune ligne choisie : Ctrl+clic retire la ligne de la sélection (table à sélection multiple d'origine).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ['Control'] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });

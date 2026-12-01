@@ -10,6 +10,7 @@ import {
   champsObligatoiresManquantsBanque,
   champsObligatoiresManquantsCollecte,
   champsObligatoiresManquantsExport,
+  champsObligatoiresManquantsRacine,
   champsObligatoiresManquantsVirement,
   montantCollecte,
   ribSuitIban,
@@ -27,6 +28,9 @@ export function verifierFiches(): void {
   // Fiche virement — Controle_Fiche_Local l. 733-736 : mode, date, banque, libellé.
   attendre(champsObligatoiresManquantsVirement({}).join(',') === 'IDMODE_REGLEMENT,DATE_VIREMENT,IDBANQUES,LIBELLE', 'virement vide');
   attendre(champsObligatoiresManquantsVirement({ IDMODE_REGLEMENT: 1, DATE_VIREMENT: '2026-01-01', IDBANQUES: 2, LIBELLE: 'L' }).length === 0, 'virement complet');
+  // Fiche racine comptable — Controle_Fiche_Local l. 745-749 : code, libellé, racine obligatoires.
+  attendre(champsObligatoiresManquantsRacine({}).join(',') === 'CODE,LIBELLE,RACINE_COMPTABLE', 'racine vide');
+  attendre(champsObligatoiresManquantsRacine({ CODE: 'C', LIBELLE: 'L', RACINE_COMPTABLE: '411' }).length === 0, 'racine complète');
   // Fiche extraction comptable — Controle_Fiche_Local l. 731-733.
   attendre(champsObligatoiresManquantsExport({}).join(',') === 'DATE_EXPORT,LIBELLE', 'extraction vide');
   attendre(aucuneGenerationCochee({}), 'aucune génération cochée');

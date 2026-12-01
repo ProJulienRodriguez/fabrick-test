@@ -6,6 +6,7 @@
  */
 import type { Banques } from '../../../entities/banques';
 import type { ExportsComptables } from '../../../entities/exports-comptables';
+import type { RacineComptable } from '../../../entities/racine-comptable';
 import type { Virements } from '../../../entities/virements';
 
 /** Message d'origine de gclFiche:Validation (nResultat = 0), procedures-4.md l. 1525. */
@@ -32,6 +33,15 @@ export function champsObligatoiresManquantsBanque(fiche: Banques): Array<keyof B
  */
 export function champsObligatoiresManquantsVirement(fiche: Virements): Array<keyof Virements> {
   const champs: Array<keyof Virements> = ['IDMODE_REGLEMENT', 'DATE_VIREMENT', 'IDBANQUES', 'LIBELLE'];
+  return champs.filter((champ) => vide(fiche[champ]));
+}
+
+/**
+ * Fiche racine comptable, Controle_Fiche_Local (docs/origine/fiche_racine_comptable.md l. 745-749) : code, libellé et
+ * racine comptable (Controle_Champ_Obligatoire_Unitaire).
+ */
+export function champsObligatoiresManquantsRacine(fiche: RacineComptable): Array<keyof RacineComptable> {
+  const champs: Array<keyof RacineComptable> = ['CODE', 'LIBELLE', 'RACINE_COMPTABLE'];
   return champs.filter((champ) => vide(fiche[champ]));
 }
 
