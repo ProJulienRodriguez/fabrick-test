@@ -1,26 +1,39 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 
 /** Navigation par l'adresse (#/écran), sans dépendance : à remplacer par un routeur si besoin. */
 export function navigate(route: string): void {
   window.location.hash = `#/${route}`;
 }
 
+/** Dialogue ouvert : sa route, les valeurs reçues de l'appelant et ce qu'il fait du résultat. */
+export interface DialogueOuvert {
+  route: string;
+  valeurs?: Readonly<Record<string, unknown>>;
+  auRetour?: (resultat: unknown) => void;
+}
+
 /** Dialogues ouverts (fiches et modales d'origine), du plus ancien au plus récent. */
-let ouverts: string[] = [];
+let ouverts: DialogueOuvert[] = [];
 const abonnes = new Set<() => void>();
 const prevenir = () => abonnes.forEach((abonne) => abonne());
 
-/** Ouvre une fiche ou une modale (par sa route de dialogue) au-dessus de la page courante. */
-export function ouvrir(dialogue: string): void {
-  ouverts = [...ouverts, dialogue];
+/**
+ * Ouvre une fiche ou une modale (par sa route de dialogue) au-dessus de la page courante. `valeurs` :
+ * paramètres d'ouverture de la fenêtre d'origine, lus par `useValeursDialogue` ; `auRetour` reçoit
+ * ce que le dialogue renvoie à sa fermeture (`fermer(resultat)`, valeur de retour de `Ferme`).
+ */
+export function ouvrir(dialogue: string, valeurs?: Readonly<Record<string, unknown>>, auRetour?: (resultat: unknown) => void): void {
+  ouverts = [...ouverts, { route: dialogue, valeurs, auRetour }];
   prevenir();
 }
 
-/** Ferme le dialogue du dessus ; sans dialogue, revient à la page précédente. */
-export function fermer(): void {
+/** Ferme le dialogue du dessus en rendant `resultat` à son appelant ; sans dialogue, revient à la page précédente. */
+export function fermer(resultat?: unknown): void {
   if (ouverts.length > 0) {
+    const dessus = ouverts[ouverts.length - 1];
     ouverts = ouverts.slice(0, -1);
     prevenir();
+    dessus.auRetour?.(resultat);
   } else if (window.history.length > 1) {
     window.history.back();
   } else {
@@ -29,7 +42,7 @@ export function fermer(): void {
 }
 
 /** Dialogues ouverts : changer de page les ferme tous. */
-export function useDialogues(): string[] {
+export function useDialogues(): DialogueOuvert[] {
   const [liste, setListe] = useState(ouverts);
   useEffect(() => {
     const suivre = () => setListe(ouverts);
@@ -45,6 +58,14 @@ export function useDialogues(): string[] {
     };
   }, []);
   return liste;
+}
+
+/** Valeurs d'ouverture du dialogue affiché, posées par le cadre (`app/`) autour de chaque dialogue. */
+export const DialogueCourant = createContext<Readonly<Record<string, unknown>> | undefined>(undefined);
+
+/** Valeurs transmises par l'appelant à `ouvrir` ; vide pour une page ou un dialogue ouvert sans valeurs. */
+export function useValeursDialogue(): Readonly<Record<string, unknown>> {
+  return useContext(DialogueCourant) ?? {};
 }
 
 /**

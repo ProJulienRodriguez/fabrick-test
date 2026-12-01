@@ -1,13 +1,11 @@
 import { PageDesignSystem } from '../shared/ds';
-import { useDialogues, useRoute } from '../shared/router';
-import { DESIGN_SYSTEM, DIALOGUES, MENU, MODULES, START } from './routes';
+import { DialogueCourant, useDialogues, useRoute } from '../shared/router';
+import { LienEvitement } from '../shared/ui';
+import MenuPrincipal from './MenuPrincipal';
+import { DESIGN_SYSTEM, DIALOGUES, MODULES, START } from './routes';
 
-const PROJECT = "ClientX";
+const PROJECT = 'ClientX';
 
-/**
- * Cadre de l'application, celui des maquettes (kit.css) : marque, en-tête, menus de l'application
- * d'origine, écran courant dans la zone principale.
- */
 /** Titre d'un dialogue ouvert par son adresse (son adresse mise en forme), ou undefined. */
 function titreDeDialogue(route: string): string | undefined {
   if (!(route in DIALOGUES)) return undefined;
@@ -15,6 +13,11 @@ function titreDeDialogue(route: string): string | undefined {
   return mots.charAt(0).toUpperCase() + mots.slice(1);
 }
 
+/**
+ * Cadre de l'application, celui retenu dans Concevoir (docs/design-system-cadre.html, classes du kit) :
+ * lien d'évitement, marque, en-tête, menu latéral, écran courant dans `main#contenu`, dialogues ouverts
+ * par-dessus. Un écran ne recrée aucun de ces éléments.
+ */
 export default function App() {
   const route = useRoute(START);
   const dialogues = useDialogues();
@@ -26,29 +29,34 @@ export default function App() {
   const title = designSystem ? 'Design system' : (current?.title ?? titreDeDialogue(route));
   return (
     <div className="app">
-      <a className="app__brand" href={`#/${START}`}>
-        <span className="app__logo">{PROJECT.charAt(0)}</span>
-        {PROJECT}
-      </a>
+      <LienEvitement />
+      <div className="app__brand">
+        <a href={`#/${START}`} aria-label={`${PROJECT}, écran principal`}>
+          <span className="app__logo" aria-hidden="true">
+            {PROJECT.charAt(0)}
+          </span>
+          {PROJECT}
+        </a>
+      </div>
       <header className="app__header">
         <span className="app__header-title">{title ?? ''}</span>
+        {/*
+          À reprendre : recherche globale (« Rechercher dans ClientX »), notifications et utilisateur
+          connecté du cadre retenu : aucune spécification ne dit ce que la recherche parcourt, et
+          l'utilisateur connecté vient de la session du lot L19 (Connexion).
+        */}
       </header>
-      <nav className="app__nav" aria-label="Menu principal">
-        {MENU.map((group) => (
-          <div key={group.name} className="app__nav-group">
-            <span className="app__nav-title">{group.name}</span>
-            {group.items.map((item) => (
-              <a key={item.route} href={`#/${item.route}`} className={item.route === route ? 'is-active' : undefined}>
-                {item.title}
-              </a>
-            ))}
-          </div>
-        ))}
-      </nav>
-      <main className="app__main">{Screen ? <Screen /> : <p>Écran introuvable.</p>}</main>
-      {dialogues.map((cle, rang) => {
-        const Dialogue = DIALOGUES[cle];
-        return Dialogue ? <Dialogue key={`${cle}-${rang}`} /> : null;
+      <MenuPrincipal route={route} />
+      <main className="app__main" id="contenu">
+        {Screen ? <Screen /> : <p>Écran introuvable.</p>}
+      </main>
+      {dialogues.map((ouvert, rang) => {
+        const Dialogue = DIALOGUES[ouvert.route];
+        return Dialogue ? (
+          <DialogueCourant.Provider key={`${ouvert.route}-${rang}`} value={ouvert.valeurs}>
+            <Dialogue />
+          </DialogueCourant.Provider>
+        ) : null;
       })}
     </div>
   );

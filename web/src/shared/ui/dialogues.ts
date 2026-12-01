@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Bouton du pied d'un dialogue : `data-testid` = bouton d'origine (attendu par la recette). */
+/** Bouton du pied d'un dialogue. */
 export interface ActionDialogue {
   nom: string;
   libelle: string;
@@ -9,7 +9,7 @@ export interface ActionDialogue {
   onClick: () => void;
 }
 
-/** Champ d'un dialogue : `data-testid` = champ d'origine. */
+/** Champ d'un dialogue. */
 export interface ChampDialogue {
   nom: string;
   libelle: string;
@@ -19,7 +19,7 @@ export interface ChampDialogue {
 
 /** Ce que partagent tous les organismes de dialogue. */
 export interface BaseDialogue {
-  /** Fenêtre d'origine (`data-ecran`). */
+  /** Fenêtre d'origine (`data-page`). */
   ecran: string;
   titre: string;
   actions: ActionDialogue[];

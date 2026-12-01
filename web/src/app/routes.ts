@@ -39,13 +39,13 @@ export const MODULES: ModuleRoutes[] = [
     screens: [
       { route: "information", title: "information", component: Information },
       { route: "detail-des-messages", title: "Détail des messages", component: DetailDesMessages },
-      { route: "entree", title: "Fen_Entree", component: Entree },
+      { route: "entree", title: "Entrée", component: Entree },
       { route: "ecran-principal", title: "Ecran Principal", component: EcranPrincipal },
       { route: "saisie-de-texte", title: "Saisie de texte", component: SaisieDeTexte },
       { route: "restauration-des-parametres-par-defaut-d", title: "Restauration des paramètres par défaut d'affichage", component: RestaurationDesParametresParDefautD },
-      { route: "apropos", title: "FI_APropos", component: Apropos },
+      { route: "apropos", title: "Apropos", component: Apropos },
       { route: "menu", title: "Fen_menu", component: Menu },
-      { route: "tab-circuit-doc", title: "FI_TAB_CIRCUIT_DOC", component: TabCircuitDoc },
+      { route: "tab-circuit-doc", title: "Tab circuit doc", component: TabCircuitDoc },
     ],
   },
   {
@@ -57,20 +57,20 @@ export const MODULES: ModuleRoutes[] = [
   {
     name: "L20 — Dialogues communs",
     screens: [
-      { route: "mode-mdi", title: "PopupFenModeMDI", component: ModeMdi },
-      { route: "wgt-bouton", title: "Wgt_Bouton", component: WgtBouton },
-      { route: "zi-apporteurs-contact", title: "ZI_APPORTEURS_CONTACT", component: ZiApporteursContact },
-      { route: "zi-collecte", title: "ZI_COLLECTE", component: ZiCollecte },
-      { route: "zi-dr-sv8", title: "ZI_DR_SV8", component: ZiDrSv8 },
-      { route: "complements-saisie", title: "Fen_Complements_Saisie", component: ComplementsSaisie },
-      { route: "complements-saisie-selection", title: "Fen_Complements_Saisie_Selection", component: ComplementsSaisieSelection },
+      { route: "mode-mdi", title: "mode-mdi", component: ModeMdi },
+      { route: "wgt-bouton", title: "wgt-bouton", component: WgtBouton },
+      { route: "zi-apporteurs-contact", title: "zi-apporteurs-contact", component: ZiApporteursContact },
+      { route: "zi-collecte", title: "zi-collecte", component: ZiCollecte },
+      { route: "zi-dr-sv8", title: "zi-dr-sv8", component: ZiDrSv8 },
+      { route: "complements-saisie", title: "Complements saisie", component: ComplementsSaisie },
+      { route: "complements-saisie-selection", title: "Complements saisie selection", component: ComplementsSaisieSelection },
       { route: "liste-des-fournisseurs-2", title: "Liste des fournisseurs", component: ListeDesFournisseurs2 },
       { route: "cycle-de-vie-bannette", title: "Cycle De Vie Bannette", component: CycleDeVieBannette },
       { route: "cycle-de-vie-facture", title: "Cycle De Vie Facture", component: CycleDeVieFacture },
       { route: "combo-selection-multiple-jeton", title: "Popup Combo Selection Multiple jeton", component: ComboSelectionMultipleJeton },
       { route: "resultat-select", title: "Fen_ResulteSelect", component: ResultatSelect },
-      { route: "interne-gestion-pieces-jointes", title: "Fen_Interne_Gestion_Pieces_Jointes", component: InterneGestionPiecesJointes },
-      { route: "selection-2", title: "FI_Selection", component: Selection2 },
+      { route: "interne-gestion-pieces-jointes", title: "Interne gestion pieces jointes", component: InterneGestionPiecesJointes },
+      { route: "selection-2", title: "Selection 2", component: Selection2 },
       { route: "tables-liees", title: "Tables liées", component: TablesLiees },
       { route: "selection-d-une-date-3", title: "Sélection d'une date", component: SelectionDUneDate3 },
       { route: "liste-des-villes-et-des-codes", title: "Liste des villes et des codes postaux", component: ListeDesVillesEtDesCodes },
@@ -178,7 +178,7 @@ export const MODULES: ModuleRoutes[] = [
   {
     name: "L7 — Tiers et pays",
     screens: [
-      { route: "pays-liste-et-fiche", title: "TABLE_PAYS", component: PaysListeEtFiche },
+      { route: "pays-liste-et-fiche", title: "PAYS : liste et fiche", component: PaysListeEtFiche },
       { route: "liste-des-clients", title: "Liste des clients", component: ListeDesClients },
       { route: "liste-des-courtiers", title: "Liste des courtiers", component: ListeDesCourtiers },
       { route: "liste-des-fournisseurs", title: "Liste des fournisseurs", component: ListeDesFournisseurs },
@@ -215,8 +215,8 @@ export const MODULES: ModuleRoutes[] = [
     name: "L10 — Déclarations de récolte et SV8",
     screens: [
       { route: "ajustement-obtenu", title: "Ajustement obtenu", component: AjustementObtenu },
-      { route: "apur-sv8-modif-transfert", title: "FEN_ApurSV8_ModifTransfert", component: ApurSv8ModifTransfert },
-      { route: "apurement-sv8", title: "Fen_ApurementSV8", component: ApurementSv8 },
+      { route: "apur-sv8-modif-transfert", title: "Modification des transferts", component: ApurSv8ModifTransfert },
+      { route: "apurement-sv8", title: "Apurement SV8", component: ApurementSv8 },
       { route: "declaration-de-recolte-sv8", title: "Déclaration de récolte / SV8", component: DeclarationDeRecolteSv8 },
       { route: "liste-des-declarations-de-recoltes", title: "Liste des déclarations de récoltes", component: ListeDesDeclarationsDeRecoltes },
       { route: "liste-des-produits-sv8", title: "Liste des produits SV8", component: ListeDesProduitsSv8 },
@@ -251,9 +251,9 @@ export const MODULES: ModuleRoutes[] = [
   {
     name: "L15 — Apports",
     screens: [
-      { route: "filtre-apports", title: "FENPopup_FiltreApports", component: FiltreApports },
-      { route: "appliquer-bonif-degre", title: "FEN_APPLIQUER_BONIF_DEGRE", component: AppliquerBonifDegre },
-      { route: "creation-apports", title: "FEN_CreationApports", component: CreationApports },
+      { route: "filtre-apports", title: "filtre-apports", component: FiltreApports },
+      { route: "appliquer-bonif-degre", title: "Appliquer la bonification de degré", component: AppliquerBonifDegre },
+      { route: "creation-apports", title: "Création d'apports", component: CreationApports },
       { route: "mise-a-jour-de-la-zone", title: "Mise à jour de la zone viticole sur les apports", component: MiseAJourDeLaZone },
       { route: "recapitulatif-des-apports", title: "Récapitulatif des apports", component: RecapitulatifDesApports },
       { route: "modification-des-degres", title: "Modification des degrés", component: ModificationDesDegres },
@@ -299,8 +299,12 @@ export const MODULES: ModuleRoutes[] = [
 
 /**
  * Fiches et modales d'origine : affichées en dialogue par leur appelant (`ouvrir`), sans route.
+ * « detail-des-messages » (Détail des messages) est aussi une page (L0, `#/detail-des-messages`, objet des feux vide) :
+ * ouverte par `ouvrir("detail-des-messages", { gestionFeux, bValiderAnnule, sTitreFenetre }, auRetour)`, elle reçoit
+ * l'objet des feux et le rend à l'appelant par `fermer({ valide, gestionFeux })`.
  */
 export const DIALOGUES: Record<string, ComponentType> = {
+  "detail-des-messages": DetailDesMessages,
   "fiches-de-version-logiciel": FichesDeVersionLogiciel,
   "selection-de-mois-et-annee": SelectionDeMoisEtAnnee,
   "mdi": Mdi,
@@ -378,187 +382,3 @@ export const START = "ecran-principal";
 /** Design system vivant de l'application (shared/ds), hors menu métier : #/design-system. */
 export const DESIGN_SYSTEM = "design-system";
 
-export interface MenuGroup {
-  name: string;
-  items: Array<{ title: string; route: string }>;
-}
-
-/** Navigation de l'application : menus de l'application d'origine (à défaut, écrans par domaine). */
-export const MENU: MenuGroup[] = [
-  {
-    name: "Menu",
-    items: [
-      { title: "Société", route: "societe" },
-      { title: "Journal", route: "journal-de-bord" },
-      { title: "Campagnes", route: "liste-des-campagnes" },
-      { title: "Apporteurs", route: "liste-des-apporteurs" },
-      { title: "Historique", route: "liste-de-l-historique-des-parts" },
-      { title: "Contrôle parts", route: "controle-des-parts-sociales-sur-declaration" },
-      { title: "Apports", route: "liste-des-apports" },
-      { title: "Récapitulatif", route: "recapitulatif-des-apports" },
-      { title: "Bons de livraison", route: "liste-des-bons-de-livraison" },
-      { title: "Virements", route: "liste-des-virements" },
-      { title: "Produits", route: "liste-des-produits" },
-      { title: "Stocks", route: "liste-des-stocks-de-produit" },
-      { title: "Apport", route: "operation-d-apport" },
-      { title: "Achat", route: "operation-d-achat" },
-      { title: "Relogement entrée", route: "operation-de-relogement-entree" },
-      { title: "Historique", route: "historique-des-operations" },
-      { title: "Génération d'apports", route: "generation-des-operations-d-apport" },
-      { title: "Liens internets", route: "liens-internet" },
-      { title: "Relogement sortie", route: "operation-de-relogement-sortie" },
-      { title: "Vente/CF", route: "operation-de-vente" },
-      { title: "Manquant/Inventaire", route: "operation-de-manquant-inventaire" },
-      { title: "Affichage", route: "restauration-des-parametres-par-defaut-d" },
-      { title: "Transférer la base", route: "transfert-de-base-de-donnees" },
-      { title: "D.R.M", route: "edition-de-la-drm" },
-      { title: "Dépôt de D.R.M", route: "validation-du-depot-de-la-drm" },
-      { title: "Distillation", route: "operation-de-distillation" },
-      { title: "Repasse", route: "operation-de-repasse" },
-      { title: "Dilution alcoolique", route: "operation-de-dilution-alcoolique" },
-      { title: "Embouteillage", route: "operation-d-embouteillage" },
-      { title: "Régularisation", route: "operation-de-regularisation" },
-      { title: "Fenêtre test", route: "test" },
-      { title: "Textes courriers", route: "listes-des-textes-courriers" },
-      { title: "Envois de courriels", route: "liste-des-envois-de-courriels" },
-      { title: "Clients", route: "liste-des-clients" },
-      { title: "Fournisseurs", route: "liste-des-fournisseurs" },
-      { title: "Transporteurs", route: "liste-des-transporteurs" },
-      { title: "Sites apporteurs", route: "liste-des-sites-apporteurs" },
-      { title: "Recettes douanes", route: "liste-des-recettes-douanes" },
-      { title: "Services de viticultures", route: "liste-des-services-de-viticulture" },
-      { title: "Courtiers", route: "liste-des-courtiers" },
-      { title: "Sous entrepositaires", route: "liste-des-sous-entrepositaires" },
-      { title: "Journal", route: "detail-des-messages" },
-      { title: "Export AG", route: "exportation-des-parts-sociales-invitation-ag" },
-      { title: "Imports apports", route: "importation-des-apports" },
-      { title: "E. N. Marcs", route: "etats-france-agrimer" },
-      { title: "Préfactures", route: "liste-des-prefactures" },
-      { title: "Extractions comptables", route: "liste-des-extractions-comptables" },
-      { title: "Contrats", route: "liste-des-contrats" },
-      { title: "Transfert", route: "liste-des-transferts-d-apports" },
-      { title: "Saisie DR/SV8", route: "declaration-de-recolte-sv8" },
-      { title: "DR", route: "liste-des-declarations-de-recoltes" },
-      { title: "Volumes SV8", route: "liste-des-volumes-sv8" },
-      { title: "Collecte", route: "liste-des-collectes" },
-      { title: "Saisie Collecte", route: "collecte" },
-      { title: "Export sorties", route: "compilation-annuelle-des-expeditions-d-alcool" },
-    ],
-  },
-  {
-    name: "bouton « Paramètres »",
-    items: [
-      { title: "Préférences", route: "parametres" },
-      { title: "Banques", route: "liste-des-banques" },
-    ],
-  },
-  {
-    name: "bouton « Paramètres produits »",
-    items: [
-      { title: "Types de droits", route: "liste-des-types-de-droits" },
-      { title: "Familles de produits douanes", route: "liste-des-familles-produits-douanes" },
-      { title: "Produits douanes", route: "liste-des-produits-douanes" },
-      { title: "Familles de produits", route: "liste-des-familles-produits" },
-      { title: "Produits de paiement", route: "liste-des-produits-de-paiement" },
-      { title: "Unités de stockages", route: "liste-des-unites-de-stockages" },
-      { title: "Nomenclature CEE", route: "liste-des-nomenclatures-cee" },
-      { title: "Zones viticoles", route: "liste-des-zones-viticoles" },
-    ],
-  },
-  {
-    name: "bouton « Paramètres apporteurs »",
-    items: [
-      { title: "Communes de déclaration", route: "liste-des-communes-de-declaration" },
-      { title: "Produits SV8", route: "liste-des-produits-sv8" },
-      { title: "Types d'apporteur", route: "liste-des-types-d-apporteurs" },
-      { title: "Modes de règlement", route: "liste-des-modes-de-reglement" },
-      { title: "Secteurs", route: "liste-des-secteurs" },
-      { title: "Racines comptables", route: "liste-des-racines-comptables" },
-      { title: "Distilleries apporteuses", route: "liste-des-distilleries-apporteuses" },
-      { title: "Dépôts", route: "liste-des-depots" },
-      { title: "Fonctions des contacts", route: "liste-des-fonctions-des-contacts" },
-      { title: "Contacts", route: "liste-des-contacts" },
-      { title: "RIB/IBAN", route: "liste-des-rib-iban" },
-      { title: "Pays", route: "pays-liste-et-fiche" },
-      { title: "Compléments", route: "complements" },
-    ],
-  },
-  {
-    name: "bouton « Paramètres production »",
-    items: [
-      { title: "Compteurs alcooliques", route: "liste-des-compteurs-alcooliques" },
-      { title: "Cuves", route: "liste-des-cuves" },
-    ],
-  },
-  {
-    name: "bouton « Historique »",
-    items: [
-      { title: "Entrées › Apports", route: "historique-des-operations-supprimees" },
-    ],
-  },
-  {
-    name: "bouton « Paramètres apports »",
-    items: [
-      { title: "Types de vin", route: "liste-des-types-de-vin" },
-      { title: "Familles d'apport", route: "liste-des-familles-d-apport" },
-      { title: "Types d'apport", route: "liste-des-types-d-apport" },
-    ],
-  },
-  {
-    name: "bouton « Imports apporteurs »",
-    items: [
-      { title: "Importation Apporteurs Excel", route: "importation-des-apporteurs" },
-      { title: "Importation Contacts Excel", route: "importation-des-contacts" },
-      { title: "Importation MultiVin", route: "importation-des-donnees-de-multivin" },
-      { title: "Importation UCVA", route: "importation-des-donnees-de-ucva" },
-      { title: "Importation Douence", route: "importation-des-donnees-de-douence" },
-      { title: "Importation Violes", route: "importation-des-donnees-de-violes" },
-      { title: "Importation des collectes", route: "importation-des-collectes" },
-    ],
-  },
-  {
-    name: "bouton « Paramètres parts »",
-    items: [
-      { title: "Libellé des mouvements", route: "liste-des-libelles-des-mouvements" },
-      { title: "Types de parts sociales", route: "liste-des-types-de-parts-sociales" },
-      { title: "Codes mouvements", route: "liste-des-codes-mouvements" },
-    ],
-  },
-  {
-    name: "bouton « Imports apports »",
-    items: [
-      { title: "Paramétrage", route: "table-modele-d-importation-apports" },
-    ],
-  },
-  {
-    name: "bouton « Utilitaires apports »",
-    items: [
-      { title: "Répartitions cave-groupement", route: "repartition-cave-groupement" },
-    ],
-  },
-  {
-    name: "bouton « Paramètres comptabilité »",
-    items: [
-      { title: "Taux de TVA", route: "liste-des-taux-de-tva" },
-      { title: "Familles produits de paiement", route: "liste-des-familles-de-produits-de" },
-    ],
-  },
-  {
-    name: "bouton « Utilitaires Comptabilité »",
-    items: [
-      { title: "Génération des préfactures de collecte", route: "generation-des-prefactures" },
-    ],
-  },
-  {
-    name: "bouton « Paramètres Etats »",
-    items: [
-      { title: "Types d'alcool", route: "liste-des-types-d-alcool" },
-    ],
-  },
-  {
-    name: "bouton « Modif. degré »",
-    items: [
-      { title: "Modification directe", route: "modification-des-degres" },
-    ],
-  },
-];

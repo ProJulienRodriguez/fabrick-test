@@ -1,3 +1,4 @@
+import { Bouton } from '../ds';
 import Dialogue from './Dialogue';
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
   danger?: boolean;
 }
 
-/** Question Oui/Non d'origine. Boutons `data-testid` BTN_Oui / BTN_Non, attendus par la recette. */
+/** Question Oui/Non d'origine : « Non » a le focus (Échap vaut « Non »), « Oui » en principal ou en danger. */
 export default function QuestionOuiNon({ question, detail, onOui, onNon, danger = false }: Readonly<Props>) {
   return (
     <Dialogue
@@ -21,12 +22,12 @@ export default function QuestionOuiNon({ question, detail, onOui, onNon, danger 
       onFermer={onNon}
       actions={
         <>
-          <button type="button" className="btn btn--ghost" data-testid="BTN_Non" autoFocus onClick={onNon}>
+          <Bouton variante="fantome" autoFocus onClick={onNon}>
             Non
-          </button>
-          <button type="button" className={`btn ${danger ? 'btn--danger' : 'btn--primary'}`} data-testid="BTN_Oui" onClick={onOui}>
+          </Bouton>
+          <Bouton variante={danger ? 'danger' : 'principal'} onClick={onOui}>
             Oui
-          </button>
+          </Bouton>
         </>
       }
     >

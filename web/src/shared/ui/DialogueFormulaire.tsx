@@ -15,10 +15,10 @@ function saisie(champ: ChampDialogue, valeur: string, onChange: Props['onChange'
   const id = `champ-${champ.nom}`;
   switch (champ.type) {
     case 'case':
-      return <Case id={id} data-testid={champ.nom} checked={valeur === 'true'} onChange={(event) => onChange(champ.nom, String(event.target.checked))} />;
+      return <Case id={id} checked={valeur === 'true'} onChange={(event) => onChange(champ.nom, String(event.target.checked))} />;
     case 'liste':
       return (
-        <Liste id={id} data-testid={champ.nom} value={valeur} onChange={(event) => onChange(champ.nom, event.target.value)}>
+        <Liste id={id} value={valeur} onChange={(event) => onChange(champ.nom, event.target.value)}>
           <option value="">—</option>
           {(champ.options ?? []).map((option) => (
             <option key={option} value={option}>
@@ -31,7 +31,7 @@ function saisie(champ: ChampDialogue, valeur: string, onChange: Props['onChange'
       return (
         <Saisie
           id={id}
-          data-testid={champ.nom}
+         
           type={TYPES[champ.type ?? 'texte'] ?? 'text'}
           value={valeur}
           onChange={(event) => onChange(champ.nom, event.target.value)}
@@ -47,7 +47,7 @@ function saisie(champ: ChampDialogue, valeur: string, onChange: Props['onChange'
 export default function DialogueFormulaire({ ecran, titre, champs, valeurs, onChange, actions, onFermer, message, children }: Readonly<Props>) {
   return (
     <Dialogue titre={titre} onFermer={onFermer} actions={piedDialogue(actions)}>
-      <section className="screen" data-ecran={ecran}>
+      <section className="screen" data-page={ecran}>
         <form className={champs.length > 4 ? 'form-grid' : 'form'} onSubmit={(event) => event.preventDefault()}>
           {champs.map((champ) => (
             <Champ key={champ.nom}>

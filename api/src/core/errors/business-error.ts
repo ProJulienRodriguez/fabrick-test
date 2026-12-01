@@ -9,6 +9,8 @@ export class BusinessError extends Error {
   constructor(
     readonly category: ErrorCategory,
     message: string,
+    /** Code stable facultatif, renvoyé à l'interface (ex. « confirmation_requise ») : absent, la réponse ne change pas. */
+    readonly code?: string,
   ) {
     super(message);
     this.name = 'BusinessError';

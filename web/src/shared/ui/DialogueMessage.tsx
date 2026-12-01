@@ -11,7 +11,7 @@ export function piedDialogue(actions: ActionDialogue[]) {
   return actions.map((action) => (
     <Bouton
       key={action.nom}
-      data-testid={action.nom}
+     
       variante={variante(action)}
       onClick={action.onClick}
     >
@@ -24,7 +24,7 @@ export function piedDialogue(actions: ActionDialogue[]) {
 export default function DialogueMessage({ ecran, titre, texte, actions, onFermer, message, children }: Readonly<BaseDialogue & { texte?: string }>) {
   return (
     <Dialogue titre={titre} onFermer={onFermer} actions={piedDialogue(actions)}>
-      <section className="screen" data-ecran={ecran}>
+      <section className="screen" data-page={ecran}>
         {texte && <p>{texte}</p>}
         {children}
         {message && <p className="message">{message}</p>}

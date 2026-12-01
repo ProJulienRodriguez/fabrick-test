@@ -4,7 +4,7 @@ import { piedDialogue } from './DialogueMessage';
 import type { BaseDialogue } from './dialogues';
 
 interface Props extends BaseDialogue {
-  /** Colonnes d'origine : `data-colonne` sur l'en-tête, `data-testid` sur les cellules. */
+  /** Colonnes d'origine. */
   colonnes: Array<{ nom: string; libelle: string }>;
   lignes: Array<Record<string, unknown>>;
   /** Variante multiple : plusieurs lignes choisies. */
@@ -21,13 +21,13 @@ export default function DialogueSelection({ ecran, titre, colonnes, lignes, mult
   };
   return (
     <Dialogue titre={titre} onFermer={onFermer} actions={piedDialogue(actions)}>
-      <section className="screen" data-ecran={ecran}>
+      <section className="screen" data-page={ecran}>
         <ZoneTableau>
           <Tableau>
             <thead>
               <tr>
                 {colonnes.map((colonne) => (
-                  <th key={colonne.nom} data-colonne={colonne.nom}>
+                  <th key={colonne.nom}>
                     {colonne.libelle}
                   </th>
                 ))}
@@ -37,7 +37,7 @@ export default function DialogueSelection({ ecran, titre, colonnes, lignes, mult
               {lignes.map((ligne, rang) => (
                 <tr key={rang} aria-selected={selection.includes(rang)} onClick={() => choisir(rang)}>
                   {colonnes.map((colonne) => (
-                    <td key={colonne.nom} data-testid={colonne.nom}>
+                    <td key={colonne.nom}>
                       {String(ligne[colonne.nom] ?? '')}
                     </td>
                   ))}

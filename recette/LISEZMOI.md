@@ -14,8 +14,8 @@ Les résultats sont écrits dans `resultats-recette.json` : les déposer dans St
 
 ## Conventions attendues de l'interface
 
-- chaque écran porte `data-ecran` = nom de l'écran d'origine, et s'ouvre par `#/<écran>` ;
-- chaque champ et chaque action porte `data-testid` = nom du champ d'origine ;
+- chaque page porte `data-page` = son adresse, et s'ouvre par `#/<adresse>` ;
+- les scénarios trouvent un bouton par son texte, un champ par son libellé et une ligne de tableau par l'en-tête de ses colonnes (rôles et libellés accessibles) ;
 - après une écriture réussie, `.message` affiche « Enregistré. » ; une règle de gestion affiche son message.
 
 Au départ, les règles ne sont pas écrites : leurs tests échouent, c'est ce qui mesure l'avancement. Les valeurs saisies sont des exemples (« Essai », 1) à remplacer par des jeux de données métier.
@@ -28,4 +28,4 @@ Au départ, les règles ne sont pas écrites : leurs tests échouent, c'est ce q
 docker compose exec -T db psql -U postgres -d cible < recette/donnees/jeu-essai.sql
 ```
 
-Dans un tableau, les scénarios sélectionnent la première ligne ; une question Oui/Non reçoit « Oui » (`data-testid="BTN_Oui"`).
+Dans un tableau, les scénarios sélectionnent la première ligne ; une question Oui/Non reçoit « Oui » (bouton « Oui »).
