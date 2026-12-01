@@ -22,8 +22,8 @@ import {
   ZoneTableau,
 } from '../../../shared/ds';
 import { useGateway } from '../../../shared/di';
-import { Message, MessagesEcran, formatDate, formatNombre } from '../../../shared/ui';
-import { MESSAGES_LISTE, messageErreur, useListe } from '../model/liste';
+import { Message, MessagesEcran, Pagination, formatDate, formatNombre } from '../../../shared/ui';
+import { LIGNES_PAR_PAGE, MESSAGES_LISTE, messageErreur, useListe } from '../model/liste';
 import FiltreCampagne from './FiltreCampagne';
 import QuestionsListe from './QuestionsListe';
 
@@ -32,6 +32,9 @@ import QuestionsListe from './QuestionsListe';
  * Liste des extractions comptables sur le modèle Modele_Table_Mere (docs/origine/table_exports_comptables.md). Données :
  * `GET /exports_comptables` ; Sel_Campagne (l. 169-173) : campagne en cours (SOCIETE.CampagneEnCours) ou toutes. La
  * fiche s'ouvre en dialogue au-dessus de la liste.
+ *
+ * Table à défilement d'origine : affichée par pages de LIGNES_PAR_PAGE lignes (pagination des listes longues de
+ * l'application, comme la liste des banques), au-delà de ce nombre seulement ; Ctrl+A choisit toutes les lignes.
  *
  * À reprendre :
  * - Contrôles des paramètres d'affichage ([COM-R3], [COM-R4], [COM-R5], [COM-R7]) : procédures du socle, sans opération.
@@ -122,26 +125,55 @@ export default function ListeDesExtractionsComptables() {
   const exportsPort = useGateway(exportsComptablesGateway);
   const societePort = useGateway(societeGateway);
   const [campagneEnCours, setCampagneEnCours] = useState<number | undefined>(undefined);
+  const [erreurSociete, setErreurSociete] = useState<string | null>(null);
   const [selCampagne, setSelCampagne] = useState<1 | 2>(1);
   const [recherche, setRecherche] = useState('');
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    societePort
+      .list()
+      .then((lignes) => setCampagneEnCours(lignes[0]?.CampagneEnCours ?? 0))
+      .catch((cause: unknown) => {
+        setErreurSociete(messageErreur(cause));
+        setCampagneEnCours(0);
+      });
+  }, []);
+
+  // RAD_AFFICHE (l. 169-173) : Sel_Campagne = 1 → P_Campagne = Variables.nCampagneEnCours, lue une fois (SOCIETE).
+  const campagneLue = async (): Promise<number> => {
+    if (campagneEnCours !== undefined) return campagneEnCours;
+    const lignes = await societePort.list();
+    return lignes[0]?.CampagneEnCours ?? 0;
+  };
+
   const liste = useListe<ExportsComptables>({
     fiche: FICHE,
-    charger: async () => [...(await exportsPort.list())].sort((a, b) => (b.IDEXPORTS_COMPTABLES ?? 0) - (a.IDEXPORTS_COMPTABLES ?? 0)),
+    charger: async () => {
+      const campagne = selCampagne === 1 ? await campagneLue() : undefined;
+      const lignes = (await exportsPort.list()).filter((e) => campagne === undefined || e.CAMPAGNE === campagne);
+      return [...lignes].sort((a, b) => (b.IDEXPORTS_COMPTABLES ?? 0) - (a.IDEXPORTS_COMPTABLES ?? 0));
+    },
     idDe: (e) => e.IDEXPORTS_COMPTABLES,
     supprimerLigne: (id) => exportsPort.remove(String(id)),
     nombre: formatNombre,
   });
 
+  // Sel_Campagne — À chaque modification : RAD_AFFICHE.
   useEffect(() => {
-    societePort
-      .list()
-      .then((lignes) => setCampagneEnCours(lignes[0]?.CampagneEnCours))
-      .catch((cause: unknown) => liste.afficher(messageErreur(cause), 'erreur'));
-  }, []);
-
+    setPage(0);
+    if (liste.chargee) void liste.relire();
+  }, [selCampagne]);
   const cherche = recherche.trim().toLowerCase();
-  const affichees = liste.visibles.filter((e) => (selCampagne !== 1 || e.CAMPAGNE === campagneEnCours) && texte(e.LIBELLE).toLowerCase().includes(cherche));
+  const affichees = liste.visibles.filter((e) => texte(e.LIBELLE).toLowerCase().includes(cherche));
+  // Ctrl+A choisit toutes les lignes affichées, toutes pages comprises (table d'origine).
   const ids = affichees.map((e) => e.IDEXPORTS_COMPTABLES ?? 0);
+  const nombrePages = Math.max(1, Math.ceil(affichees.length / LIGNES_PAR_PAGE));
+  const pageCourante = Math.min(page, nombrePages - 1);
+  const lignesPage = affichees.slice(pageCourante * LIGNES_PAR_PAGE, (pageCourante + 1) * LIGNES_PAR_PAGE);
+  const debut = affichees.length === 0 ? 0 : pageCourante * LIGNES_PAR_PAGE + 1;
+  const fin = pageCourante * LIGNES_PAR_PAGE + lignesPage.length;
+  const prete = liste.chargee && campagneEnCours !== undefined;
 
   const lien = (action: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
@@ -149,7 +181,8 @@ export default function ListeDesExtractionsComptables() {
   };
 
   return (
-    <div data-page={PAGE}>
+    // La page n'est annoncée (data-page) qu'une fois la table remplie, comme la fenêtre d'origine (RAD_AFFICHE à l'ouverture).
+    <div data-page={prete ? PAGE : undefined} aria-busy={!prete}>
       <FilAriane aria-label="Fil d'Ariane">
         <a href="#/ecran-principal">Accueil</a>
         <span aria-current="page">Liste des extractions comptables</span>
@@ -162,6 +195,7 @@ export default function ListeDesExtractionsComptables() {
           </p>
         </div>
       </div>
+      {erreurSociete && <Message texte={erreurSociete} ton="erreur" />}
       {liste.avis && <Message texte={liste.avis.texte} ton={liste.avis.ton} />}
       <Carte aria-labelledby="t-liste">
         <CarteEnTete>
@@ -239,7 +273,7 @@ export default function ListeDesExtractionsComptables() {
               </tr>
             </thead>
             <tbody>
-              {affichees.map((extraction) => (
+              {lignesPage.map((extraction) => (
                 <LigneExtraction
                   key={extraction.IDEXPORTS_COMPTABLES}
                   extraction={extraction}
@@ -253,6 +287,9 @@ export default function ListeDesExtractionsComptables() {
           </Tableau>
         </ZoneTableau>
         {affichees.length === 0 && <Vide>Aucune extraction comptable à afficher.</Vide>}
+        {affichees.length > LIGNES_PAR_PAGE && (
+          <Pagination debut={debut} fin={fin} total={affichees.length} onPrecedent={() => setPage(pageCourante - 1)} onSuivant={() => setPage(pageCourante + 1)} />
+        )}
       </Carte>
       <MessagesEcran titre="Messages de la liste et de la fiche" messages={MESSAGES_LISTE} />
       <CartePied>

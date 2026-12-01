@@ -103,6 +103,8 @@ test.describe("Facturation et règlements › Liste des extractions comptables",
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Aucune ligne choisie : Ctrl+clic retire la ligne de la sélection (table à sélection multiple d'origine).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ['Control'] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -113,12 +115,14 @@ test.describe("Facturation et règlements › Liste des extractions comptables",
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // [FR-R33] 1 000 lignes choisies ou plus : tout choisir (Ctrl+A dans la table d'origine ; jeu d'essai : plus de 1 000 extractions).
+    if (await ligne.isVisible()) await ligne.press('Control+a');
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — cas nominal", async ({ page }) => {
+  test("Supprimer (Suppr) — cas nominal", { tag: ["@attend-L0", "@attend-referentiel"] }, async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
     const ecran = page.locator("[data-page=\"liste-des-extractions-comptables\"]");
     await expect(ecran.first()).toBeVisible();
@@ -142,12 +146,14 @@ test.describe("Facturation et règlements › Liste des extractions comptables",
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle FR-R34", { tag: ["@regle-FR-R34"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle FR-R34", { tag: ["@attend-L0", "@attend-referentiel", "@regle-FR-R34"] }, async ({ page }) => {
     await page.goto("/#/liste-des-extractions-comptables");
     const ecran = page.locator("[data-page=\"liste-des-extractions-comptables\"]");
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Aucune ligne choisie : Ctrl+clic retire la ligne de la sélection (table à sélection multiple d'origine).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ['Control'] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
