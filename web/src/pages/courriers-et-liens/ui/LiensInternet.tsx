@@ -4,7 +4,7 @@ import { useGateway } from '../../../shared/di';
 import { navigate } from '../../../shared/router';
 
 /**
- * Écran d'origine FEN_lien_internet (« Liens internet »), lot L9 — Courriers et liens.
+ * Écran d'origine Liens internet (« Liens internet »), lot L9 — Courriers et liens.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -36,11 +36,11 @@ export default function LiensInternet() {
   }
 
   async function liensInternet2() {
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Ecrans/MDIFenetre_En_Cours/R1] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
+    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
+    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
+    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
     // À reprendre : dialogue Erreur
     // À reprendre : dialogue Dialogue
     // À reprendre : dialogue info
@@ -49,13 +49,13 @@ export default function LiensInternet() {
   }
 
   return (
-    <section className="screen" data-ecran={"FEN_lien_internet"}>
+    <section className="screen" data-page={"liens-internet"}>
       <h1>{"Liens internet"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"Type de lien"}</span>
           {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"SEL_type"} value={values["SEL_type"] ?? ''} onChange={(event) => change("SEL_type", event.target.value)}>
+          <select value={values["SEL_type"] ?? ''} onChange={(event) => change("SEL_type", event.target.value)}>
             <option value="">—</option>
           </select>
         </label>
@@ -84,13 +84,13 @@ export default function LiensInternet() {
           </table>
         ))}
       <div className="actions">
-        <button type="button" data-testid={"IMG_BTN"} onClick={() => void imgBtn()}>
-          {"IMG_BTN"}
+        <button type="button" onClick={() => void imgBtn()}>
+          {"Ouvrir le lien choisi"}
         </button>
-        <button type="button" data-testid={"BTN_adresse"} onClick={() => void liensInternet()}>
+        <button type="button" onClick={() => void liensInternet()}>
           {"Liens internet :"}
         </button>
-        <button type="button" data-testid={"BTN_Liens"} onClick={() => void liensInternet2()}>
+        <button type="button" onClick={() => void liensInternet2()}>
           {"Liens internet :"}
         </button>
       </div>

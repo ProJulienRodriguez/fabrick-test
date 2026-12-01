@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { lireLecture, type Page } from '../../../../core/persistence/lecture';
 import { parseOrBadRequest } from '../../../../core/validation';
 import type { EmailingEntete } from '../../domain/emailing-entete';
 import { EmailingEnteteService } from '../../application/emailing-entete.service';
@@ -12,6 +13,12 @@ export class EmailingEnteteController {
   @Get()
   list(): Promise<EmailingEntete[]> {
     return this.service.list();
+  }
+
+  /** Liste des envois de courriels, paginée (déclarée avant « :id »). */
+  @Get('page')
+  page(@Query() query: unknown): Promise<Page<EmailingEntete>> {
+    return this.service.page(lireLecture(query, Object.keys(EmailingEnteteInputSchema.shape)));
   }
 
   @Get(':id')

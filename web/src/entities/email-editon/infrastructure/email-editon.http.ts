@@ -8,4 +8,5 @@ export const emailEditonHttp: EmailEditonGateway = {
   create: (input) => http.post<EmailEditon>("/email_editon", input),
   update: (id, input) => http.put<EmailEditon>(`/email_editon/${encodeURIComponent(id)}`, input),
   remove: (id) => http.remove(`/email_editon/${encodeURIComponent(id)}`),
+  ecrire: (input) => http.post<EmailEditon>("/email_editon/ecrire", input),
 };

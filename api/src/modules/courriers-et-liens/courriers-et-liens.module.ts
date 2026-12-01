@@ -12,14 +12,25 @@ import { EmailEditonService } from './application/email-editon.service';
 import { EmailEditonRepository } from './application/ports/email-editon.repository';
 import { InMemoryEmailEditonRepository, PgEmailEditonRepository } from './infrastructure/persistence/email-editon.repository';
 import { EmailEditonController } from './presentation/http/email-editon.controller';
+import { FOURNISSEURS_DU_SOCLE } from '../../core/socle/fournisseurs';
+import { EnvoiEmailingService } from './application/envoi-emailing.service';
+import { CourrielPort } from './application/ports/courriel.port';
+import { CourrielNonBranche } from './infrastructure/courriel/courriel.adaptateurs';
+import { EnvoiEmailingController } from './presentation/http/envoi-emailing.controller';
 
 /**
  * L9 — Courriers et liens.
- * Écrans d'origine : FEN_RedactionEMail, FEN_lien_internet, Fiche_EMAILING_ENTETE, Fiche_LIEN_INTERNET, Fiche_TEXTE_COURRIER, Table_EMAILING_ENTETE, Table_LIEN_INTERNET, Table_TEXTE_COURRIER.
+ * Écrans d'origine : Préparation d'un E-Mail, Liens internet, Fiche envoi de courriel, Lien Internet, Fiche texte courrier, Liste des envois de courriels, Liste des liens internets, Listes des textes courriers.
  */
 @Module({
-  controllers: [EmailingDetailController, EmailingEnteteController, EmailEditonController],
+  // EnvoiEmailingController avant EmailingEnteteController : GET /emailing_entete/mode-envoi avant GET /emailing_entete/:id.
+  controllers: [EnvoiEmailingController, EmailingDetailController, EmailingEnteteController, EmailEditonController],
   providers: [
+    ...FOURNISSEURS_DU_SOCLE,
+    EnvoiEmailingService,
+    // Port « courriel » (DEC-42) : aucun adaptateur d'envoi fourni par le cœur commun pour l'instant → refus 501.
+    // La doublure CourrielEnMemoire (aucun envoi réel) sert aux tests ; son branchement en recette attend le lead back.
+    { provide: CourrielPort, useFactory: (): CourrielPort => new CourrielNonBranche() },
     EmailingDetailService,
     {
       provide: EmailingDetailRepository,

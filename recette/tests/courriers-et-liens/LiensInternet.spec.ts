@@ -1,62 +1,63 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FEN_lien_internet (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Liens internet » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L9 — Courriers et liens] FEN_lien_internet (« Liens internet »)", () => {
-  test("IMG_BTN — cas nominal", async ({ page }) => {
+test.describe("Courriers et liens › Liens internet", { tag: ["@page-liens-internet"] }, () => {
+  test("Ouvrir le lien choisi — cas nominal", async ({ page }) => {
     await page.goto("/#/liens-internet");
-    const ecran = page.locator("[data-ecran=\"FEN_lien_internet\"]");
+    const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("IMG_BTN").click();
+    await ecran.getByRole("button", { name: "Ouvrir le lien choisi", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Liens internet : — cas nominal", async ({ page }) => {
     await page.goto("/#/liens-internet");
-    const ecran = page.locator("[data-ecran=\"FEN_lien_internet\"]");
+    const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_adresse").click();
+    await ecran.getByRole("button", { name: "Portail des déclarations douanières", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Liens internet : — cas nominal (2)", async ({ page }) => {
     await page.goto("/#/liens-internet");
-    const ecran = page.locator("[data-ecran=\"FEN_lien_internet\"]");
+    const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Liens").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Gérer les liens internet", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Table_LIEN_INTERNET\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"liste-des-liens-internets\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
-  test("Liens internet : — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Liens internet : — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liens-internet");
-    const ecran = page.locator("[data-ecran=\"FEN_lien_internet\"]");
+    const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Liens").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Gérer les liens internet", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Liens internet : — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Liens internet : — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liens-internet");
-    const ecran = page.locator("[data-ecran=\"FEN_lien_internet\"]");
+    const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Liens").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Gérer les liens internet", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Liens internet : — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Liens internet : — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liens-internet");
-    const ecran = page.locator("[data-ecran=\"FEN_lien_internet\"]");
+    const ecran = page.locator("[data-page=\"liens-internet\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("BTN_Liens").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("link", { name: "Gérer les liens internet", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 });

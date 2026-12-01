@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { lireLecture, type Page } from '../../../../core/persistence/lecture';
 import { parseOrBadRequest } from '../../../../core/validation';
 import type { EmailingDetail } from '../../domain/emailing-detail';
 import { EmailingDetailService } from '../../application/emailing-detail.service';
@@ -12,6 +13,12 @@ export class EmailingDetailController {
   @Get()
   list(): Promise<EmailingDetail[]> {
     return this.service.list();
+  }
+
+  /** Lignes d'un courriel, paginées (?IDEMAILING_ENTETE=…&ENVOIPARCOURRIER=false) ; déclarée avant « :id ». */
+  @Get('page')
+  page(@Query() query: unknown): Promise<Page<EmailingDetail>> {
+    return this.service.page(lireLecture(query, Object.keys(EmailingDetailInputSchema.shape)));
   }
 
   @Get(':id')

@@ -1,218 +1,219 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Table_EMAILING_ENTETE (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Liste des envois de courriels » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L9 — Courriers et liens] Table_EMAILING_ENTETE (« Liste des envois de courriels »)", () => {
+test.describe("Courriers et liens › Liste des envois de courriels", { tag: ["@page-liste-des-envois-de-courriels"] }, () => {
   test("Nouveau (Inser) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_EMAILING_ENTETE\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"fiche-envoi-de-courriel\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
-  test("Nouveau (Inser) — règle Table_EMAILING_ENTETE/Ouvre_Fiche/R1 : sModeOuverture = \"Création\" ET PAS BDD.Controle_Avant_Modifications(sNomFic, \"\", 1)", async ({ page }) => {
+  test("Nouveau (Inser) — règle COU-R1", { tag: ["@regle-COU-R1"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle BDD/Controle_Avant_Modifications/R3 : sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R1", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R1"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement).
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Transfert N° … La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle BDD/Controle_Avant_Modifications/R4 : sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R2", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R2"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé).
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Transfert N° … La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé).
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle Gestion_Niveau_Securite/Demande_Autorisation/R1 : Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> \"\" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R6", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Nouveau").click();
-    // Message calculé à l'origine : Accès protégé niveau [nNiveauDemande] refusé..
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    // Message attendu : Accès protégé niveau … refusé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Modifier").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_EMAILING_ENTETE\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"fiche-envoi-de-courriel\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
-  test("Modifier (Ctrl+M) — règle Table_EMAILING_ENTETE/Ouvre_Fiche/R2 : (sModeOuverture = \"Modif\" OU sModeOuverture = \"Visu\") ET TableSelectOccurrence(sTable) = 0", async ({ page }) => {
+  test("Modifier (Ctrl+M) — règle COU-R2", { tag: ["@regle-COU-R2"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Modifier").click();
-    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — règle Table_EMAILING_ENTETE/Ouvre_Fiche/R3 : (sModeOuverture = \"Modif\" OU sModeOuverture = \"Visu\") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue(\"Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.\", nNombreLigne) = 2", async ({ page }) => {
+  test("Modifier (Ctrl+M) — règle COU-R3", { tag: ["@regle-COU-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Modifier").click();
-    // Message calculé à l'origine : Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue..
+    await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Supprimer (Suppr) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").last();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").last();
     if (await ligne.isVisible()) await ligne.click();
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("Supprimer").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
+    // Message d'information attendu.
     // Écriture attendue : suppression sNomFic.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Table_EMAILING_ENTETE/Supprimer/R1 : TableSelectOccurrence(sTable) = 0", async ({ page }) => {
+  test("Supprimer (Suppr) — règle COU-R4", { tag: ["@regle-COU-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Supprimer").click();
-    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
+    await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Table_EMAILING_ENTETE/Supprimer/R2 : PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue(\"%1\", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement(\"BDD.Controle_Avant_Modifications\", trtProcédureProjet, sNomFic, sFiltre, 3)", async ({ page }) => {
+  test("Supprimer (Suppr) — règle COU-R5", { tag: ["@regle-COU-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Supprimer").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Imprimer (Ctrl+P) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Imprimer").click();
+    await ecran.getByRole("button", { name: "Imprimer (Ctrl+P)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Garder (Ctrl+G) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnGarder").click();
+    await ecran.getByRole("button", { name: "Garder (Ctrl+G)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
   test("Consulter — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Consulte").click();
-    // Confirmation possible (`Dialogue` à l'origine) : « Oui » si elle s'affiche.
-    const oui = page.getByTestId("BTN_Oui");
+    await ecran.getByRole("link", { name: "Consulter", exact: true }).click();
+    // Confirmation possible : « Oui » si elle s'affiche.
+    const oui = page.getByRole("button", { name: "Oui", exact: true });
     await oui.waitFor({ state: 'visible', timeout: 3000 }).then(() => oui.click(), () => undefined);
-    await expect(page.locator("[data-ecran=\"Fiche_EMAILING_ENTETE\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Dialogue (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    await expect(page.locator("[data-page=\"fiche-envoi-de-courriel\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
   });
 
   test("Tout Voir — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnToutVoir").click();
+    await ecran.getByRole("button", { name: "Tout Voir", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
@@ -220,11 +221,11 @@ test.describe("[L9 — Courriers et liens] Table_EMAILING_ENTETE (« Liste des e
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Sélectionner — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-envois-de-courriels");
-    const ecran = page.locator("[data-ecran=\"Table_EMAILING_ENTETE\"]");
+    const ecran = page.locator("[data-page=\"liste-des-envois-de-courriels\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDEMAILING_ENTETE").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Sélectionner", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });
