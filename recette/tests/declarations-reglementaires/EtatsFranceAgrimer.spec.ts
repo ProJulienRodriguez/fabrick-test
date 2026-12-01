@@ -10,6 +10,8 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await ecran.getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     // Confirmation possible : « Oui » si elle s'affiche.
     const oui = page.getByRole("button", { name: "Oui", exact: true });
@@ -25,14 +27,25 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await ecran.getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle DR-R10", { tag: ["@regle-DR-R10"] }, async ({ page }) => {
+  // Non vérifiable de bout en bout (consigne de l'équipe, option b, comme DR-R3) : le paramètre général
+  // Apports[ApurementSV8]/TypeApport (type G, une seule valeur pour toute la base, jeu-essai/declarations-reglementaires.sql
+  // l. 58-72) est nécessaire aux 12 scénarios de création, et la base repart à neuf à chaque exécution, pas à chaque
+  // scénario. Règle d'origine : table_etat_fragrimer_entete.md l. 401, 415-419. Couverte par
+  // etat-fragrimer-entete.service.spec.ts l. 42-46, fiche-etat-fragrimer.spec.ts l. 20-28, etats-france-agrimer.test.ts
+  // l. 57-72 ; contrat CONTRAT.md l. 30. Évolution prévue : jeu d'essai séparé sans valeur pour ce paramètre, où
+  // « Nouveau » affiche le message d'origine sans ouvrir la fiche.
+  test("Nouveau (Inser) — règle DR-R10", { tag: ["@regle-DR-R10", "@jeu-essai"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await ecran.getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     await expect(page.getByText("Le type d'apport pour les états France Agrimer n'est pas paramétré (Dans Etats France Agrimer / paramètres / préférences)", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -55,7 +68,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R3", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -63,7 +76,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R4", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -136,6 +149,9 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // [DR-R11] Supprimer l. 480-485 : TableSelectOccurrence = 0 sur une liste non vide (EstVide faux). Table à
+    // sélection multiple : Ctrl+clic retire la ligne choisie, plus aucune ligne n'est sélectionnée.
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["Control"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -181,7 +197,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     // Écriture attendue : création SYS_PARAMS_VALEURS.
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R190", { tag: ["@depend-appelant", "@regle-COM-R190"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R190", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R190"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -192,7 +208,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R192", { tag: ["@depend-appelant", "@regle-COM-R192"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R192", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R192"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -203,7 +219,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R201", { tag: ["@depend-appelant", "@regle-COM-R201"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R201", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R201"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -213,7 +229,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.getByText("Mot de passe RGPD incorrect", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R202", { tag: ["@depend-appelant", "@regle-COM-R202"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R202", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R202"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -224,7 +240,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R203", { tag: ["@depend-appelant", "@regle-COM-R203"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R203", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R203"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -235,7 +251,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R204", { tag: ["@depend-appelant", "@regle-COM-R204"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R204", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R204"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -246,7 +262,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R205", { tag: ["@depend-appelant", "@regle-COM-R205"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R205", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R205"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -256,7 +272,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.getByText("Présence d'anomalie(s) dans les préfacture(s) sélectionnée(s). Traitement annulé.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R206", { tag: ["@depend-appelant", "@regle-COM-R206"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R206", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R206"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -266,7 +282,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.getByText("Aucune Préfacture ne correspond à la sélection", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R127", { tag: ["@depend-appelant", "@regle-COM-R127"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R127", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R127"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -277,7 +293,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R128", { tag: ["@depend-appelant", "@regle-COM-R128"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R128", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R128"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -288,7 +304,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R129", { tag: ["@depend-appelant", "@regle-COM-R129"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R129", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R129"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -299,7 +315,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R130", { tag: ["@depend-appelant", "@regle-COM-R130"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R130", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R130"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -310,7 +326,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R131", { tag: ["@depend-appelant", "@regle-COM-R131"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R131", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R131"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -321,7 +337,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R132", { tag: ["@depend-appelant", "@regle-COM-R132"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R132", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R132"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -332,7 +348,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R133", { tag: ["@depend-appelant", "@regle-COM-R133"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R133", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R133"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -343,7 +359,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R134", { tag: ["@depend-appelant", "@regle-COM-R134"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R134", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R134"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -354,7 +370,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R135", { tag: ["@depend-appelant", "@regle-COM-R135"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R135", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R135"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -365,7 +381,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R136", { tag: ["@depend-appelant", "@regle-COM-R136"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R136", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R136"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -376,7 +392,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R137", { tag: ["@depend-appelant", "@regle-COM-R137"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R137", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R137"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -387,7 +403,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R138", { tag: ["@depend-appelant", "@regle-COM-R138"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R138", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R138"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -398,7 +414,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R208", { tag: ["@depend-appelant", "@regle-COM-R208"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R208", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R208"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();
@@ -464,7 +480,7 @@ test.describe("Déclarations réglementaires › Etats France Agrimer", { tag: [
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Imprimer (Ctrl+P) — règle COM-R214", { tag: ["@depend-appelant", "@regle-COM-R214"] }, async ({ page }) => {
+  test("Imprimer (Ctrl+P) — règle COM-R214", { tag: ["@attend-L20", "@depend-appelant", "@regle-COM-R214"] }, async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
     const ecran = page.locator("[data-page=\"etats-france-agrimer\"]");
     await expect(ecran.first()).toBeVisible();

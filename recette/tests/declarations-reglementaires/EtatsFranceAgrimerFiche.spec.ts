@@ -41,6 +41,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("Recalcul — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
@@ -52,6 +54,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("Premier — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
@@ -63,6 +67,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("Precedent — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
@@ -74,6 +80,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("Imprimer — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
@@ -86,6 +94,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("Suivant — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
@@ -97,6 +107,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("Dernier — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
@@ -108,6 +120,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("Nouveau (Ins.) — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
@@ -117,6 +131,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
@@ -128,6 +144,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("OK (F5) — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
@@ -139,6 +157,8 @@ test.describe("Déclarations réglementaires › États FranceAgriMer", { tag: [
 
   test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
     await page.goto("/#/etats-france-agrimer");
+    // Liste ouverte par Ecran Principal avec un type d'état (sTypeEtat) ; « Tous » grise « Nouveau » (RAD_AFFICHE l. 184).
+    await page.locator("[data-page=\"etats-france-agrimer\"]").getByLabel("Type d'état", { exact: true }).selectOption({ label: "Etat Nominatif des Marcs" });
     await page.locator("[data-page=\"etats-france-agrimer\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"etats-france-agrimer-fiche\"]");
     await expect(ecran.first()).toBeVisible();
