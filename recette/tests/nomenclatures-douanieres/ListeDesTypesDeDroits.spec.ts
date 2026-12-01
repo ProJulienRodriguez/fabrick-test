@@ -81,7 +81,7 @@ test.describe("Nomenclatures douanières › Liste des types de droits", { tag: 
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
+  test("Modifier (Ctrl+M) — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-types-de-droits");
     const ecran = page.locator("[data-page=\"liste-des-types-de-droits\"]");
     await expect(ecran.first()).toBeVisible();
@@ -124,7 +124,7 @@ test.describe("Nomenclatures douanières › Liste des types de droits", { tag: 
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — cas nominal", async ({ page }) => {
+  test("Supprimer (Suppr) — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-types-de-droits");
     const ecran = page.locator("[data-page=\"liste-des-types-de-droits\"]");
     await expect(ecran.first()).toBeVisible();
@@ -151,7 +151,7 @@ test.describe("Nomenclatures douanières › Liste des types de droits", { tag: 
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle NOM-R24", { tag: ["@regle-NOM-R24"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle NOM-R24", { tag: ["@attend-L0", "@regle-NOM-R24"] }, async ({ page }) => {
     await page.goto("/#/liste-des-types-de-droits");
     const ecran = page.locator("[data-page=\"liste-des-types-de-droits\"]");
     await expect(ecran.first()).toBeVisible();
@@ -204,7 +204,7 @@ test.describe("Nomenclatures douanières › Liste des types de droits", { tag: 
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Consulter — cas nominal", async ({ page }) => {
+  test("Consulter — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-types-de-droits");
     const ecran = page.locator("[data-page=\"liste-des-types-de-droits\"]");
     await expect(ecran.first()).toBeVisible();

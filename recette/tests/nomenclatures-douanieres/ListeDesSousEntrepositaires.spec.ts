@@ -110,7 +110,7 @@ test.describe("Nomenclatures douanières › Liste des sous entrepositaires", { 
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — règle NOM-R3", { tag: ["@regle-NOM-R3"] }, async ({ page }) => {
+  test("Modifier (Ctrl+M) — règle NOM-R3", { tag: ["@attend-L5", "@regle-NOM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-sous-entrepositaires");
     const ecran = page.locator("[data-page=\"liste-des-sous-entrepositaires\"]");
     await expect(ecran.first()).toBeVisible();

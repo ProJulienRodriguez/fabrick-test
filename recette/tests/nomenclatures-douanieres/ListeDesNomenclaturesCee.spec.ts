@@ -81,7 +81,7 @@ test.describe("Nomenclatures douanières › Liste des nomenclatures CEE", { tag
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
+  test("Modifier (Ctrl+M) — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-nomenclatures-cee");
     const ecran = page.locator("[data-page=\"liste-des-nomenclatures-cee\"]");
     await expect(ecran.first()).toBeVisible();
@@ -123,7 +123,7 @@ test.describe("Nomenclatures douanières › Liste des nomenclatures CEE", { tag
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — cas nominal", async ({ page }) => {
+  test("Supprimer (Suppr) — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-nomenclatures-cee");
     const ecran = page.locator("[data-page=\"liste-des-nomenclatures-cee\"]");
     await expect(ecran.first()).toBeVisible();
@@ -150,7 +150,7 @@ test.describe("Nomenclatures douanières › Liste des nomenclatures CEE", { tag
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle NOM-R19", { tag: ["@regle-NOM-R19"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle NOM-R19", { tag: ["@attend-L0", "@regle-NOM-R19"] }, async ({ page }) => {
     await page.goto("/#/liste-des-nomenclatures-cee");
     const ecran = page.locator("[data-page=\"liste-des-nomenclatures-cee\"]");
     await expect(ecran.first()).toBeVisible();
@@ -203,7 +203,7 @@ test.describe("Nomenclatures douanières › Liste des nomenclatures CEE", { tag
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Consulter — cas nominal", async ({ page }) => {
+  test("Consulter — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-nomenclatures-cee");
     const ecran = page.locator("[data-page=\"liste-des-nomenclatures-cee\"]");
     await expect(ecran.first()).toBeVisible();
