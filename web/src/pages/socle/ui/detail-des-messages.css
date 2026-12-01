@@ -1,0 +1,7 @@
+/*
+ * Le pied d'actions du kit est collé au bas de la fenêtre (position: sticky) : sur la page entière il
+ * recouvrait les cases du tableau (chevauchement input.switch / button.btn). Il se place à la suite du contenu.
+ */
+[data-page='detail-des-messages'] .card__footer {
+  position: static;
+}

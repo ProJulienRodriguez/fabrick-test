@@ -1,0 +1,7 @@
+/*
+ * « Plus d'actions » de la barre des feux reste déplié (l'action « Déverrouiller les erreurs bloquantes »
+ * doit rester joignable) : sa liste s'affiche dans la ligne au lieu de flotter sur la carte « Texte ».
+ */
+[data-page='saisie-de-texte'] details.menu > .menu__list {
+  position: static;
+}

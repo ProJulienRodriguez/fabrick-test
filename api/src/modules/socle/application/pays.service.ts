@@ -23,9 +23,14 @@ export class PaysService {
   }
 
   create(input: Partial<Pays>): Promise<Pays> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [Fen_Principale/BTN_Correctifs.Clic/R1] Fen_Principale › Appliquer les correctifs : si SAI_VersionCorrectifs ~~ "" → le message « Pas de n° de version saisi! » est affiché
-    // - [Gestion_Stocks/Recalcule_Stocks/R3] Fen_Principale › Appliquer les correctifs : si HExécuteRequête(Req_Constate_Dernier_Inventaire) ET HExécuteRequête(Req_Mouvement_Depuis_Dernier_Inventaire) ET HExécuteRequête(Req_Stock_AU) ET PAS HSupprimeTout(STOCKS_PRODUITS) → le message « Suppression des lignes de stocks échouées, opération abandonnée [sErreur] » est affiché
+    // Règles d'origine relevées sur les écrans :
+    // - [SOC-R3] Ecran Principal › Appliquer les correctifs : si A partir de la version ~~ "" → le message « Pas de n° de version saisi! » est affiché
+    // - [COM-R108] Ecran Principal › Appliquer les correctifs : si HExécuteRequête(Req_Constate_Dernier_Inventaire) ET HExécuteRequête(Req_Mouvement_Depuis_Dernier_Inventaire) ET HExécuteRequête(Req_Stock_AU) ET PAS HSupprimeTout(STOCKS_PRODUITS) → le message « Suppression des lignes de stocks échouées, opération abandonnée [sErreur] » est affiché
+    //   À reprendre : « Appliquer les correctifs » (Appliquer les correctifs → Correctifs.Corrections_sur_version) rejoue les
+    //   scripts de mise à niveau de la base WinDev selon la version (création des PAYS, MAJ_STOCK_ALCOOL_PUISSANCE,
+    //   MAJ_TITRE_PREFACTURES_ENTETES…) : mise à jour du logiciel remplacée par le déploiement et la reprise
+    //   (DEC-25, DEC-14) ; écart proposé au rapport. [COM-R108] est une règle de Gestion_Stocks.Recalcule_Stocks,
+    //   traitement du lot propriétaire de STOCKS_PRODUITS (L3, DEC-32).
     return this.repository.create(input);
   }
 

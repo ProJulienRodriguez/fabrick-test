@@ -1,41 +1,42 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_Entree (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Entrée » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L0 — Socle] Fen_Entree (« Fen_Entree »)", () => {
+test.describe("Socle › Entrée", { tag: ["@page-entree"] }, () => {
   test("Bouton — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
     await page.goto("/#/entree");
-    const ecran = page.locator("[data-ecran=\"Fen_Entree\"]");
+    const ecran = page.locator("[data-page=\"entree\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Bouton1").click();
-    await expect(page.locator("[data-ecran=\"FEN_selection\"]")).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
+    await ecran.getByRole("link", { name: "Ouvrir la sélection", exact: true }).click();
+    await expect(page.locator("[data-page=\"selection\"]").first()).toBeVisible();
+    // Message d'erreur attendu.
   });
 
-  test("Bouton — règle Composant_Parametres/Parametre_Lit/R1 : Taille(sFamille) = 0 OU Taille(sFamille) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Bouton — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/entree");
-    const ecran = page.locator("[data-ecran=\"Fen_Entree\"]");
+    const ecran = page.locator("[data-page=\"entree\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Bouton1").click();
-    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Ouvrir la sélection", exact: true }).click();
+    await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Composant_Parametres/Parametre_Lit/R2 : Taille(sClef) = 0 OU Taille(sClef) > 50", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Bouton — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/entree");
-    const ecran = page.locator("[data-ecran=\"Fen_Entree\"]");
+    const ecran = page.locator("[data-page=\"entree\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Bouton1").click();
-    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Ouvrir la sélection", exact: true }).click();
+    await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Bouton — règle Composant_Parametres/Parametre_Lit/R3 : PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Bouton — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/entree");
-    const ecran = page.locator("[data-ecran=\"Fen_Entree\"]");
+    const ecran = page.locator("[data-page=\"entree\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Bouton1").click();
-    // Message calculé à l'origine : Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide.
+    await ecran.getByRole("link", { name: "Ouvrir la sélection", exact: true }).click();
+    // Message attendu : Le paramètre … … n'est pas défini comme un paramètre valide.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 });

@@ -1,0 +1,7 @@
+/* Menu : les raisons sociales passent à la ligne au lieu d'être coupées par une ellipse. */
+[data-page='menu'] .list__main strong {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

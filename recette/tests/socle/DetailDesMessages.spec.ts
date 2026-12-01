@@ -1,107 +1,101 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_DetailFeux (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Détail des messages » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L0 — Socle] Fen_DetailFeux (« Détail des messages »)", () => {
-  test("BTN_DeVerouiller — cas nominal", async ({ page }) => {
+test.describe("Socle › Détail des messages", { tag: ["@page-detail-des-messages"] }, () => {
+  test("Déverrouiller — cas nominal", async ({ page }) => {
     await page.goto("/#/detail-des-messages");
-    const ecran = page.locator("[data-ecran=\"Fen_DetailFeux\"]");
+    const ecran = page.locator("[data-page=\"detail-des-messages\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Col_Cle").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DeVerouiller").click();
-    await page.getByTestId("BTN_Oui").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : OuiNon (à vérifier).
+    await ecran.getByRole("button", { name: "Déverrouiller", exact: true }).click();
+    // Origine (Déverrouiller.Clic) : DeVerouiller(sCle) puis remplir_TableMessage(sCle, faux), sans OuiNon ;
+    // [COM-R181] se vérifie sur les écrans appelants après la fermeture du détail (consigne de l'équipe).
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
-  test("BTN_DeVerouiller — règle Gestion_FeuxTricolores/Controle_Feux/R1 : :Donne_CouleurAAfficher() = 1 ET PAS bSilencieuxSurOrange ET PAS (OuiNon(\"Il y a des avertissements.\" + RC + \"Valider ?\") = Oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Déverrouiller — règle COM-R181", { tag: ["@depend-appelant", "@regle-COM-R181"] }, async ({ page }) => {
     await page.goto("/#/detail-des-messages");
-    const ecran = page.locator("[data-ecran=\"Fen_DetailFeux\"]");
+    const ecran = page.locator("[data-page=\"detail-des-messages\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Col_Cle").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_DeVerouiller").click();
+    await ecran.getByRole("button", { name: "Déverrouiller", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("BTN_Verouiller — cas nominal", async ({ page }) => {
+  test("Verrouiller — cas nominal", async ({ page }) => {
     await page.goto("/#/detail-des-messages");
-    const ecran = page.locator("[data-ecran=\"Fen_DetailFeux\"]");
+    const ecran = page.locator("[data-page=\"detail-des-messages\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Col_Cle").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Verouiller").click();
-    await page.getByTestId("BTN_Oui").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : OuiNon (à vérifier).
+    await ecran.getByRole("button", { name: "Verrouiller", exact: true }).click();
+    // Origine (Verrouiller.Clic) : Verouiller(sCle) puis remplir_TableMessage(sCle, faux), sans OuiNon ;
+    // [COM-R181] se vérifie sur les écrans appelants après la fermeture du détail (consigne de l'équipe).
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
-  // BTN_Fermer est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/detail-des-messages");
-    const ecran = page.locator("[data-ecran=\"Fen_DetailFeux\"]");
+    const ecran = page.locator("[data-page=\"detail-des-messages\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Col_Cle").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Fermer").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
   test("Verrouiller Tous — cas nominal", async ({ page }) => {
     await page.goto("/#/detail-des-messages");
-    const ecran = page.locator("[data-ecran=\"Fen_DetailFeux\"]");
+    const ecran = page.locator("[data-page=\"detail-des-messages\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Col_Cle").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_VerouillerTous").click();
-    await page.getByTestId("BTN_Oui").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : OuiNon (à vérifier).
+    await ecran.getByRole("button", { name: "Verrouiller tous", exact: true }).click();
+    // Origine (Verrouiller tous.Clic) : VerouillerTous() puis remplir_TableMessage(sCle, faux), sans OuiNon ;
+    // [COM-R181] se vérifie sur les écrans appelants après la fermeture du détail (consigne de l'équipe).
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Déverrouiller tous — cas nominal", async ({ page }) => {
     await page.goto("/#/detail-des-messages");
-    const ecran = page.locator("[data-ecran=\"Fen_DetailFeux\"]");
+    const ecran = page.locator("[data-page=\"detail-des-messages\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Col_Cle").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Déverouiller_tous").click();
-    await page.getByTestId("BTN_Oui").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : OuiNon (à vérifier).
+    await ecran.getByRole("button", { name: "Déverrouiller tous", exact: true }).click();
+    // Origine (Déverouiller_tous.Clic) : Debloquer_TousFeuxRouge() puis remplir_TableMessage(sCle, faux), sans OuiNon ;
+    // [COM-R181] se vérifie sur les écrans appelants après la fermeture du détail (consigne de l'équipe).
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
-  // BTN_Valider est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/detail-des-messages");
-    const ecran = page.locator("[data-ecran=\"Fen_DetailFeux\"]");
+    const ecran = page.locator("[data-page=\"detail-des-messages\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Col_Cle").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Valider").click();
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  // BTN_Annuler est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Annuler — cas nominal", async ({ page }) => {
     await page.goto("/#/detail-des-messages");
-    const ecran = page.locator("[data-ecran=\"Fen_DetailFeux\"]");
+    const ecran = page.locator("[data-page=\"detail-des-messages\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Col_Cle").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Annuler").click();
+    await ecran.getByRole("button", { name: "Annuler", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });

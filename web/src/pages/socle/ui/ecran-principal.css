@@ -1,0 +1,54 @@
+/* Écran principal : les libellés des listes de liens passent à la ligne au lieu d'être coupés. */
+[data-page='ecran-principal'] .list__item > .list__main strong {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Boutons rangés dans une liste de liens : le kit les garde sur une ligne (white-space: nowrap) et,
+ * élément flexible sans min-width, ils débordaient de leur colonne sur la liste voisine (chevauchement
+ * a.list__main / button.btn). Ils restent dans leur colonne et passent à la ligne.
+ */
+[data-page='ecran-principal'] .list__item > .btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+/*
+ * Le pied d'actions du kit est collé au bas de la fenêtre (position: sticky) : il recouvrait les liens et
+ * boutons des listes (chevauchement a.list__main / button.btn). Il se place à la suite du contenu.
+ */
+[data-page='ecran-principal'] .card__footer,
+.app__main[data-page='ecran-principal'] > .card__footer {
+  /* Le second sélecteur l'emporte sur la règle sticky du kit (.app__main > .card__footer), de même
+     spécificité que le premier : le résultat ne dépend plus de l'ordre de chargement des feuilles. */
+  position: static;
+}
+
+/*
+ * « Plus d'actions » du socle collé au bas de la fenêtre (.card__footer en position sticky) : la liste
+ * s'ouvrait sous le socle, hors de la fenêtre, donc injoignable. Elle s'ouvre vers le haut.
+ */
+[data-page='ecran-principal'] > .card__footer details.menu > .menu__list {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+/*
+ * Menus des options d'origine (« Divers », « Options de licence »…) : plusieurs peuvent être ouverts à
+ * la fois ; leur liste flottante recouvrait les sections voisines (constaté : lien « Affichage »
+ * recouvert par la liste de « Divers »). Ouverts, ils se déroulent dans la page, sans recouvrement.
+ */
+[data-page='ecran-principal'] .menus-origine {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+[data-page='ecran-principal'] .menus-origine details.menu > .menu__list {
+  position: static;
+}
