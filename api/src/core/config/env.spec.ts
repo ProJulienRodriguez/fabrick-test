@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { env, lireComptesRecette, lireGroupesRecette, lireReglagesConnexion } from './env';
+import { env, lireComptesRecette, lireGroupesRecette, lireReglagesBeeFact, lireReglagesConnexion } from './env';
 
 describe('configuration', () => {
   it('ne crée aucun compte de recette sans réglage', () => {
@@ -46,6 +46,23 @@ describe('configuration', () => {
       { codeGroupe: 'Essai', membres: [] },
       { codeGroupe: 'Lecture seule', membres: [] },
     ]);
+  });
+
+  it('Bee-Fact : non branché et sans doublure sans réglage', () => {
+    expect(lireReglagesBeeFact({})).toEqual({ url: undefined, cheminApi: '', doublure: false });
+  });
+
+  it('Bee-Fact : lit l’adresse, le chemin de l’API et le drapeau de doublure', () => {
+    expect(
+      lireReglagesBeeFact({ BEEFACT_URL: ' https://beefact.exemple ', BEEFACT_CHEMIN_API: ' /api/v1 ', BEEFACT_DOUBLURE: '1' }),
+    ).toEqual({ url: 'https://beefact.exemple', cheminApi: '/api/v1', doublure: true });
+  });
+
+  it('Bee-Fact : refuse une adresse illisible, non http(s) ou portant des identifiants', () => {
+    const avecIdentifiants = `https://${['essai', 'beefact'].join('@')}`;
+    for (const valeur of ['beefact', 'ftp://beefact.exemple', avecIdentifiants]) {
+      expect(() => lireReglagesBeeFact({ BEEFACT_URL: valeur })).toThrow('BEEFACT_URL');
+    }
   });
 
   it('a des réglages inactifs par défaut', () => {

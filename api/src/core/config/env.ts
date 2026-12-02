@@ -111,6 +111,47 @@ export function lireReglagesCourriel(source: Readonly<Record<string, string | un
   return { doublure: drapeau(source.COURRIEL_DOUBLURE) };
 }
 
+/**
+ * Adresse http(s) réglée par une variable : undefined sans réglage (aucune valeur par défaut) ; une valeur illisible
+ * arrête le démarrage. Les identifiants dans l'adresse (« utilisateur:secret@ ») sont refusés : un secret va au coffre.
+ */
+export function adresseHttp(nom: string, valeur: string | undefined): string | undefined {
+  const texte = valeur?.trim() ?? '';
+  if (texte === '') return undefined;
+  let adresse: URL;
+  try {
+    adresse = new URL(texte);
+  } catch {
+    throw new Error(`Réglage illisible (${nom}) : adresse http(s) attendue.`);
+  }
+  if (adresse.protocol !== 'https:' && adresse.protocol !== 'http:') throw new Error(`Réglage illisible (${nom}) : adresse http(s) attendue.`);
+  if (adresse.username !== '' || adresse.password !== '') throw new Error(`Réglage refusé (${nom}) : identifiants interdits dans l'adresse.`);
+  return texte;
+}
+
+/** Réglages de la facturation électronique Bee-Fact (port du module factures-d-achat, DEC-19). */
+export interface ReglagesBeeFact {
+  /** URL_BEE_FACT d'origine (BEEFACT_URL) : adresse du service ; absente, l'adaptateur HTTP reste non branché (501). */
+  readonly url: string | undefined;
+  /** Chemin_API d'origine (BEEFACT_CHEMIN_API) : préfixe des chemins de l'API ; vide sans réglage. */
+  readonly cheminApi: string;
+  /** BEEFACT_DOUBLURE = 1 retient la doublure en mémoire (recette seulement) ; inactif par défaut. */
+  readonly doublure: boolean;
+}
+
+/**
+ * Bee-Fact : BEEFACT_URL, BEEFACT_CHEMIN_API, BEEFACT_DOUBLURE. À reprendre : sources absentes (DEC-11) : valeurs
+ * d'origine de URL_BEE_FACT et Chemin_API (Composant_DematFacture) ; aucune valeur par défaut. Le compte de connexion
+ * (identifiant de DF_COMPTE, secret au coffre) n'est pas un réglage.
+ */
+export function lireReglagesBeeFact(source: Readonly<Record<string, string | undefined>> = process.env): ReglagesBeeFact {
+  return {
+    url: adresseHttp('BEEFACT_URL', source.BEEFACT_URL),
+    cheminApi: source.BEEFACT_CHEMIN_API?.trim() ?? '',
+    doublure: drapeau(source.BEEFACT_DOUBLURE),
+  };
+}
+
 export const env = {
   /** Port d'écoute de l'API (3000 par défaut). */
   port: Number(process.env.PORT ?? 3000),
@@ -153,4 +194,6 @@ export const env = {
   parametres: lireReglagesParametres(),
   /** Envoi de courriel (voir lireReglagesCourriel). */
   courriel: lireReglagesCourriel(),
+  /** Facturation électronique Bee-Fact (voir lireReglagesBeeFact). */
+  beeFact: lireReglagesBeeFact(),
 };
