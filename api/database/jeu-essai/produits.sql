@@ -97,9 +97,26 @@ INSERT INTO "PRODUITS" ("IDPRODUITS", "CODE_PRODUIT", "LIBELLE", "IDPRODUITS_DOU
 VALUES (14004, 'L14-EDVP', 'Eau-de-vie d''essai (essai L14)', 14000, 18000, 'M', FALSE, 0, 0)
 ON CONFLICT DO NOTHING;
 
+-- Familles de produits de paiement (FAMILLES_PRODUITS_PAIEMENT, liste « Liste des familles de produits de paiement ») :
+-- trois familles nommées (identifiants 100 à 102), puis 1 002 lignes d'essai (identifiants 20000 à 21001) pour la règle
+-- [PRO-R29] (1 000 lignes choisies ou plus : question). La dernière (21001) n'est référencée nulle part : c'est celle que
+-- la suppression consomme. La famille 1 du jeu fictif, utilisée par des produits de paiement, montre le refus de la base.
+INSERT INTO "FAMILLES_PRODUITS_PAIEMENT" ("IDFAMILLES_PRODUITS_PAIEMENT", "CODE_FAMILLE", "LIBELLE", "NUM_CPT_ADH", "NUM_CPT_NADH", "SECTION_ANALYTIQUE_ADH", "SECTION_ANALYTIQUE_NADH")
+VALUES
+  (100, 'L14-PREST', 'Prestations de distillation (essai L14)', '706000', '706100', 'SA-DIST', 'SA-DIST-N'),
+  (101, 'L14-COTIS', 'Cotisations (essai L14)', '756000', '756100', 'SA-COTIS', 'SA-COTIS-N'),
+  (102, 'L14-STOCK', 'Frais de stockage (essai L14)', '706200', '706300', 'SA-STOCK', 'SA-STOCK-N')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "FAMILLES_PRODUITS_PAIEMENT" ("IDFAMILLES_PRODUITS_PAIEMENT", "CODE_FAMILLE", "LIBELLE")
+SELECT n, 'L14-PP' || n, 'Famille de paiement d''essai n° ' || n
+FROM generate_series(20000, 21001) AS n
+ON CONFLICT DO NOTHING;
+
 -- Séquences : les identifiants attribués ensuite par l'application ne croisent pas ceux du jeu d'essai.
 SELECT setval(pg_get_serial_sequence('"PRODUITS_DOUANES"', 'IDPRODUITS_DOUANES'), (SELECT MAX("IDPRODUITS_DOUANES") FROM "PRODUITS_DOUANES"));
 SELECT setval(pg_get_serial_sequence('"FAMILLES_PRODUITS"', 'IDFAMILLES_PRODUITS'), (SELECT MAX("IDFAMILLES_PRODUITS") FROM "FAMILLES_PRODUITS"));
+SELECT setval(pg_get_serial_sequence('"FAMILLES_PRODUITS_PAIEMENT"', 'IDFAMILLES_PRODUITS_PAIEMENT'), (SELECT MAX("IDFAMILLES_PRODUITS_PAIEMENT") FROM "FAMILLES_PRODUITS_PAIEMENT"));
 SELECT setval(pg_get_serial_sequence('"PRODUITS"', 'IDPRODUITS'), (SELECT MAX("IDPRODUITS") FROM "PRODUITS"));
 SELECT setval(pg_get_serial_sequence('"TYPEVIN"', 'IDTYPEVIN'), (SELECT MAX("IDTYPEVIN") FROM "TYPEVIN"));
 SELECT setval(pg_get_serial_sequence('"ZONE_VITICOLE"', 'IDZONE_VITICOLE'), (SELECT MAX("IDZONE_VITICOLE") FROM "ZONE_VITICOLE"));
