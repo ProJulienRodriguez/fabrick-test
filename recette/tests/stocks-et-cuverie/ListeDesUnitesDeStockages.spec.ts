@@ -47,7 +47,7 @@ test.describe("Stocks et cuverie › Liste des unités de stockages", { tag: ["@
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R3", { tag: ["@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R3", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R3"] }, async ({ page }) => {
     await page.goto("/#/liste-des-unites-de-stockages");
     const ecran = page.locator("[data-page=\"liste-des-unites-de-stockages\"]");
     await expect(ecran.first()).toBeVisible();
@@ -55,7 +55,7 @@ test.describe("Stocks et cuverie › Liste des unités de stockages", { tag: ["@
     await expect(page.getByText("La famille doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R4", { tag: ["@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R4", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R4"] }, async ({ page }) => {
     await page.goto("/#/liste-des-unites-de-stockages");
     const ecran = page.locator("[data-page=\"liste-des-unites-de-stockages\"]");
     await expect(ecran.first()).toBeVisible();
@@ -63,7 +63,7 @@ test.describe("Stocks et cuverie › Liste des unités de stockages", { tag: ["@
     await expect(page.getByText("La clé doit être compris entre 0 et 50 caractéres", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Nouveau (Inser) — règle COM-R5", { tag: ["@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
+  test("Nouveau (Inser) — règle COM-R5", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R5"] }, async ({ page }) => {
     await page.goto("/#/liste-des-unites-de-stockages");
     const ecran = page.locator("[data-page=\"liste-des-unites-de-stockages\"]");
     await expect(ecran.first()).toBeVisible();
@@ -103,6 +103,8 @@ test.describe("Stocks et cuverie › Liste des unités de stockages", { tag: ["@
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : Ctrl+clic retire la ligne du choix, pour qu'aucune ligne ne soit sélectionnée (STO-R24).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
@@ -113,6 +115,8 @@ test.describe("Stocks et cuverie › Liste des unités de stockages", { tag: ["@
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : Ctrl+A choisit toutes les lignes (au moins 1 000 au jeu d'essai) pour atteindre le seuil de STO-R25.
+    if (await ligne.isVisible()) await ligne.press("ControlOrMeta+a");
     await ecran.getByRole("link", { name: "Modifier (Ctrl+M)", exact: true }).click();
     // Message attendu : Vous avez demandé à passer en modification sur … fiche(s). Cette opération peut être relativement longue.
     await expect(page.locator('.message').first()).toBeVisible();
@@ -147,6 +151,8 @@ test.describe("Stocks et cuverie › Liste des unités de stockages", { tag: ["@
     await expect(ecran.first()).toBeVisible();
     const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
+    // Complété : Ctrl+clic retire la ligne du choix, pour qu'aucune ligne ne soit sélectionnée (STO-R26).
+    if (await ligne.isVisible()) await ligne.click({ modifiers: ["ControlOrMeta"] });
     await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     await expect(page.getByText("Aucune ligne sélectionnée dans la liste en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
