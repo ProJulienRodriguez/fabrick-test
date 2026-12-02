@@ -1,6 +1,7 @@
 import { CODE_CONFIRMATION_REQUISE } from '../../../core/confirmation';
 import { TransactionEnMemoire } from '../../../core/persistence/unite-de-travail';
 import { ParametresEnMemoire, type DefinitionParametre } from '../../../core/socle/ports-du-socle';
+import { ecrireParametre } from '../../socle/public/ecriture-parametre';
 import { InMemoryPartsHistoriqueMvtRepository } from '../infrastructure/persistence/parts-historique-mvt.repository';
 import { ArreteDesPartsService } from './arrete-des-parts.service';
 import { CLEF_DATE_DERNIER_ARRETE, FAMILLE_PARTS, lireParametre } from './lecture-parametre';
@@ -57,6 +58,48 @@ describe('ArreteDesPartsService (Écran principal › Arrêté des parts sociale
       'Le paramètre Date du dernier arrêté a comme borne maximum : 1',
     );
     expect(await valides(repository)).toEqual([100]);
+  });
+
+  it('[COM-R111] l’arrêté porte sur tous les apporteurs (écran de sélection inconnu) ; un mouvement postérieur reste non validé', async () => {
+    const { service, repository } = await preparer();
+    await repository.create({ IDPARTS_HISTORIQUE: 104, NUM_ORDRE: '000000141', IDAPPORTEURS: 101, DATE_MVT: '2025-09-01', MOUVEMENT_VALIDE: false });
+    await repository.create({ IDPARTS_HISTORIQUE: 105, NUM_ORDRE: '000000151', IDAPPORTEURS: 102, DATE_MVT: '2025-09-30', MOUVEMENT_VALIDE: false });
+    await repository.create({ IDPARTS_HISTORIQUE: 106, NUM_ORDRE: '000000161', IDAPPORTEURS: 102, DATE_MVT: '2025-10-01', MOUVEMENT_VALIDE: false });
+    await expect(service.arreter({ date: '2025-09-30', confirme: true, confirmeAnterieur: true })).resolves.toEqual({ mouvementsValides: 4 });
+    expect(await valides(repository)).toEqual([100, 101, 102, 104, 105]);
+  });
+
+  it('[COM-R127] l’écriture de la date passe le contrôle de la famille Parts[Préférences] ; une famille vide est refusée', async () => {
+    const { service, parametres } = await preparer();
+    await service.arreter({ date: '2025-09-30', confirme: true, confirmeAnterieur: true });
+    expect(parametres.ecritures.map((e) => e.famille)).toEqual(['Parts[Préférences]']);
+    await expect(ecrireParametre(parametres, '', CLEF_DATE_DERNIER_ARRETE, '20250930')).rejects.toThrow(
+      'Famille :  Clé : DateDernierArrete La famille doit être compris entre 0 et 50 caractéres',
+    );
+    expect(parametres.ecritures).toHaveLength(1);
+  });
+
+  it('[COM-R128] l’écriture de la date passe le contrôle de la clé DateDernierArrete ; une clé vide est refusée', async () => {
+    const { service, parametres } = await preparer();
+    await service.arreter({ date: '2025-09-30', confirme: true, confirmeAnterieur: true });
+    expect(parametres.ecritures.map((e) => e.clef)).toEqual(['DateDernierArrete']);
+    await expect(ecrireParametre(parametres, FAMILLE_PARTS, '', '20250930')).rejects.toThrow(
+      'Famille : Parts[Préférences] Clé :  La clé doit être compris entre 0 et 50 caractéres',
+    );
+    expect(parametres.ecritures).toHaveLength(1);
+  });
+
+  it('[COM-R136] paramètre de type date : la date de l’arrêté (AAAAMMJJ) est acceptée, une date invalide est refusée', async () => {
+    const definition: DefinitionParametre = { titre: 'Date du dernier arrêté', typeDeValeur: 'D', nombreDecimale: 0, borneMin: '', borneMax: '' };
+    const parametres = new ParametresEnMemoire([], [], [[FAMILLE_PARTS, CLEF_DATE_DERNIER_ARRETE, definition]]);
+    const { service, repository } = await preparer(parametres);
+    await expect(service.arreter({ date: '2025-09-30', confirme: true, confirmeAnterieur: true })).resolves.toEqual({ mouvementsValides: 2 });
+    expect(parametres.ecritures).toEqual([{ famille: 'Parts[Préférences]', clef: 'DateDernierArrete', valeur: '20250930' }]);
+    await expect(ecrireParametre(parametres, FAMILLE_PARTS, CLEF_DATE_DERNIER_ARRETE, '20250231')).rejects.toThrow(
+      'Le paramètre Date du dernier arrêté doit être une date',
+    );
+    expect(parametres.ecritures).toHaveLength(1);
+    expect(await valides(repository)).toEqual([100, 101, 102]);
   });
 
   it('[COM-R5] [COM-R7] la date du dernier arrêté non définie dans les paramètres est refusée', async () => {

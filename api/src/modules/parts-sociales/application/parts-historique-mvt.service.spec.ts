@@ -34,6 +34,16 @@ const saisie: Partial<PartsHistoriqueMvt> = {
   LIBELLE: 'Souscription d’essai',
 };
 
+/** Doublure qui compte les demandes de niveau (Demande_Autorisation). */
+class AutorisationEspionne extends AutorisationEnMemoire {
+  demandes = 0;
+
+  async niveauAccorde(motDePasse: string): Promise<number> {
+    this.demandes += 1;
+    return super.niveauAccorde(motDePasse);
+  }
+}
+
 interface Options {
   dateDernierArrete?: string;
   soldes?: ReadonlyMap<number, number>;
@@ -224,6 +234,22 @@ describe('PartsHistoriqueMvtService (Table_PARTS_HISTORIQUE_MVT, Fiche_PARTS_HIS
       await expect(service.devalider('101', '')).rejects.toMatchObject({ category: 'conflict', message: 'Mot de passe :' });
     });
 
+    /** :m_clFic:bLitEnrEnCours renvoie Faux : côté serveur, le mouvement désigné par son identifiant est introuvable (404). */
+    async function verifierEnregistrementEnCours(): Promise<void> {
+      const { service } = await preparer();
+      await expect(service.devalider('999', 'mot-de-passe-niveau-3')).rejects.toMatchObject({ category: 'not_found', message: 'PARTS_HISTORIQUE_MVT 999 introuvable' });
+      await expect(service.devalider('101', 'mot-de-passe-niveau-3')).resolves.toMatchObject({ IDPARTS_HISTORIQUE: 101, MOUVEMENT_VALIDE: false });
+    }
+
+    it('[COM-R19] aucun enregistrement en cours (m_nNumEnr = 0 et m_nNumContexte = 0) : un mouvement introuvable est refusé, un mouvement existant est dévalidé', () =>
+      verifierEnregistrementEnCours());
+    it('[COM-R20] aucun enregistrement en cours (m_nNumEnr = hNumEnrInvalide) : un mouvement introuvable est refusé, un mouvement existant est dévalidé', () =>
+      verifierEnregistrementEnCours());
+    it('[COM-R21] aucun enregistrement en cours (fichier normal et m_nNumEnr = 0) : un mouvement introuvable est refusé, un mouvement existant est dévalidé', () =>
+      verifierEnregistrementEnCours());
+    it('[COM-R22] aucun enregistrement en cours (fichier non normal et m_nNumContexte = 0) : un mouvement introuvable est refusé, un mouvement existant est dévalidé', () =>
+      verifierEnregistrementEnCours());
+
     it('[COM-R9] [COM-R10] un mouvement bloqué par une autre dévalidation est refusé', async () => {
       const { service, verrou, repository } = await preparer();
       await verrou.prendre('PARTS_HISTORIQUE_MVT/101');
@@ -281,6 +307,31 @@ describe('PartsHistoriqueMvtService (Table_PARTS_HISTORIQUE_MVT, Fiche_PARTS_HIS
       const { service, repository } = await preparer();
       await expect(service.supprimerSelection(['100', '101', '103'], true)).rejects.toThrow('La sélection possède des mouvements validés');
       expect(await repository.findAll()).toHaveLength(4);
+    });
+
+    it('[COM-R6] la suppression d’un mouvement ne demande aucun mot de passe (bDemandePassWord reste à Faux pour PARTS_HISTORIQUE_MVT)', async () => {
+      const { repository, contexte, parametres, verrou } = await preparer();
+      const autorisation = new AutorisationEspionne();
+      const service = new PartsHistoriqueMvtService(repository, contexte, parametres, autorisation, verrou, new TransactionEnMemoire());
+      await service.supprimer('100', true);
+      expect(await repository.findOne('100')).toBeUndefined();
+      await expect(service.supprimer('101', true)).rejects.toThrow('La sélection possède des mouvements validés');
+      expect(autorisation.demandes).toBe(0);
+    });
+
+    it('[APP2-R39] la suppression d’un mouvement ne pose pas la question des contacts (« Dissocier ce contact de l’apporteur ? »)', async () => {
+      const { service, repository } = await preparer();
+      await expect(service.supprimer('103', false)).rejects.toMatchObject({ message: QUESTION_SUPPRESSION });
+      await expect(service.supprimer('103', false)).rejects.not.toMatchObject({ message: "Dissocier ce contact de l'apporteur ?" });
+      await service.supprimer('103', true);
+      expect(await repository.findOne('103')).toBeUndefined();
+    });
+
+    it('[APP2-R41] la suppression d’un mouvement ne pose pas la question des IBAN (« Supprimer cet IBAN ? »)', async () => {
+      const { service, repository } = await preparer();
+      await expect(service.supprimer('100', false)).rejects.not.toMatchObject({ message: 'Supprimer cet IBAN ?' });
+      await service.supprimer('100', true);
+      expect(await repository.findOne('100')).toBeUndefined();
     });
 
     it('Liste › Supprimer : une sélection supprimable est supprimée en entier', async () => {

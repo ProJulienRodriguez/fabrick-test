@@ -3,7 +3,7 @@
 La ressource `/api/parts_historique_mvt` garde les opérations génériques d'`openapi.json` (liste, lecture, création,
 modification, suppression), **sans règle**, comme les autres modules (DEC-26 : écritures par cas d'usage). Les écrans du
 lot écrivent par les opérations ajoutées, qui portent les règles : `creer`, `:id/modifier`, `:id/supprimer`,
-`supprimer` (sélection), `:id/devalider`, `arreter`, et la lecture `controle-sur-dr`.
+`supprimer` (sélection), `:id/devalider`, `arreter`, et les lectures `controle-sur-dr` et `export-ag`.
 
 À revoir par un expert avant mise en production.
 
@@ -57,12 +57,25 @@ Le libellé proposé (« X de A à B ») et le choix d'un libellé type restent 
 
 ## `POST /api/parts_historique_mvt/:id/supprimer` — supprimer un mouvement
 
-Fiche apporteur › Enlever / Supprimer (L10). Corps `{ "confirme": true }`. Réponse `204`.
+Fiche Apporteur › onglet des parts › Enlever / Supprimer (L10), et fiche mouvement. **Remplace le bouchon
+`supprimerMouvement` de la Fiche Apporteur** : l'interface appelle cette route avec l'identifiant `IDPARTS_HISTORIQUE` de
+la ligne choisie. Origine : `BDD.Controle_Avant_Modifications(PARTS_HISTORIQUE_MVT, filtre, 3)` (docs/origine/procedures.md
+l. 59-74, 140-142), après `OuiNon` de la fiche apporteur.
 
-- Sans `confirme` : `409 confirmation_requise`, message `Supprimer ce mouvement de part sociale ?` ([APP2-R40]).
-- [COM-R37] mouvement de contrepartie : `400` `La sélection possède des mouvements de contrepartie\nSuppression impossible`.
-- [COM-R38] mouvement validé : `400` `La sélection possède des mouvements validés\nSuppression impossible`.
-- Aucun mot de passe n'est demandé (bDemandePassWord reste à Faux pour cette table).
+- **Corps** : `{ "confirme": true }` (sans corps ou `confirme` absent : question).
+- **Réponse `204`** : le mouvement est supprimé (sa contrepartie éventuelle n'est pas touchée : sort de la contrepartie à
+  la suppression « à relire » par l'atelier métier, DECISIONS.md, question du lot L11 sur `Genere_Mouvement_Contre_Partie`).
+- **Ordre des contrôles et erreurs** :
+  1. `409` `code: "confirmation_requise"`, message `Supprimer ce mouvement de part sociale ?` tant que `confirme` n'est pas
+     vrai ([APP2-R40]). Oui → renvoyer la demande avec `{ "confirme": true }` ; Non → ne rien faire.
+  2. `404` `PARTS_HISTORIQUE_MVT <id> introuvable` (message de la cible).
+  3. [COM-R37] `NUM_ORDRE` finissant par `2` (mouvement de contrepartie) : `400`
+     `La sélection possède des mouvements de contrepartie\nSuppression impossible` (Info à deux paramètres : deux lignes).
+  4. [COM-R38] mouvement validé (`MOUVEMENT_VALIDE`) : `400` `La sélection possède des mouvements validés\nSuppression impossible`.
+- [COM-R6] **Aucun mot de passe n'est demandé** : dans `Controle_Avant_Modifications`, `bDemandePassWord` reste à Faux
+  pour `PARTS_HISTORIQUE_MVT` (l. 45, 140-142) ; `Demande_Autorisation` ne sert qu'à `PREFACTURES_ENTETES` (l. 109-131).
+  L'interface n'affiche donc pas de saisie de mot de passe pour cette suppression. Le mot de passe de niveau 3 ne sert
+  qu'à « Dévalider » (voir plus bas).
 
 ## `POST /api/parts_historique_mvt/supprimer` — supprimer la sélection de la liste
 
@@ -99,7 +112,8 @@ Fiche mouvement part sociale › « Dévalider » (Btn_Debloque). Bouton visible
 - **Traitement** (mise en œuvre standard décidée par le référent), dans une transaction : `MOUVEMENT_VALIDE` passe à vrai
   pour tous les mouvements (tous les apporteurs, principaux et contreparties) datés au plus tard du jour choisi, borne
   incluse ; un arrêté antérieur ne dévalide rien. Puis la date est écrite (`AAAAMMJJ`) dans `Parts[Préférences]` /
-  `DateDernierArrete`, avec les contrôles d'écriture du socle ([COM-R127] à [COM-R138]) : un refus annule toute la validation.
+  `DateDernierArrete`, avec les contrôles d'écriture du socle ([COM-R127] à [COM-R136] ; [COM-R133], [COM-R137] et
+  [COM-R138] restent à reprendre dans le socle) : un refus annule toute la validation. [COM-R111] : tous les apporteurs.
 - **Réponse `200`** : `{ "mouvementsValides": 2 }` (nombre de mouvements passés à validés).
 
 ## `GET /api/parts_historique_mvt/controle-sur-dr` — contrôle des parts sur déclaration de récolte
@@ -117,8 +131,56 @@ Fen_Parts_Controle_Sur_DR › « Visualiser ». Lecture calculée, rien n'est en
   de la cible : `Nombre de campagne(s) à prendre en compte : la valeur doit être différente de 0.` et
   `1 part pour : la valeur doit être différente de 0.`).
 
+## `GET /api/parts_historique_mvt/export-ag` — exportation des parts sociales Invitation AG
+
+Fen_Parts_Export_AG (`#/exportation-des-parts-sociales-invitation-ag`) : valeurs d'ouverture (Déclarations globales) et
+« Visualiser » (`RAD_AFFICHE`, docs/origine/fen_parts_export_ag.md l. 326-443). Lecture calculée, rien n'est enregistré.
+Décision : DECISIONS.md, « Le back du lot L11 doit-il ajouter une opération pour l'export « Invitation AG » ? », option (a).
+Route déclarée **avant** `GET /:id` (sinon `export-ag` était lu comme un identifiant : 404).
+
+- **Paramètres** : `campagne` (entier, facultatif ; champ « Campagne : »). Absent : campagne en cours (`Get_Campagne()`,
+  société de plus petit identifiant ; aucune société : 0). L'interface appelle la route sans paramètre à l'ouverture pour
+  remplir « Campagne : » et « Date de clôture des parts : », puis avec `campagne` sur « Visualiser ».
+- **Réponse `200`** :
+
+  ```json
+  { "campagne": 2025, "dateCloture": "20250831", "messages": [], "lignes": [ { "nIDAPPORTEURS": 100, "…": "…" } ] }
+  ```
+
+  - `campagne` : campagne des lignes ; sans paramètre `campagne`, c'est la **campagne en cours** (`Get_Campagne()` =
+    `nCampagneEnCours`, l. 75), lue sur la société de plus petit identifiant, jamais une valeur fixe.
+  - `dateCloture` : valeur proposée à l'ouverture, **chaîne `AAAAMMJJ`** = campagne en cours suivie des 4 derniers caractères
+    du paramètre `Dossier[Préférences]` / `DateCloturePart` (l. 75-77) ; ne dépend pas de `campagne`. Exemple : campagne en
+    cours 2025 et paramètre `20250831` → `"20250831"`. Si le paramètre est vide, la chaîne ne contient que la campagne
+    (comme à l'origine).
+- **Pré-remplissage à l'ouverture** (appel sans paramètre) : champ « Campagne : » ← `campagne` ; champ « Date de clôture
+  des parts : » ← `dateCloture` lu comme `AAAAMMJJ` (2025-08-31 pour `"20250831"`). Si `dateCloture` n'est pas une date
+  `AAAAMMJJ` valide (paramètre vide, ou campagne en cours qui n'a pas 4 chiffres), l'interface laisse le champ date vide
+  (déduction : un champ date WinDev n'affiche pas une valeur invalide ; à confirmer). Les `messages` éventuels sont
+  affichés (Erreur) sans bloquer l'écran.
+  - `messages` : messages d'origine à afficher (Erreur) sans arrêter la lecture — [COM-R5]
+    `Le paramètre Dossier[Préférences] DateCloturePart n'est pas défini comme un paramètre valide` et/ou
+    `Le paramètre Apports[ApurementSV8] TypeApport n'est pas défini comme un paramètre valide` ; la valeur lue est alors vide.
+  - `lignes` : `tTabAnalyseCoop`, colonnes de la table de l'écran, triées par raison sociale :
+    `nIDAPPORTEURS, bInActif, sCodeApporteur, sRAISON_SOCIALE, sNUM_MANDAT, sNom, sPRENOM, sAdresse1, sAdresse2,
+    sCodePostal, sVille, sAdresseEMail, nNbreParts, nPoidMarc, mVolumelies, mVolumevins`, puis pour les contacts 1 à 3
+    `sNomContact1, sPRENOMContact1, sFonctionContact1, sTelContact1, sAdresse1Contact1, sAdresse2Contact1,
+    sCodePostalContact1, sVilleContact1, sAdresseEMailContact1` et les mêmes suffixées `contact2` / `contact3` en minuscule
+    (`sNomcontact2`, `sPRENOMcontact2`, `sFonctioncontact2`, `sTelcontact2`, …, `sAdresseEMailcontact3`), noms de l'écran.
+- **Calcul** (RAD_AFFICHE) :
+  1. tous les apporteurs, **inactifs compris**, par code ; une ligne si `Renvoi_Solde_Parts_Sociales(apporteur, campagne)`
+     (somme `DEBIT − CREDIT` des mouvements de campagne ≤ `campagne`) est **différent de 0** (négatif compris) ;
+  2. `nPoidMarc`, `mVolumelies`, `mVolumevins` : sommes de `POIDSNET`, `VOLUMEL`, `VOLUMEV` des apports de `campagne`, non
+     annulés, du type d'apport `Apports[ApurementSV8]` / `TypeApport` ; 0 sans apport ;
+  3. contacts 1 à 3 : les trois premiers contacts de l'apporteur (`APPORTEURS_CONTACTS` → `CONTACTS`) dont `INVITATIONAG`
+     est vrai, par identifiant de contact (ordre supposé, à relire par l'atelier métier) ; fonction = libellé de
+     `CONTACT_FONCTION` ; téléphone = `TELEPHONEPORTABLE` ; colonnes vides au-delà.
+- **Erreurs** : `400` si `campagne` n'est pas un entier de 0 à 9999 (message de validation de la cible).
+- **Côté interface** : la jauge, les feux tricolores et « Valider » (procédures vides à l'origine) n'appellent rien ;
+  l'export de la table vers un fichier (`Table_Securise_Export_Table`) se fait dans le navigateur, à partir de `lignes`.
+  Les adresses e-mail et téléphones exportés sont des données personnelles : affichage à relire par le DPO (décision citée).
+
 ## Non couvert
 
-- **Exportation des parts sociales Invitation AG** (Fen_Parts_Export_AG) : pas encore d'opération (voir le rapport du lot).
 - **Codes mouvements, libellés de mouvements, types de parts** : pages générées, servies par les ressources génériques
   du module propriétaire (`imports-de-donnees`).

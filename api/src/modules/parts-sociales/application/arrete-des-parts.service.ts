@@ -41,8 +41,11 @@ export interface ResultatArrete {
  *   confirmation (DEC-41). Ordre [COM-R237] puis [COM-R238] : déduction (ordre des identifiants).
  * - Traitement, dans une transaction : MOUVEMENT_VALIDE à vrai pour tous les mouvements datés au plus tard du jour choisi
  *   (tous les apporteurs : l'écran de sélection [COM-R111] est inconnu) ; un arrêté antérieur ne dévalide rien.
- * - [COM-R127] à [COM-R138] Écriture de la date dans Parts[Préférences] / DateDernierArrete par le port « paramètres »,
+ * - [COM-R127] à [COM-R136] Écriture de la date dans Parts[Préférences] / DateDernierArrete par le port « paramètres »,
  *   avec les contrôles d'écriture du socle (socle/public/ecriture-parametre.ts). Un refus annule toute la transaction.
+ *   À reprendre (dans le socle, pas dans ce module) : [COM-R133], [COM-R137] et [COM-R138] ne sont pas appliqués par
+ *   verifierEcritureParametre (calcul de NombreDecimale et conversion val() d'une date non décrits,
+ *   socle/domain/rules/parametre-ecriture.ts) ; l'arrêté les recevra quand le socle les appliquera.
  */
 @Injectable()
 export class ArreteDesPartsService {

@@ -141,8 +141,9 @@ export class PartsHistoriqueMvtService {
     // - [COM-R111] … si PAS (Ouvre(Sélection, objet, …)) → `maSelection:Selectionner` renvoie Faux
     //   Écran de sélection appelé par l'arrêté inconnu : l'arrêté porte sur tous les apporteurs (décision du référent,
     //   ArreteDesPartsService).
-    // - [COM-R127] à [COM-R138] … contrôles d'écriture d'un paramètre (Parametre_Ecrit) pendant l'arrêté : traduites dans
-    //   ArreteDesPartsService (écriture de Parts[Préférences] / DateDernierArrete par socle/public/ecriture-parametre.ts).
+    // - [COM-R127] à [COM-R138] … contrôles d'écriture d'un paramètre (Parametre_Ecrit) pendant l'arrêté : appliqués par
+    //   ArreteDesPartsService (écriture de Parts[Préférences] / DateDernierArrete par socle/public/ecriture-parametre.ts),
+    //   sauf [COM-R133], [COM-R137] et [COM-R138], laissés « À reprendre » par le socle (voir arrete-des-parts.service.ts).
     // Dévalider (Fiche mouvement part sociale) : traduites dans devalider() ci-dessous — [COM-R6], [COM-R9], [COM-R10].
     // - [COM-R19] [COM-R20] [COM-R21] [COM-R22] :m_clFic:bLitEnrEnCours renvoie Faux (aucun enregistrement en cours dans la
     //   classe fiche) : hors objet côté serveur, l'enregistrement est désigné par son identifiant ; absent → 404.
@@ -202,7 +203,9 @@ export class PartsHistoriqueMvtService {
     // - [COM-R37] [COM-R38] contrepartie puis mouvement validé : verifierSelectionSupprimable.
     // - [COM-R6] Demande_Autorisation à la suppression : jamais déclenchée pour PARTS_HISTORIQUE_MVT, bDemandePassWord
     //   reste à Faux et la demande ne vise que PREFACTURES_ENTETES (procedures.md l. 45, 109-131, 140-142 ; DECISIONS.md,
-    //   « Périmètre du lot L11 »).
+    //   « Périmètre du lot L11 »). Le cas PARTS_HISTORIQUE_MVT / nAction = 3 ne contient que [COM-R37] et [COM-R38]
+    //   (l. 60-74). Option (a) confirmée par l'équipe : aucun mot de passe à la suppression ; le niveau 3 ne sert qu'à
+    //   « Dévalider » (devalider() ci-dessous).
     // - [APP2-R41] Fiche Apporteur › Enlever / Supprimer : OuiNon("Supprimer cet IBAN ?")
     //   Hors objet : règle des coordonnées bancaires (CCCAVET4, L10), pas des mouvements de parts.
     exigerConfirmation(confirme, QUESTION_SUPPRESSION);

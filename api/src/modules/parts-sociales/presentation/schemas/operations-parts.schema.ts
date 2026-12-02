@@ -19,6 +19,11 @@ export const ArreteSchema = z.object({
   confirmeAnterieur: confirmation,
 });
 
+/** Paramètres de GET /api/parts_historique_mvt/export-ag : campagne facultative (absente = campagne en cours). */
+export const ExportAgSchema = z.object({
+  campagne: z.coerce.number().int().min(0).max(9999).optional(),
+});
+
 /** Paramètres de GET /api/parts_historique_mvt/controle-sur-dr (valeurs par défaut de l'écran : 4 et 10). */
 export const ControleSurDrSchema = z.object({
   nombreRecoltes: z.coerce.number().int().optional(),

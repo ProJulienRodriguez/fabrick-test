@@ -6,9 +6,10 @@ import type { AnalyseParts } from '../../domain/rules/controle-sur-dr';
 import { NOMBRE_RECOLTES_PAR_DEFAUT, PART_POUR_VOLUME_PAR_DEFAUT } from '../../domain/rules/controle-sur-dr';
 import { ArreteDesPartsService, type ResultatArrete } from '../../application/arrete-des-parts.service';
 import { ControlePartsSurDrService } from '../../application/controle-parts-sur-dr.service';
+import { ExportAgService, type ExportAg } from '../../application/export-ag.service';
 import { PartsHistoriqueMvtService } from '../../application/parts-historique-mvt.service';
 import { PartsHistoriqueMvtInputSchema } from '../schemas/parts-historique-mvt.schema';
-import { ArreteSchema, ControleSurDrSchema, DevaliderSchema, SuppressionSelectionSchema } from '../schemas/operations-parts.schema';
+import { ArreteSchema, ControleSurDrSchema, DevaliderSchema, ExportAgSchema, SuppressionSelectionSchema } from '../schemas/operations-parts.schema';
 
 const confirme = (valeur: unknown): boolean => estConfirme({ confirme: valeur });
 
@@ -19,6 +20,7 @@ export class PartsHistoriqueMvtController {
     private readonly service: PartsHistoriqueMvtService,
     private readonly arrete: ArreteDesPartsService,
     private readonly controle: ControlePartsSurDrService,
+    private readonly exportAgService: ExportAgService,
   ) {}
 
   @Get()
@@ -39,6 +41,12 @@ export class PartsHistoriqueMvtController {
       partPourVolume: lu.partPourVolume ?? PART_POUR_VOLUME_PAR_DEFAUT,
       apporteurs,
     });
+  }
+
+  /** Exportation des parts sociales Invitation AG › ouverture et « Visualiser » (déclarée avant :id). */
+  @Get('export-ag')
+  exportAg(@Query() query: unknown): Promise<ExportAg> {
+    return this.exportAgService.lire(parseOrBadRequest(ExportAgSchema, query).campagne);
   }
 
   @Get(':id')

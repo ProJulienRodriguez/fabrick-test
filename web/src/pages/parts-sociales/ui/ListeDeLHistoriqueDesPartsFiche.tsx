@@ -298,7 +298,8 @@ function ResumeMouvementPart({ saisie, referentiels, dateMaj }: Readonly<{ saisi
   else if (credit > 0) sens = `Crédit de ${formatNombre(credit)} parts`;
   return (
     <aside className="stack" aria-label="Informations sur le mouvement">
-      <Grille colonnes={2}>
+      {/* Colonne latérale étroite (un tiers) : blocs empilés, pour que les libellés ne débordent pas. */}
+      <div className="stack">
         <div>
           <Etiquette>Apporteur</Etiquette>
           <p>{[saisie.codeApporteur, nom(saisie.IDAPPORTEURS)].filter(Boolean).join(' · ') || '—'}</p>
@@ -324,7 +325,7 @@ function ResumeMouvementPart({ saisie, referentiels, dateMaj }: Readonly<{ saisi
             )}
           </p>
         </div>
-      </Grille>
+      </div>
       <Repli titre="Données techniques">
         <Champ>
           <Libelle htmlFor="fph-datemaj">Date de mise à jour</Libelle>
