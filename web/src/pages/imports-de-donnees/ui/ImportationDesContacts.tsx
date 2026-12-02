@@ -8,7 +8,7 @@ import { useGateway } from '../../../shared/di';
 import { fermer, navigate } from '../../../shared/router';
 
 /**
- * Écran d'origine Fen_Import_Contacts (« Importation des contacts »), lot L18 — Imports de données.
+ * Écran d'origine Importation des contacts (« Importation des contacts »), lot L18 — Imports de données.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -38,18 +38,18 @@ export default function ImportationDesContacts() {
   }
 
   async function selFichier() {
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R1] si SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R2] si PAS (SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux) ET Table_Contact.code = "" → le message « Code apporteur vide » est affiché
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R3] si PAS (SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux) ET PAS (Table_Contact.code = "") ET PAS HLitRecherchePremier(APPORTEURS, CODE_APPORTEUR, Table_Contact.code) → le message « Code apporteur inexistant [Table_Contact.code] » est affiché
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R4] si PAS (SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux) ET Table_Contact.Contact_fonction <> "" ET PAS HLitRecherchePremier(Contact_fonction, Code, Table_Contact.Contact_fonction) → le message « Code fonction du contact inconnu [Table_Contact.Contact_fonction] » est affiché
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R5] si PAS (SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux) ET Table_Contact.Invitation_AG PAS DANS (0, 1) → le message « Invitation AG doit être égal à 0 ou 1 [Table_Contact.Invitation_AG] » est affiché
+    // Règle d'origine : [IMP-R1] si Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
+    // Règle d'origine : [IMP-R2] si PAS (Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux) ET Table_Contact.code = "" → le message « Code apporteur vide » est affiché
+    // Règle d'origine : [IMP-R3] si PAS (Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux) ET PAS (Table_Contact.code = "") ET PAS HLitRecherchePremier(APPORTEURS, CODE_APPORTEUR, Table_Contact.code) → le message « Code apporteur inexistant [Table_Contact.code] » est affiché
+    // Règle d'origine : [IMP-R4] si PAS (Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux) ET Table_Contact.Contact_fonction <> "" ET PAS HLitRecherchePremier(Contact_fonction, Code, Table_Contact.Contact_fonction) → le message « Code fonction du contact inconnu [Table_Contact.Contact_fonction] » est affiché
+    // Règle d'origine : [IMP-R5] si PAS (Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux) ET Table_Contact.Invitation_AG PAS DANS (0, 1) → le message « Invitation AG doit être égal à 0 ou 1 [Table_Contact.Invitation_AG] » est affiché
     // À reprendre : dialogue Erreur
     // À reprendre : appel MAJ_fichier_Import
     setMessage("« SelFichier » : à réaliser.");
   }
 
   async function valider() {
-    // Règle d'origine : [Fen_Import_Contacts/RAD_VALIDE/R1] si Dialogue("Confirmez-vous l'importation du fichier contact ?") = 2 → le message « Confirmez-vous l'importation du fichier contact ? » est affiché
+    // Règle d'origine : [IMP-R6] si Dialogue("Confirmez-vous l'importation du fichier contact ?") = 2 → le message « Confirmez-vous l'importation du fichier contact ? » est affiché
     // À reprendre : création CONTACTS (ligne ou valeurs à déterminer)
     // À reprendre : création APPORTEURS_CONTACTS (ligne ou valeurs à déterminer)
     // À reprendre : création ZCODESPOSTAUX (ligne ou valeurs à déterminer)
@@ -73,11 +73,11 @@ export default function ImportationDesContacts() {
   }
 
   async function actualiser() {
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R1] si SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R2] si PAS (SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux) ET Table_Contact.code = "" → le message « Code apporteur vide » est affiché
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R3] si PAS (SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux) ET PAS (Table_Contact.code = "") ET PAS HLitRecherchePremier(APPORTEURS, CODE_APPORTEUR, Table_Contact.code) → le message « Code apporteur inexistant [Table_Contact.code] » est affiché
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R4] si PAS (SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux) ET Table_Contact.Contact_fonction <> "" ET PAS HLitRecherchePremier(Contact_fonction, Code, Table_Contact.Contact_fonction) → le message « Code fonction du contact inconnu [Table_Contact.Contact_fonction] » est affiché
-    // Règle d'origine : [Fen_Import_Contacts/controles_champs/R5] si PAS (SAI_Fichier = "" _OU_ fFichierExiste(SAI_Fichier) = Faux) ET Table_Contact.Invitation_AG PAS DANS (0, 1) → le message « Invitation AG doit être égal à 0 ou 1 [Table_Contact.Invitation_AG] » est affiché
+    // Règle d'origine : [IMP-R1] si Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
+    // Règle d'origine : [IMP-R2] si PAS (Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux) ET Table_Contact.code = "" → le message « Code apporteur vide » est affiché
+    // Règle d'origine : [IMP-R3] si PAS (Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux) ET PAS (Table_Contact.code = "") ET PAS HLitRecherchePremier(APPORTEURS, CODE_APPORTEUR, Table_Contact.code) → le message « Code apporteur inexistant [Table_Contact.code] » est affiché
+    // Règle d'origine : [IMP-R4] si PAS (Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux) ET Table_Contact.Contact_fonction <> "" ET PAS HLitRecherchePremier(Contact_fonction, Code, Table_Contact.Contact_fonction) → le message « Code fonction du contact inconnu [Table_Contact.Contact_fonction] » est affiché
+    // Règle d'origine : [IMP-R5] si PAS (Fichier d'importation des contacts = "" _OU_ fFichierExiste(Fichier d'importation des contacts) = Faux) ET Table_Contact.Invitation_AG PAS DANS (0, 1) → le message « Invitation AG doit être égal à 0 ou 1 [Table_Contact.Invitation_AG] » est affiché
     // À reprendre : appel Actualiser_Feux
     setMessage("« Actualiser » : à réaliser.");
   }
@@ -89,72 +89,72 @@ export default function ImportationDesContacts() {
   }
 
   return (
-    <section className="screen" data-ecran={"Fen_Import_Contacts"}>
+    <section className="screen" data-page={"importation-des-contacts"}>
       <h1>{"Importation des contacts"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"nom"}</span>
-          <input data-testid={"Code"} value={values["Code"] ?? ''} onChange={(event) => change("Code", event.target.value)} />
+          <input value={values["Code"] ?? ''} onChange={(event) => change("Code", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact nom"}</span>
-          <input data-testid={"nom"} value={values["nom"] ?? ''} onChange={(event) => change("nom", event.target.value)} />
+          <input value={values["nom"] ?? ''} onChange={(event) => change("nom", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact prénom"}</span>
-          <input data-testid={"prénom"} value={values["prénom"] ?? ''} onChange={(event) => change("prénom", event.target.value)} />
+          <input value={values["prénom"] ?? ''} onChange={(event) => change("prénom", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact tel1"}</span>
-          <input data-testid={"tel1"} value={values["tel1"] ?? ''} onChange={(event) => change("tel1", event.target.value)} />
+          <input value={values["tel1"] ?? ''} onChange={(event) => change("tel1", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact tel2"}</span>
-          <input data-testid={"tel2"} value={values["tel2"] ?? ''} onChange={(event) => change("tel2", event.target.value)} />
+          <input value={values["tel2"] ?? ''} onChange={(event) => change("tel2", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact tel portable"}</span>
-          <input data-testid={"tel_portable"} value={values["tel_portable"] ?? ''} onChange={(event) => change("tel_portable", event.target.value)} />
+          <input value={values["tel_portable"] ?? ''} onChange={(event) => change("tel_portable", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact email"}</span>
-          <input data-testid={"Contact_email"} value={values["Contact_email"] ?? ''} onChange={(event) => change("Contact_email", event.target.value)} />
+          <input value={values["Contact_email"] ?? ''} onChange={(event) => change("Contact_email", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact fonction"}</span>
-          <input data-testid={"Contact_fonction"} value={values["Contact_fonction"] ?? ''} onChange={(event) => change("Contact_fonction", event.target.value)} />
+          <input value={values["Contact_fonction"] ?? ''} onChange={(event) => change("Contact_fonction", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact ad1"}</span>
-          <input data-testid={"ad1"} value={values["ad1"] ?? ''} onChange={(event) => change("ad1", event.target.value)} />
+          <input value={values["ad1"] ?? ''} onChange={(event) => change("ad1", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact ad2"}</span>
-          <input data-testid={"ad2"} value={values["ad2"] ?? ''} onChange={(event) => change("ad2", event.target.value)} />
+          <input value={values["ad2"] ?? ''} onChange={(event) => change("ad2", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact CP"}</span>
-          <input data-testid={"CP"} value={values["CP"] ?? ''} onChange={(event) => change("CP", event.target.value)} />
+          <input value={values["CP"] ?? ''} onChange={(event) => change("CP", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact ville"}</span>
-          <input data-testid={"Ville"} value={values["Ville"] ?? ''} onChange={(event) => change("Ville", event.target.value)} />
+          <input value={values["Ville"] ?? ''} onChange={(event) => change("Ville", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact observation"}</span>
-          <input data-testid={"observation"} value={values["observation"] ?? ''} onChange={(event) => change("observation", event.target.value)} />
+          <input value={values["observation"] ?? ''} onChange={(event) => change("observation", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Contact Matricule"}</span>
-          <input data-testid={"Matricule"} value={values["Matricule"] ?? ''} onChange={(event) => change("Matricule", event.target.value)} />
+          <input value={values["Matricule"] ?? ''} onChange={(event) => change("Matricule", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Invitation AG (0/1)"}</span>
-          <input data-testid={"Invitation_AG"} value={values["Invitation_AG"] ?? ''} onChange={(event) => change("Invitation_AG", event.target.value)} />
+          <input value={values["Invitation_AG"] ?? ''} onChange={(event) => change("Invitation_AG", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Fichiers d'importation apporteur :"}</span>
-          <input data-testid={"SAI_Fichier"} value={values["SAI_Fichier"] ?? ''} onChange={(event) => change("SAI_Fichier", event.target.value)} />
+          <input value={values["SAI_Fichier"] ?? ''} onChange={(event) => change("SAI_Fichier", event.target.value)} />
         </label>
       </form>
       {Object.entries(lists)
@@ -181,25 +181,25 @@ export default function ImportationDesContacts() {
           </table>
         ))}
       <div className="actions">
-        <button type="button" data-testid={"Btn_Retour"} onClick={() => void retour()}>
+        <button type="button" onClick={() => void retour()}>
           {"Retour"}
         </button>
-        <button type="button" data-testid={"SelFichier"} onClick={() => void selFichier()}>
+        <button type="button" onClick={() => void selFichier()}>
           {"SelFichier"}
         </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void valider()}>
+        <button type="button" onClick={() => void valider()}>
           {"Valider"}
         </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
+        <button type="button" onClick={() => void fermerAction()}>
           {"Fermer"}
         </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail()}>
-          {"Btn_Detail"}
+        <button type="button" onClick={() => void btnDetail()}>
+          {"Détail des messages"}
         </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser()}>
+        <button type="button" onClick={() => void actualiser()}>
           {"Actualiser"}
         </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes()}>
+        <button type="button" onClick={() => void deverrouillerLesErreursBloquantes()}>
           {"Déverrouiller les erreurs bloquantes"}
         </button>
       </div>

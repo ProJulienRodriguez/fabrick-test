@@ -6,7 +6,7 @@ import { useGateway } from '../../../shared/di';
 import { fermer, navigate } from '../../../shared/router';
 
 /**
- * Écran d'origine Fen_Import_Collecte (« Importation des collectes »), lot L18 — Imports de données.
+ * Écran d'origine Importation des collectes (« Importation des collectes »), lot L18 — Imports de données.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -30,17 +30,17 @@ export default function ImportationDesCollectes() {
   }, []);
 
   async function btnSel() {
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R1] si sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R2] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET IDAPPORTEURS = 0 → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] inconnu » est affiché
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R3] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET PAS (IDAPPORTEURS = 0) ET HLitRecherchePremier(sdCVI_EN_DOUBLON, "CVI", CVI) → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] en doublon dans les apporteurs » est affiché
+    // Règle d'origine : [IMP-R31] si sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
+    // Règle d'origine : [IMP-R32] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET IDAPPORTEURS = 0 → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] inconnu » est affiché
+    // Règle d'origine : [IMP-R33] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET PAS (IDAPPORTEURS = 0) ET HLitRecherchePremier(sdCVI_EN_DOUBLON, "CVI", CVI) → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] en doublon dans les apporteurs » est affiché
     // À reprendre : dialogue fSélecteur (ouverture d'un fichier)
     // À reprendre : appel MAJ_Fichier_Import
     setMessage("« BTN_SEL » : à réaliser.");
   }
 
   async function valider() {
-    // Règle d'origine : [Fen_Import_Collecte/RAD_VALIDE/R1] si Dialogue("Confirmez-vous l'importation des collectes ?") = 2 → le message « Confirmez-vous l'importation des collectes ? » est affiché
-    // Règle d'origine : [Surcharge_WL/HEnregistre/R1] si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → le message « [22] » est affiché
+    // Règle d'origine : [IMP-R34] si Dialogue("Confirmez-vous l'importation des collectes ?") = 2 → le message « Confirmez-vous l'importation des collectes ? » est affiché
+    // Règle d'origine : [COM-R11] si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → le message « [22] » est affiché
     // À reprendre : suppression BASE_PAIEMENT_COLLECTE (ligne ou valeurs à déterminer)
     // À reprendre : dialogue Dialogue
     // À reprendre : dialogue Erreur
@@ -55,9 +55,9 @@ export default function ImportationDesCollectes() {
   }
 
   async function btnDetail() {
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R1] si sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R2] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET IDAPPORTEURS = 0 → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] inconnu » est affiché
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R3] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET PAS (IDAPPORTEURS = 0) ET HLitRecherchePremier(sdCVI_EN_DOUBLON, "CVI", CVI) → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] en doublon dans les apporteurs » est affiché
+    // Règle d'origine : [IMP-R31] si sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
+    // Règle d'origine : [IMP-R32] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET IDAPPORTEURS = 0 → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] inconnu » est affiché
+    // Règle d'origine : [IMP-R33] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET PAS (IDAPPORTEURS = 0) ET HLitRecherchePremier(sdCVI_EN_DOUBLON, "CVI", CVI) → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] en doublon dans les apporteurs » est affiché
     // À reprendre : appel controles_champs
     // À reprendre : appel maGestionFeux:AfficheDetail
     // À reprendre : appel Gerer_Allumage_Feux
@@ -65,17 +65,17 @@ export default function ImportationDesCollectes() {
   }
 
   async function actualiser() {
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R1] si sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R2] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET IDAPPORTEURS = 0 → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] inconnu » est affiché
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R3] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET PAS (IDAPPORTEURS = 0) ET HLitRecherchePremier(sdCVI_EN_DOUBLON, "CVI", CVI) → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] en doublon dans les apporteurs » est affiché
+    // Règle d'origine : [IMP-R31] si sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
+    // Règle d'origine : [IMP-R32] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET IDAPPORTEURS = 0 → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] inconnu » est affiché
+    // Règle d'origine : [IMP-R33] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET PAS (IDAPPORTEURS = 0) ET HLitRecherchePremier(sdCVI_EN_DOUBLON, "CVI", CVI) → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] en doublon dans les apporteurs » est affiché
     // À reprendre : appel Actualiser_Feux
     setMessage("« Actualiser » : à réaliser.");
   }
 
   async function deverrouillerLesErreursBloquantes() {
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R1] si sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R2] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET IDAPPORTEURS = 0 → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] inconnu » est affiché
-    // Règle d'origine : [Fen_Import_Collecte/controles_champs/R3] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET PAS (IDAPPORTEURS = 0) ET HLitRecherchePremier(sdCVI_EN_DOUBLON, "CVI", CVI) → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] en doublon dans les apporteurs » est affiché
+    // Règle d'origine : [IMP-R31] si sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux → le message « Veuillez sélectionner un fichier d'importation » est affiché
+    // Règle d'origine : [IMP-R32] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET IDAPPORTEURS = 0 → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] inconnu » est affiché
+    // Règle d'origine : [IMP-R33] si PAS (sFichier_Import = "" _OU_ fFichierExiste(sFichier_Import) = Faux) ET PAS (IDAPPORTEURS = 0) ET HLitRecherchePremier(sdCVI_EN_DOUBLON, "CVI", CVI) → le message « Ligne : [nLigne] [Raison_sociale] CVI : [CVI] en doublon dans les apporteurs » est affiché
     // À reprendre : appel controles_champs
     // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
     // À reprendre : appel Gerer_Allumage_Feux
@@ -83,39 +83,39 @@ export default function ImportationDesCollectes() {
   }
 
   return (
-    <section className="screen" data-ecran={"Fen_Import_Collecte"}>
+    <section className="screen" data-page={"importation-des-collectes"}>
       <h1>{"Importation des collectes"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"Fichier :"}</span>
-          <input data-testid={"SAI_FIC"} value={values["SAI_FIC"] ?? ''} onChange={(event) => change("SAI_FIC", event.target.value)} />
+          <input value={values["SAI_FIC"] ?? ''} onChange={(event) => change("SAI_FIC", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Raison_sociale"}</span>
-          <input data-testid={"CVI"} value={values["CVI"] ?? ''} onChange={(event) => change("CVI", event.target.value)} />
+          <input value={values["CVI"] ?? ''} onChange={(event) => change("CVI", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Raison sociale"}</span>
-          <input data-testid={"Raison_sociale"} value={values["Raison_sociale"] ?? ''} onChange={(event) => change("Raison_sociale", event.target.value)} />
+          <input value={values["Raison_sociale"] ?? ''} onChange={(event) => change("Raison_sociale", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Tarif"}</span>
-          <input data-testid={"Tarif"} value={values["Tarif"] ?? ''} onChange={(event) => change("Tarif", event.target.value)} />
+          <input value={values["Tarif"] ?? ''} onChange={(event) => change("Tarif", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Montant"}</span>
-          <input data-testid={"Montant"} value={values["Montant"] ?? ''} onChange={(event) => change("Montant", event.target.value)} />
+          <input value={values["Montant"] ?? ''} onChange={(event) => change("Montant", event.target.value)} />
         </label>
         <label className="field">
           <span>{"IDAPPORTEURS"}</span>
-          <input data-testid={"IDAPPORTEURS"} value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)} />
+          <input value={values["IDAPPORTEURS"] ?? ''} onChange={(event) => change("IDAPPORTEURS", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Alcool"}</span>
-          <input data-testid={"Alcool"} value={values["Alcool"] ?? ''} onChange={(event) => change("Alcool", event.target.value)} />
+          <input value={values["Alcool"] ?? ''} onChange={(event) => change("Alcool", event.target.value)} />
         </label>
         <label className="check">
-          <input type="checkbox" data-testid={"Int_Raz_Collecte"} checked={values["Int_Raz_Collecte"] === 'true'} onChange={(event) => change("Int_Raz_Collecte", String(event.target.checked))} />
+          <input type="checkbox" checked={values["Int_Raz_Collecte"] === 'true'} onChange={(event) => change("Int_Raz_Collecte", String(event.target.checked))} />
           {"Interrupteur"}
         </label>
       </form>
@@ -143,22 +143,22 @@ export default function ImportationDesCollectes() {
           </table>
         ))}
       <div className="actions">
-        <button type="button" data-testid={"BTN_SEL"} onClick={() => void btnSel()}>
-          {"BTN_SEL"}
+        <button type="button" onClick={() => void btnSel()}>
+          {"Sélectionner le fichier"}
         </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void valider()}>
+        <button type="button" onClick={() => void valider()}>
           {"Valider"}
         </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
+        <button type="button" onClick={() => void fermerAction()}>
           {"Fermer"}
         </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail()}>
-          {"Btn_Detail"}
+        <button type="button" onClick={() => void btnDetail()}>
+          {"Détail des messages"}
         </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser()}>
+        <button type="button" onClick={() => void actualiser()}>
           {"Actualiser"}
         </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes()}>
+        <button type="button" onClick={() => void deverrouillerLesErreursBloquantes()}>
           {"Déverrouiller les erreurs bloquantes"}
         </button>
       </div>

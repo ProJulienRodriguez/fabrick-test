@@ -23,8 +23,9 @@ export class SecteurService {
   }
 
   create(input: Partial<Secteur>): Promise<Secteur> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [Fen_Import_VIOLES/RAD_VALIDE/R1] Fen_Import_VIOLES › Valider : si Dialogue("Confirmez-vous l'importation des fichiers de Violes ?") = 2 → le message « Confirmez-vous l'importation des fichiers de Violes ? » est affiché
+    // Règle d'origine relevée sur les écrans : elle porte sur « Valider » de l'import Violes, pas sur la création d'un
+    // secteur par la fiche ; traduite dans domain/rules/confirmation-import.ts et appliquée par :
+    // - [IMP-R42] Importation des données de Violes › Valider : ImportsTraitementsService.importerVioles.
     return this.repository.create(input);
   }
 

@@ -1,469 +1,683 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type MouseEvent } from 'react';
+import { modeleImportapportEnteteGateway, type ModeleImportapportEntete } from '../../../entities/modele-importapport-entete';
+import { chargerModele, modeleImportapportDetailGateway, type ModeleImportapportDetail } from '../../../entities/modele-importapport-detail';
+import { sitesDistilleriesGateway } from '../../../entities/sites-distilleries';
+import { apportTypeGateway } from '../../../entities/apport-type';
+import { zoneViticoleGateway } from '../../../entities/zone-viticole';
+import { typevinGateway } from '../../../entities/typevin';
+import { produitsGateway } from '../../../entities/produits';
+import { transporteursGateway } from '../../../entities/transporteurs';
+import { produitsPaiementGateway } from '../../../entities/produits-paiement';
+import { sysParamsDefinitionsGateway, type SysParamsDefinitions } from '../../../entities/sys-params-definitions';
+import { sysParamsValeursGateway, type SysParamsValeurs } from '../../../entities/sys-params-valeurs';
 import { useGateway } from '../../../shared/di';
-import { fermer, navigate } from '../../../shared/router';
+import { fermer, ouvrir } from '../../../shared/router';
+import {
+  Aide,
+  Badge,
+  Bouton,
+  Carte,
+  CarteEnTete,
+  CartePied,
+  CarteSousTitre,
+  CarteTitre,
+  Case,
+  Champ,
+  Choix,
+  Espace,
+  Etapes,
+  GrilleFormulaire,
+  Icone,
+  Libelle,
+  Ligne,
+  Liste,
+  MenuDeroulant,
+  Pile,
+  Point,
+  Repli,
+  Saisie,
+  Tableau,
+  Vide,
+  ZoneTableau,
+} from '../../../shared/ds';
+import { EnTetePage, FilArianePage, Message, MessagesEcran, QuestionOuiNon, formatNombre } from '../../../shared/ui';
+import {
+  controleFeux,
+  couleurFeux,
+  deverrouillerTous,
+  feuxDeLaPage,
+  lireParametre,
+  type FeuControle,
+  type ValeursSaisies,
+} from '../model/controles-import-apports';
+import { MESSAGES_CONTROLE, MESSAGES_PARAMETRES } from '../model/messages-import-apports';
+import {
+  OPTION_AUCUN,
+  chercherParCode,
+  codeDe,
+  optionsProduits,
+  optionsProduitsPaiement,
+  optionsSites,
+  optionsTransporteurs,
+  optionsTypesApport,
+  optionsTypesVin,
+  optionsZones,
+  type OptionCode,
+} from '../model/options-import-apports';
+
+/*
+ * Écran d'origine Importation des apports, lot L18 — Imports de données (docs/origine/fen_import_apport.md).
+ * Balisage de la maquette docs/maquettes/fen_import_apport.html (zone principale), relié aux ports des entités.
+ * L'origine ouvre la page sur une seule source (plan 1 : fichier ; plan 3 : application de quai, selon le menu
+ * d'appel) ; la maquette affiche les deux sources sur la même page : les contrôles des deux sources sont affichés,
+ * chaque « Suivant » ne s'arrête que sur les feux de sa source (déduction, signalée au rapport).
+ */
+
+const TITRE = 'Importation des apports';
+const DELAI_FERMETURE_MS = 1200;
+
+interface Parametres {
+  definitions: SysParamsDefinitions[];
+  valeurs: SysParamsValeurs[];
+}
+
+interface Avis {
+  texte: string;
+  ton: 'succes' | 'erreur' | 'info';
+}
+
+type CleRecherche = 'site' | 'typeApport' | 'produit' | 'transporteur' | 'produitPaiement';
+
+const VALEURS_INITIALES: ValeursSaisies = {
+  site: '0',
+  typeApport: '0',
+  zone: '0',
+  typeVin: '0',
+  produit: '0',
+  numero: '',
+  date: '',
+  transporteur: '0',
+  degre: '',
+  produitPaiement: '0',
+};
+
+const RECHERCHES_INITIALES: Record<CleRecherche, string> = { site: '', typeApport: '', produit: '', transporteur: '', produitPaiement: '' };
+
+/** Zone de l'apporteur : ligne ajoutée à la liste des zones (identifiant -1, Charge_Combo_Sur_Table l. 31). */
+const OPTION_ZONE_APPORTEUR: OptionCode = { valeur: '-1', libelle: "<Zone de l'apporteur>", code: '' };
+
+function charger<T>(lire: () => Promise<T[]>, ranger: (lignes: T[]) => void, signaler: (texte: string) => void): void {
+  lire()
+    .then(ranger)
+    .catch((cause: Error) => signaler(cause.message));
+}
+
+/** Éléments `<option>` d'une liste déroulante. */
+function elementsOptions(options: readonly OptionCode[]) {
+  return options.map((o) => (
+    <option key={o.valeur} value={o.valeur}>
+      {o.libelle}
+    </option>
+  ));
+}
+
+function libelleModele(modele: ModeleImportapportEntete): string {
+  return [modele.CODE, modele.LIBELLE].filter((t) => t !== undefined && t !== '').join(' - ');
+}
+
+/** Clés déverrouillées rendues par « Détail des messages » (`fermer({ valide, gestionFeux })`). */
+function clesRendues(resultat: unknown): string[] | null {
+  if (typeof resultat !== 'object' || resultat === null) return null;
+  const gestion = (resultat as { gestionFeux?: unknown }).gestionFeux;
+  if (typeof gestion !== 'object' || gestion === null) return null;
+  const cles = (gestion as { clesDebloquees?: unknown }).clesDebloquees;
+  return Array.isArray(cles) ? cles.filter((c): c is string => typeof c === 'string') : null;
+}
 
 /**
- * Écran d'origine Fen_Import_Apport (« Importation des apports »), lot L18 — Imports de données.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Gerer_Allumage_Feux : un seul feu allumé — 0 et 1000 vert, 1 orange, 2 rouge, -2 rouge clignotant.
+ * À reprendre : grisage de « Détail des messages » (sans message) et de « Déverrouiller les erreurs bloquantes »
+ * (Presence_Deverouillables), animation du rouge clignotant et GererEtatsChampsSelonCouleur (code de l'objet des
+ * feux absent des documents).
  */
+function badgesFeux(couleur: number) {
+  const rouge = couleur === 2 || couleur === -2;
+  const orange = couleur === 1;
+  const vert = couleur === 0 || couleur === 1000;
+  return (
+    <>
+      {rouge ? (
+        <Badge ton="danger">
+          <Point />
+          Erreur bloquante
+        </Badge>
+      ) : (
+        <Badge>Pas d&apos;erreur bloquante</Badge>
+      )}
+      {orange ? (
+        <Badge ton="alerte">
+          <Point />
+          Alerte à vérifier
+        </Badge>
+      ) : (
+        <Badge>Pas d&apos;alerte</Badge>
+      )}
+      {vert ? (
+        <Badge ton="succes">
+          <Point />
+          Conforme
+        </Badge>
+      ) : (
+        <Badge>Pas encore conforme</Badge>
+      )}
+    </>
+  );
+}
+
+/** Classe de l'interrupteur du kit : `switch--off` quand la case n'est pas cochée. */
+function classeInterrupteur(coche: boolean): string {
+  return coche ? 'switch' : 'switch switch--off';
+}
+
+function tonFeu(feu: FeuControle): 'erreur' | 'avertissement' {
+  return feu.niveau === 2 && !feu.debloquee ? 'erreur' : 'avertissement';
+}
+
 export default function ImportationDesApports() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
+  const portModeles = useGateway(modeleImportapportEnteteGateway);
+  const portDetails = useGateway(modeleImportapportDetailGateway);
+  const portSites = useGateway(sitesDistilleriesGateway);
+  const portTypes = useGateway(apportTypeGateway);
+  const portZones = useGateway(zoneViticoleGateway);
+  const portTypesVin = useGateway(typevinGateway);
+  const portProduits = useGateway(produitsGateway);
+  const portTransporteurs = useGateway(transporteursGateway);
+  const portProduitsPaiement = useGateway(produitsPaiementGateway);
+  const portDefinitions = useGateway(sysParamsDefinitionsGateway);
+  const portValeurs = useGateway(sysParamsValeursGateway);
+
+  const idSelecteur = useId();
+  const zoneControle = useRef<HTMLDivElement>(null);
+
+  const [modeles, setModeles] = useState<ModeleImportapportEntete[]>([]);
+  const [lignesDetail, setLignesDetail] = useState<ModeleImportapportDetail[]>([]);
+  const [listes, setListes] = useState<Record<string, OptionCode[]>>({});
+  const [parametres, setParametres] = useState<Parametres | null>(null);
+
+  // CMB_ModeleImport = 0 à l'ouverture : aucun modèle présélectionné.
+  const [idModele, setIdModele] = useState('');
+  const [valeurs, setValeurs] = useState<ValeursSaisies>(VALEURS_INITIALES);
+  const [recherches, setRecherches] = useState<Record<CleRecherche, string>>(RECHERCHES_INITIALES);
+  const [degreAnalyse, setDegreAnalyse] = useState(false);
+  const [transportAdherent, setTransportAdherent] = useState(false);
+  const [nomFichier, setNomFichier] = useState('');
+  const [fichier, setFichier] = useState<File | null>(null);
+  const [base, setBase] = useState<1 | 2>(1);
+  const [du, setDu] = useState('');
+  const [au, setAu] = useState('');
+  const [clesDebloquees, setClesDebloquees] = useState<string[]>([]);
+  const [etape, setEtape] = useState<1 | 2>(1);
+  const [question, setQuestion] = useState(false);
+  const [avis, setAvis] = useState<Avis | null>(null);
+
+  const signaler = (texte: string) => setAvis({ texte, ton: 'erreur' });
+  const ranger = (cle: string) => (options: OptionCode[]) => setListes((courantes) => ({ ...courantes, [cle]: options }));
+
+  function rangerParametres(definitions: SysParamsDefinitions[], lignes: SysParamsValeurs[], ouverture: boolean) {
+    setParametres({ definitions, valeurs: lignes });
+    // Fin d'initialisation : Fichier = Parametre_Lit("Apports[Import]", "FichierImport").
+    if (ouverture) setNomFichier(lireParametre(definitions, lignes, 'Apports[Import]', 'FichierImport').valeur);
+  }
+
+  function chargerParametres(ouverture: boolean) {
+    Promise.all([portDefinitions.list(), portValeurs.list()])
+      .then(([definitions, lignes]) => rangerParametres(definitions, lignes, ouverture))
+      .catch((cause: Error) => signaler(cause.message));
+  }
 
   useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
-    }
+    charger(() => portModeles.list(), setModeles, signaler);
+    charger(() => portDetails.list(), setLignesDetail, signaler);
+    charger(() => portSites.list().then(optionsSites), ranger('site'), signaler);
+    charger(() => portTypes.list().then(optionsTypesApport), ranger('typeApport'), signaler);
+    charger(() => portZones.list().then(optionsZones), ranger('zone'), signaler);
+    charger(() => portTypesVin.list().then(optionsTypesVin), ranger('typeVin'), signaler);
+    // À reprendre : la liste des produits est filtrée par le type d'apport et la zone (Charge_combo_PdtApport,
+    // requête REQ_ProduitsComboApports absente des documents) : tous les produits sont proposés.
+    charger(() => portProduits.list().then(optionsProduits), ranger('produit'), signaler);
+    charger(() => portTransporteurs.list().then(optionsTransporteurs), ranger('transporteur'), signaler);
+    charger(() => portProduitsPaiement.list().then(optionsProduitsPaiement), ranger('produitPaiement'), signaler);
+    chargerParametres(true);
   }, []);
 
-  async function btnSel() {
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R1] si MaFenêtre..Plan = 3 ET PAS DateValide(Sai_du) → le message « La date de début n'est pas renseignée ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R2] si MaFenêtre..Plan = 3 ET PAS DateValide(Sai_au) → le message « La date de fin n'est pas renseignée ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R3] si MaFenêtre..Plan = 3 ET Sél_BaseWinstar[1] ET PAS fFichierExiste(Composant_Parametres.Parametre_Lit("Apports[Préférences]", "WinstarFic1")) → le message « Le fichier de l'application quai Winstar n°1 n'est pas accessible ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R4] si MaFenêtre..Plan = 3 ET Sél_BaseWinstar[2] ET PAS fFichierExiste(Composant_Parametres.Parametre_Lit("Apports[Préférences]", "WinstarFic2")) → le message « Le fichier de l'application quai Winstar n°2 n'est pas accessible ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R1] si monModeleImport:Donne_ElementDetail(sNomChampAssocie, monDetailModele) ET monDetailModele.m_ASaisir ET PAS (bSaisie) → le message « [monDetailModele:sLibelleChamp] n'a pas été saisi ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R2] si CMB_ModeleImport <= 0 → le message « Modèle d'import obligatoire ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R3] si PAS (CMB_ModeleImport <= 0) ET PAS (monModeleImport:ControleViable(maGestionFeux)) → le message « Le modèle choisi n'est pas correctement configuré ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R4] si SC_SelecteurFichier ~~ "" → le message « Pas de fichier sélectionné ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R5] si PAS (SC_SelecteurFichier ~~ "") ET PAS fFichierExiste(SC_SelecteurFichier) → le message « Le fichier sélectionné n'existe pas ! » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/Donne_ElementDetail/R1] si PAS (TableauCherche(:tabDetail, tccSansCasse + tcLinéaire, "m_NomChamp", sNomChamp) > 0) → `monModeleImport:Donne_ElementDetail` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R1] si monDetail:m_ValeurDefaut <> "" ET PAS bDefautOk → le message « Valeur par défaut du champ [monDetail:sLibelleChamp] incorrecte » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R2] si monDetail:bObligatoire ET PAS monDetail:DoitExister() → le message « Paramétrage du champ [monDetail:slibellechamp] obligatoire » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R3] si nNbApporteur = 0 → le message « Identification de l'apporteur (code ou CVI) obligatoire » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R4] si nNbApporteur = 2 → le message « Le code de l'apporteur ET son numéro CVI ne doivent pas être paramétrés en même temps » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R5] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET :tabDetail[:nIndiceBrut] → le message « Paramétrer le poids brut, la tare et le poids net peut entraîner des incohérences » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R6] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET :tabDetail[:nIndiceBrut] → le message « Le poids brut est paramétré mais pas la tare » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R7] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET PAS :tabDetail[:nIndiceBrut] → le message « La tare est paramétrée mais pas le poids brut » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R8] si PAS bPoidsOK ET PAS :tabDetail[:nIndiceBrut]:DoitExister() → le message « Aucun poids, ni le volume ne sont paramétrés » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R9] si :Donne_ElementDetail(APPORTS.NUM_ApportNumerique..Nom, monDetailNumero) ET PAS (monDetailNumero:m_ValeurDefaut ~= "") ET val(monDetailNumero:m_ValeurDefaut) <= 0 → le message « Le numéro par défaut doit être supérieur à 0 ! » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/Donne_ElementDetail/R1] si PAS (TableauCherche(:tabDetail, tccSansCasse + tcLinéaire, "m_NomChamp", sNomChamp) > 0) → `:Donne_ElementDetail` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue fSélecteur (ouverture d'un fichier)
-    // À reprendre : appel controles_champs
-    setMessage("« BTN_SEL » : à réaliser.");
+  // Options des listes construites une fois par chargement (et non à chaque saisie) : les référentiels du jeu
+  // d'essai comptent plus de mille lignes, reconstruites sinon à chaque frappe.
+  const optionsRendues = useMemo(() => {
+    const rendues: Record<string, ReturnType<typeof elementsOptions>> = {};
+    for (const [cle, options] of Object.entries(listes)) rendues[cle] = elementsOptions([OPTION_AUCUN, ...options]);
+    rendues.zone = elementsOptions([OPTION_AUCUN, OPTION_ZONE_APPORTEUR, ...(listes.zone ?? [])]);
+    return rendues;
+  }, [listes]);
+  const optionsModeles = useMemo(
+    () =>
+      modeles.map((m) => (
+        <option key={String(m.IDMODELE_IMPORTAPPORT_ENTETE)} value={String(m.IDMODELE_IMPORTAPPORT_ENTETE)}>
+          {libelleModele(m)}
+        </option>
+      )),
+    [modeles],
+  );
+
+  const numeroModele = Number(idModele) || 0;
+  const details = useMemo(() => chargerModele(lignesDetail, numeroModele), [lignesDetail, numeroModele]);
+  // controles_champs : recalculés à chaque changement de saisie (l'origine les relance à la sortie des champs,
+  // au choix du fichier, à « Actualiser » et à « Suivant »).
+  const { feuxFichier, feuxQuai, feux, erreursParametres } = feuxDeLaPage({
+    source: { idModele: numeroModele, details, valeurs, nomFichier, fichierChoisi: fichier !== null },
+    du,
+    au,
+    base,
+    parametres,
+    clesDebloquees,
+  });
+
+  function changerValeur(cle: keyof ValeursSaisies, valeur: string) {
+    setValeurs((courantes) => ({ ...courantes, [cle]: valeur }));
   }
 
-  async function retour() {
-    setMessage("« Retour » : à réaliser.");
+  function choisirDansListe(cle: CleRecherche, valeur: string) {
+    changerValeur(cle, valeur);
+    // Positionne_Code : la saisie du code reprend le code de la ligne choisie.
+    setRecherches((courantes) => ({ ...courantes, [cle]: codeDe(listes[cle] ?? [], valeur) }));
   }
 
-  async function suivant() {
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R1] si MaFenêtre..Plan = 3 ET PAS DateValide(Sai_du) → le message « La date de début n'est pas renseignée ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R2] si MaFenêtre..Plan = 3 ET PAS DateValide(Sai_au) → le message « La date de fin n'est pas renseignée ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R3] si MaFenêtre..Plan = 3 ET Sél_BaseWinstar[1] ET PAS fFichierExiste(Composant_Parametres.Parametre_Lit("Apports[Préférences]", "WinstarFic1")) → le message « Le fichier de l'application quai Winstar n°1 n'est pas accessible ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R4] si MaFenêtre..Plan = 3 ET Sél_BaseWinstar[2] ET PAS fFichierExiste(Composant_Parametres.Parametre_Lit("Apports[Préférences]", "WinstarFic2")) → le message « Le fichier de l'application quai Winstar n°2 n'est pas accessible ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R1] si monModeleImport:Donne_ElementDetail(sNomChampAssocie, monDetailModele) ET monDetailModele.m_ASaisir ET PAS (bSaisie) → le message « [monDetailModele:sLibelleChamp] n'a pas été saisi ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R2] si CMB_ModeleImport <= 0 → le message « Modèle d'import obligatoire ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R3] si PAS (CMB_ModeleImport <= 0) ET PAS (monModeleImport:ControleViable(maGestionFeux)) → le message « Le modèle choisi n'est pas correctement configuré ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R4] si SC_SelecteurFichier ~~ "" → le message « Pas de fichier sélectionné ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R5] si PAS (SC_SelecteurFichier ~~ "") ET PAS fFichierExiste(SC_SelecteurFichier) → le message « Le fichier sélectionné n'existe pas ! » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/Donne_ElementDetail/R1] si PAS (TableauCherche(:tabDetail, tccSansCasse + tcLinéaire, "m_NomChamp", sNomChamp) > 0) → `monModeleImport:Donne_ElementDetail` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R1] si monDetail:m_ValeurDefaut <> "" ET PAS bDefautOk → le message « Valeur par défaut du champ [monDetail:sLibelleChamp] incorrecte » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R2] si monDetail:bObligatoire ET PAS monDetail:DoitExister() → le message « Paramétrage du champ [monDetail:slibellechamp] obligatoire » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R3] si nNbApporteur = 0 → le message « Identification de l'apporteur (code ou CVI) obligatoire » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R4] si nNbApporteur = 2 → le message « Le code de l'apporteur ET son numéro CVI ne doivent pas être paramétrés en même temps » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R5] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET :tabDetail[:nIndiceBrut] → le message « Paramétrer le poids brut, la tare et le poids net peut entraîner des incohérences » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R6] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET :tabDetail[:nIndiceBrut] → le message « Le poids brut est paramétré mais pas la tare » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R7] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET PAS :tabDetail[:nIndiceBrut] → le message « La tare est paramétrée mais pas le poids brut » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R8] si PAS bPoidsOK ET PAS :tabDetail[:nIndiceBrut]:DoitExister() → le message « Aucun poids, ni le volume ne sont paramétrés » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R9] si :Donne_ElementDetail(APPORTS.NUM_ApportNumerique..Nom, monDetailNumero) ET PAS (monDetailNumero:m_ValeurDefaut ~= "") ET val(monDetailNumero:m_ValeurDefaut) <= 0 → le message « Le numéro par défaut doit être supérieur à 0 ! » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ImporterFichier/R1] si :m_Format = nFormatImportExcel → le message « pas encore, développé » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ImporterFichier/R2] si PAS (:m_Format = nFormatImportLargeurFixe OU :m_Format = nFormatImportDelimite) ET PAS (:m_Format = nFormatImportExcel) ET PAS (:m_Format = nFormatWinstar) → le message « cas [:m_Format] inattendu » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ImporterFichierTexte/R1] si PAS (fOuvre(sCheminFichier) <> -1) → le message « [ErreurInfo()] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R1] si taille(sFamille) = 0 OU taille(sFamille) > 50 → le message « Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R3] si Taille(sValeur) > 255 → le message « Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R4] si bRetour ET PAS Est_Parametre_Valide(sFamille, sClef) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R5] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "B" ET sValeur <> "0" ET sValeur <> "1" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R6] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET PAS EstNumérique(sValeur) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R7] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R8] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R9] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R10] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET PAS DateValide(sValeur) ET sValeur <> "" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R11] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R12] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)] » est affiché
-    // À reprendre : modification SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : création SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue erreur
-    // À reprendre : dialogue info
-    // À reprendre : appel Passer_Etape2
-    setMessage("« Suivant » : à réaliser.");
+  function sortirDeLaRecherche(cle: CleRecherche) {
+    // Sortie de la saisie du code : la liste se place sur la ligne de ce code.
+    const trouvee = chercherParCode(listes[cle] ?? [], recherches[cle]);
+    if (trouvee) changerValeur(cle, trouvee.valeur);
   }
 
-  async function bouton() {
-    // À reprendre : appel monModeleImport:AfficherControle
-    setMessage("« Bouton » : à réaliser.");
+  function selectionnerFichier() {
+    // Sélectionner le fichier : sélecteur de fichier (fSélecteur), puis controles_champs.
+    setAvis(null);
+    document.getElementById(idSelecteur)?.click();
   }
 
-  async function suivant2() {
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R1] si MaFenêtre..Plan = 3 ET PAS DateValide(Sai_du) → le message « La date de début n'est pas renseignée ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R2] si MaFenêtre..Plan = 3 ET PAS DateValide(Sai_au) → le message « La date de fin n'est pas renseignée ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R3] si MaFenêtre..Plan = 3 ET Sél_BaseWinstar[1] ET PAS fFichierExiste(Composant_Parametres.Parametre_Lit("Apports[Préférences]", "WinstarFic1")) → le message « Le fichier de l'application quai Winstar n°1 n'est pas accessible ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R4] si MaFenêtre..Plan = 3 ET Sél_BaseWinstar[2] ET PAS fFichierExiste(Composant_Parametres.Parametre_Lit("Apports[Préférences]", "WinstarFic2")) → le message « Le fichier de l'application quai Winstar n°2 n'est pas accessible ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R1] si monModeleImport:Donne_ElementDetail(sNomChampAssocie, monDetailModele) ET monDetailModele.m_ASaisir ET PAS (bSaisie) → le message « [monDetailModele:sLibelleChamp] n'a pas été saisi ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R2] si CMB_ModeleImport <= 0 → le message « Modèle d'import obligatoire ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R3] si PAS (CMB_ModeleImport <= 0) ET PAS (monModeleImport:ControleViable(maGestionFeux)) → le message « Le modèle choisi n'est pas correctement configuré ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R4] si SC_SelecteurFichier ~~ "" → le message « Pas de fichier sélectionné ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R5] si PAS (SC_SelecteurFichier ~~ "") ET PAS fFichierExiste(SC_SelecteurFichier) → le message « Le fichier sélectionné n'existe pas ! » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/Donne_ElementDetail/R1] si PAS (TableauCherche(:tabDetail, tccSansCasse + tcLinéaire, "m_NomChamp", sNomChamp) > 0) → `monModeleImport:Donne_ElementDetail` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R1] si monDetail:m_ValeurDefaut <> "" ET PAS bDefautOk → le message « Valeur par défaut du champ [monDetail:sLibelleChamp] incorrecte » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R2] si monDetail:bObligatoire ET PAS monDetail:DoitExister() → le message « Paramétrage du champ [monDetail:slibellechamp] obligatoire » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R3] si nNbApporteur = 0 → le message « Identification de l'apporteur (code ou CVI) obligatoire » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R4] si nNbApporteur = 2 → le message « Le code de l'apporteur ET son numéro CVI ne doivent pas être paramétrés en même temps » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R5] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET :tabDetail[:nIndiceBrut] → le message « Paramétrer le poids brut, la tare et le poids net peut entraîner des incohérences » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R6] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET :tabDetail[:nIndiceBrut] → le message « Le poids brut est paramétré mais pas la tare » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R7] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET PAS :tabDetail[:nIndiceBrut] → le message « La tare est paramétrée mais pas le poids brut » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R8] si PAS bPoidsOK ET PAS :tabDetail[:nIndiceBrut]:DoitExister() → le message « Aucun poids, ni le volume ne sont paramétrés » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R9] si :Donne_ElementDetail(APPORTS.NUM_ApportNumerique..Nom, monDetailNumero) ET PAS (monDetailNumero:m_ValeurDefaut ~= "") ET val(monDetailNumero:m_ValeurDefaut) <= 0 → le message « Le numéro par défaut doit être supérieur à 0 ! » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ImporterFichier/R1] si :m_Format = nFormatImportExcel → le message « pas encore, développé » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ImporterFichier/R2] si PAS (:m_Format = nFormatImportLargeurFixe OU :m_Format = nFormatImportDelimite) ET PAS (:m_Format = nFormatImportExcel) ET PAS (:m_Format = nFormatWinstar) → le message « cas [:m_Format] inattendu » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ImporterFichierTexte/R1] si PAS (fOuvre(sCheminFichier) <> -1) → le message « [ErreurInfo()] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R1] si taille(sFamille) = 0 OU taille(sFamille) > 50 → le message « Famille : [sFamille] Clé : [sClef] La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « Famille : [sFamille] Clé : [sClef] La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R3] si Taille(sValeur) > 255 → le message « Famille : [sFamille] Clé : [sClef] Valeur : [sValeur] La valeur doit être comprise entre 0 et 255 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R4] si bRetour ET PAS Est_Parametre_Valide(sFamille, sClef) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R5] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "B" ET sValeur <> "0" ET sValeur <> "1" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être un booléen (0,1) » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R6] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET PAS EstNumérique(sValeur) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être numérique » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R7] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET NombreDecimale > SYS_PARAMS_DEFINITIONS.Nombre_Decimale → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme nombre de décimale(s) : [SYS_PARAMS_DEFINITIONS.Nombre_Decimale] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R8] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [SYS_PARAMS_DEFINITIONS.Borne_Min] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R9] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "N" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [SYS_PARAMS_DEFINITIONS.Borne_Max] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R10] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET PAS DateValide(sValeur) ET sValeur <> "" → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] doit être une date » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R11] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Min <> "" ET val(sValeur) < val(SYS_PARAMS_DEFINITIONS.Borne_Min) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne minimum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Min)] » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Ecrit/R12] si bRetour ET Est_Parametre_Valide(sFamille, sClef) ET SYS_PARAMS_DEFINITIONS.Type_De_Valeur = "D" ET SYS_PARAMS_DEFINITIONS.Borne_Max <> "" ET val(sValeur) > val(SYS_PARAMS_DEFINITIONS.Borne_Max) → le message « Le paramètre [SYS_PARAMS_DEFINITIONS.Titre] a comme borne maximum : [DateVersChaîne(SYS_PARAMS_DEFINITIONS.Borne_Max)] » est affiché
-    // À reprendre : modification SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : création SYS_PARAMS_VALEURS (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue erreur
-    // À reprendre : dialogue info
-    // À reprendre : appel Passer_Etape2
-    setMessage("« Suivant » : à réaliser.");
+  function surFichierChoisi(event: ChangeEvent<HTMLInputElement>) {
+    const choisi = event.target.files?.[0];
+    if (!choisi) return;
+    setFichier(choisi);
+    setNomFichier(choisi.name);
   }
 
-  async function valider() {
-    // Règle d'origine : [Fen_Import_Apport/RAD_VALIDE/R1] si ouinon("Valider l'import des tickets valides?") <> Oui → le message « Valider l'import des tickets valides? » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/Valider_Import/R1] si PAS HTransactionDébut() → le message « Importation d'apports Erreur à l'ouverture de la transaction [HErreurInfo()] » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/Valider_Import/R2] si monApport:nEtat = 0 ET PAS HAjoute(apports) → le message « Importation d'apports Erreur lors de l'écriture de l'apport ligne [monApport:nLigne] » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/Donne_ElementDetail/R1] si PAS (TableauCherche(:tabDetail, tccSansCasse + tcLinéaire, "m_NomChamp", sNomChamp) > 0) → `:Donne_ElementDetail` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : création apports (ligne ou valeurs à déterminer)
-    // À reprendre : dialogue ouinon
-    // À reprendre : dialogue erreur
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel RAD_VALIDE
-    fermer();
+  function saisirNomFichier(nom: string) {
+    // Fichier (à chaque modification) : le nom saisi ne désigne plus le fichier choisi.
+    setNomFichier(nom);
+    setFichier(null);
   }
 
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
+  function suivant(source: 'fichier' | 'quai') {
+    // Passer_Etape2 : controles_champs, puis arrêt tant qu'un feu de la source reste rouge (Controle_Feux).
+    setAvis(null);
+    if (!controleFeux(source === 'fichier' ? feuxFichier : feuxQuai)) return;
+    // [COM-R124] [COM-R125] [COM-R126] À reprendre : lecture du fichier selon le format du modèle
+    // (monModeleImport:ImporterFichier, jauge, tickets reçus et leur état), port de lecture des fichiers demandé au
+    // lead back (DEC-37) ; aucune opération des contrats ne lit le fichier ou la base de l'application de quai.
+    // [COM-R127] à [COM-R138] À reprendre : mémorisation du chemin (Parametre_Ecrit("Apports[Import]",
+    // "FichierImport")), écriture des paramètres relevant du socle (DEC-13) ; aucune opération dans les contrats.
   }
 
-  async function btnDetail() {
-    // À reprendre : appel maGestionFeux:AfficheDetail
-    // À reprendre : appel Gerer_Allumage_Feux
-    navigate("detail-des-messages");
+  function retourSource(event: MouseEvent<HTMLAnchorElement>) {
+    // Retour à la source : retour au plan de départ.
+    event.preventDefault();
+    setEtape(1);
+    document.getElementById('source')?.scrollIntoView();
   }
 
-  async function actualiser() {
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R1] si MaFenêtre..Plan = 3 ET PAS DateValide(Sai_du) → le message « La date de début n'est pas renseignée ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R2] si MaFenêtre..Plan = 3 ET PAS DateValide(Sai_au) → le message « La date de fin n'est pas renseignée ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R3] si MaFenêtre..Plan = 3 ET Sél_BaseWinstar[1] ET PAS fFichierExiste(Composant_Parametres.Parametre_Lit("Apports[Préférences]", "WinstarFic1")) → le message « Le fichier de l'application quai Winstar n°1 n'est pas accessible ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/controles_champs/R4] si MaFenêtre..Plan = 3 ET Sél_BaseWinstar[2] ET PAS fFichierExiste(Composant_Parametres.Parametre_Lit("Apports[Préférences]", "WinstarFic2")) → le message « Le fichier de l'application quai Winstar n°2 n'est pas accessible ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R1] si monModeleImport:Donne_ElementDetail(sNomChampAssocie, monDetailModele) ET monDetailModele.m_ASaisir ET PAS (bSaisie) → le message « [monDetailModele:sLibelleChamp] n'a pas été saisi ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R2] si CMB_ModeleImport <= 0 → le message « Modèle d'import obligatoire ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R3] si PAS (CMB_ModeleImport <= 0) ET PAS (monModeleImport:ControleViable(maGestionFeux)) → le message « Le modèle choisi n'est pas correctement configuré ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R4] si SC_SelecteurFichier ~~ "" → le message « Pas de fichier sélectionné ! » est affiché
-    // Règle d'origine : [Fen_Import_Apport/Controles_Plan1/R5] si PAS (SC_SelecteurFichier ~~ "") ET PAS fFichierExiste(SC_SelecteurFichier) → le message « Le fichier sélectionné n'existe pas ! » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/Donne_ElementDetail/R1] si PAS (TableauCherche(:tabDetail, tccSansCasse + tcLinéaire, "m_NomChamp", sNomChamp) > 0) → `monModeleImport:Donne_ElementDetail` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R1] si monDetail:m_ValeurDefaut <> "" ET PAS bDefautOk → le message « Valeur par défaut du champ [monDetail:sLibelleChamp] incorrecte » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R2] si monDetail:bObligatoire ET PAS monDetail:DoitExister() → le message « Paramétrage du champ [monDetail:slibellechamp] obligatoire » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R3] si nNbApporteur = 0 → le message « Identification de l'apporteur (code ou CVI) obligatoire » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R4] si nNbApporteur = 2 → le message « Le code de l'apporteur ET son numéro CVI ne doivent pas être paramétrés en même temps » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R5] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET :tabDetail[:nIndiceBrut] → le message « Paramétrer le poids brut, la tare et le poids net peut entraîner des incohérences » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R6] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET :tabDetail[:nIndiceBrut] → le message « Le poids brut est paramétré mais pas la tare » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R7] si (:tabDetail[:nIndicebrut]:DoitExister() OU :tabDetail[:nIndiceTare]:DoitExister() OU :tabDetail[:nIndicenet]:DoitExister()) ET PAS :tabDetail[:nIndiceBrut] → le message « La tare est paramétrée mais pas le poids brut » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R8] si PAS bPoidsOK ET PAS :tabDetail[:nIndiceBrut]:DoitExister() → le message « Aucun poids, ni le volume ne sont paramétrés » est affiché
-    // Règle d'origine : [clMODELE_IMPORTAPPORT_ENTETE_BDD/ControleViable/R9] si :Donne_ElementDetail(APPORTS.NUM_ApportNumerique..Nom, monDetailNumero) ET PAS (monDetailNumero:m_ValeurDefaut ~= "") ET val(monDetailNumero:m_ValeurDefaut) <= 0 → le message « Le numéro par défaut doit être supérieur à 0 ! » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Erreur
-    // À reprendre : appel Actualiser_Feux
-    setMessage("« Actualiser » : à réaliser.");
+  function afficherControle(event: MouseEvent<HTMLAnchorElement>) {
+    // Afficher le contrôle du ticket : monModeleImport:AfficherControle du ticket. À reprendre : contrôle d'un ticket lu (aucun ticket
+    // tant que la lecture du fichier n'est pas disponible) ; le repli des messages du contrôle est ouvert.
+    event.preventDefault();
+    const repli = zoneControle.current?.querySelector('details');
+    repli?.setAttribute('open', '');
+    repli?.scrollIntoView();
   }
 
-  async function deverrouillerLesErreursBloquantes() {
-    // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
-    // À reprendre : appel Gerer_Allumage_Feux
-    setMessage("« Déverrouiller les erreurs bloquantes » : à réaliser.");
+  function detailDesMessages(event: MouseEvent<HTMLAnchorElement>) {
+    // Détail des messages : maGestionFeux:AfficheDetail, puis Gerer_Allumage_Feux au retour.
+    event.preventDefault();
+    ouvrir('detail-des-messages', { gestionFeux: { elements: feux, clesDebloquees }, bValiderAnnule: false, sTitreFenetre: TITRE }, (resultat) => {
+      const cles = clesRendues(resultat);
+      if (cles) setClesDebloquees(cles);
+    });
+  }
+
+  function actualiser() {
+    // Actualiser : Actualiser_Feux → controles_champs ; les paramètres lus sont relus.
+    setAvis(null);
+    chargerParametres(false);
+  }
+
+  function deverrouillerLesErreursBloquantes(event: MouseEvent<HTMLAnchorElement>) {
+    // Déverrouiller les erreurs bloquantes : maGestionFeux:Debloquer_TousFeuxRouge, puis Gerer_Allumage_Feux.
+    event.preventDefault();
+    setClesDebloquees((courantes) => deverrouillerTous(feux, courantes));
+  }
+
+  function valider() {
+    // [IMP-R52] RAD_VALIDE : la question est posée avant tout envoi ; « Non » : rien n'est écrit.
+    setAvis(null);
+    setQuestion(true);
+  }
+
+  async function confirmerValidation() {
+    setQuestion(false);
+    try {
+      // [COM-R139] [COM-R140] messages renvoyés par l'API et affichés tels quels.
+      await portDetails.validerImportApports(true);
+      setAvis({ texte: 'Enregistré.', ton: 'succes' });
+      window.setTimeout(() => fermer(), DELAI_FERMETURE_MS);
+    } catch (cause) {
+      signaler(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+
+  function paireRecherche(cle: CleRecherche, libelleRecherche: string, libelleListe: string) {
+    return (
+      <>
+        <Champ>
+          <Libelle htmlFor={`imp-${cle}-recherche`}>{libelleRecherche}</Libelle>
+          <Saisie
+            id={`imp-${cle}-recherche`}
+            type="search"
+            value={recherches[cle]}
+            onChange={(event) => setRecherches((courantes) => ({ ...courantes, [cle]: event.target.value }))}
+            onBlur={() => sortirDeLaRecherche(cle)}
+          />
+        </Champ>
+        <Champ>
+          <Libelle htmlFor={`imp-${cle}`}>{libelleListe}</Libelle>
+          <Liste id={`imp-${cle}`} value={valeurs[cle]} onChange={(event) => choisirDansListe(cle, event.target.value)}>
+            {optionsRendues[cle] ?? elementsOptions([OPTION_AUCUN])}
+          </Liste>
+        </Champ>
+      </>
+    );
   }
 
   return (
-    <section className="screen" data-ecran={"Fen_Import_Apport"}>
-      <h1>{"Importation des apports"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Modèle d'import"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"CMB_ModeleImport"} value={values["CMB_ModeleImport"] ?? ''} onChange={(event) => change("CMB_ModeleImport", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Fichier :"}</span>
-          <input data-testid={"SAI_FIC"} value={values["SAI_FIC"] ?? ''} onChange={(event) => change("SAI_FIC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Combo_MC"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Combo_MC"} value={values["Combo_MC"] ?? ''} onChange={(event) => change("Combo_MC", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Site d'apport"}</span>
-          <input data-testid={"Saisie_MC"} value={values["Saisie_MC"] ?? ''} onChange={(event) => change("Saisie_MC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Combo_MC"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Combo_MC"} value={values["Combo_MC"] ?? ''} onChange={(event) => change("Combo_MC", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Type d'apport"}</span>
-          <input data-testid={"Saisie_MC"} value={values["Saisie_MC"] ?? ''} onChange={(event) => change("Saisie_MC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Zone"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"CMB_ZoneViti"} value={values["CMB_ZoneViti"] ?? ''} onChange={(event) => change("CMB_ZoneViti", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Type de vin"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"CMB_TypeVin"} value={values["CMB_TypeVin"] ?? ''} onChange={(event) => change("CMB_TypeVin", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Combo_MC"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Combo_MC"} value={values["Combo_MC"] ?? ''} onChange={(event) => change("Combo_MC", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Produit"}</span>
-          <input data-testid={"Saisie_MC"} value={values["Saisie_MC"] ?? ''} onChange={(event) => change("Saisie_MC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° d'apport"}</span>
-          <input data-testid={"SAI_NUM_ApportNumerique"} value={values["SAI_NUM_ApportNumerique"] ?? ''} onChange={(event) => change("SAI_NUM_ApportNumerique", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date"}</span>
-          <input data-testid={"SAI_DATE"} value={values["SAI_DATE"] ?? ''} onChange={(event) => change("SAI_DATE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Combo_MC"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Combo_MC"} value={values["Combo_MC"] ?? ''} onChange={(event) => change("Combo_MC", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Transporteur"}</span>
-          <input data-testid={"Saisie_MC"} value={values["Saisie_MC"] ?? ''} onChange={(event) => change("Saisie_MC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Degré"}</span>
-          <input data-testid={"SAI_DEGRE"} value={values["SAI_DEGRE"] ?? ''} onChange={(event) => change("SAI_DEGRE", event.target.value)} />
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"INT_FLAGANALYSE"} checked={values["INT_FLAGANALYSE"] === 'true'} onChange={(event) => change("INT_FLAGANALYSE", String(event.target.checked))} />
-          {"INT_FLAGANALYSE"}
-        </label>
-        <label className="check">
-          <input type="checkbox" data-testid={"INT_TRANSPORT_ADHERENT"} checked={values["INT_TRANSPORT_ADHERENT"] === 'true'} onChange={(event) => change("INT_TRANSPORT_ADHERENT", String(event.target.checked))} />
-          {"INT_TRANSPORT_ADHERENT"}
-        </label>
-        <label className="field">
-          <span>{"N° importé"}</span>
-          <input data-testid={"m_NUM_ApportNumerique"} value={values["m_NUM_ApportNumerique"] ?? ''} onChange={(event) => change("m_NUM_ApportNumerique", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Date"}</span>
-          <input data-testid={"m_DATE"} value={values["m_DATE"] ?? ''} onChange={(event) => change("m_DATE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Apporteur"}</span>
-          <input data-testid={"m_IDAPPORTEURS"} value={values["m_IDAPPORTEURS"] ?? ''} onChange={(event) => change("m_IDAPPORTEURS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Produit"}</span>
-          <input data-testid={"m_IDPRODUITS"} value={values["m_IDPRODUITS"] ?? ''} onChange={(event) => change("m_IDPRODUITS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Transporteur"}</span>
-          <input data-testid={"m_IDTRANSPORTEURS"} value={values["m_IDTRANSPORTEURS"] ?? ''} onChange={(event) => change("m_IDTRANSPORTEURS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"N° accompagnement"}</span>
-          <input data-testid={"m_NUM_DOC_ACCOMPAGNEMENT"} value={values["m_NUM_DOC_ACCOMPAGNEMENT"] ?? ''} onChange={(event) => change("m_NUM_DOC_ACCOMPAGNEMENT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Volume"}</span>
-          <input data-testid={"m_VOLUME"} value={values["m_VOLUME"] ?? ''} onChange={(event) => change("m_VOLUME", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Poids Brut"}</span>
-          <input data-testid={"m_POIDSBRUT"} value={values["m_POIDSBRUT"] ?? ''} onChange={(event) => change("m_POIDSBRUT", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Tare"}</span>
-          <input data-testid={"m_TARE"} value={values["m_TARE"] ?? ''} onChange={(event) => change("m_TARE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Poids net"}</span>
-          <input data-testid={"m_POIDSNET"} value={values["m_POIDSNET"] ?? ''} onChange={(event) => change("m_POIDSNET", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code app."}</span>
-          <input data-testid={"m_IDAPPORTEURSCode"} value={values["m_IDAPPORTEURSCode"] ?? ''} onChange={(event) => change("m_IDAPPORTEURSCode", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Ligne"}</span>
-          <input data-testid={"COL_Ligne"} value={values["COL_Ligne"] ?? ''} onChange={(event) => change("COL_Ligne", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"ValEtat"}</span>
-          <input data-testid={"COL_ValEtat"} value={values["COL_ValEtat"] ?? ''} onChange={(event) => change("COL_ValEtat", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Lieu de l'acquit"}</span>
-          <input data-testid={"m_BureauAccompagnement"} value={values["m_BureauAccompagnement"] ?? ''} onChange={(event) => change("m_BureauAccompagnement", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Observation"}</span>
-          <input data-testid={"m_OBSERVATION"} value={values["m_OBSERVATION"] ?? ''} onChange={(event) => change("m_OBSERVATION", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Combo_MC"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Combo_MC"} value={values["Combo_MC"] ?? ''} onChange={(event) => change("Combo_MC", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Produit de paiement"}</span>
-          <input data-testid={"Saisie_MC"} value={values["Saisie_MC"] ?? ''} onChange={(event) => change("Saisie_MC", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Base à importer"}</span>
-          {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Sél_BaseWinstar"} value={values["Sél_BaseWinstar"] ?? ''} onChange={(event) => change("Sél_BaseWinstar", event.target.value)}>
-            <option value="">—</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{"Apports du"}</span>
-          <input data-testid={"Sai_du"} value={values["Sai_du"] ?? ''} onChange={(event) => change("Sai_du", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Au"}</span>
-          <input data-testid={"Sai_au"} value={values["Sai_au"] ?? ''} onChange={(event) => change("Sai_au", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
-            <thead>
-              <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
+    <div data-page="importation-des-apports">
+      <FilArianePage
+        etapes={[
+          { libelle: 'Accueil', route: 'ecran-principal' },
+          { libelle: 'Liste des apports', route: 'liste-des-apports' },
+          { libelle: TITRE },
+        ]}
+      />
+      <EnTetePage
+        titre={TITRE}
+        sousTitre="Lire les tickets d'apport d'un fichier, selon un modèle d'importation, ou de la base de l'application de quai, les contrôler, puis intégrer les tickets valides."
+      />
+      <Etapes aria-label="Étapes de l'importation">
+        <li className={etape === 1 ? 'is-active' : 'is-done'} aria-current={etape === 1 ? 'step' : undefined}>
+          Source et valeurs par défaut
+        </li>
+        <li className={etape === 2 ? 'is-active' : undefined} aria-current={etape === 2 ? 'step' : undefined}>
+          Contrôle des tickets
+        </li>
+        <li>Intégration</li>
+      </Etapes>
+      <Pile id="ecran">
+        <Carte id="etat-controles" aria-labelledby="t-controles">
+          <CarteEnTete>
+            <CarteTitre id="t-controles">État des contrôles</CarteTitre>
+            <CarteSousTitre>Feux des règles métier de l&apos;importation</CarteSousTitre>
+          </CarteEnTete>
+          <Ligne>
+            {badgesFeux(couleurFeux(feux))}
+            <Espace />
+            <a className="btn btn--ghost btn--small" href="#/detail-des-messages" aria-describedby="t-controles" onClick={detailDesMessages}>
+              <Icone nom="info" />
+              Détail des messages
+            </a>
+            <Bouton variante="fantome" taille="petit" aria-describedby="t-controles" onClick={actualiser}>
+              <Icone nom="refresh" />
+              Actualiser
+            </Bouton>
+            <MenuDeroulant libelle="Plus d'actions" open>
+              <a className="btn" href="#etat-controles" aria-describedby="t-controles" onClick={deverrouillerLesErreursBloquantes}>
+                <Icone nom="lock" />
+                Déverrouiller les erreurs bloquantes
+              </a>
+            </MenuDeroulant>
+          </Ligne>
+          {/* Messages des feux (info-bulle des feux à l'origine), affichés dans `.message`. */}
+          {feux.map((feu) => (
+            <Message key={`${feu.cle}-${feu.message}`} texte={feu.message} ton={tonFeu(feu)} />
+          ))}
+          {erreursParametres.map((texte) => (
+            <Message key={texte} texte={texte} ton="erreur" />
+          ))}
+        </Carte>
+
+        <Repli id="source" open titre={<CarteTitre id="t-source">1. Source : fichier selon un modèle d&apos;importation</CarteTitre>}>
+          <Aide>Les champs marqués * sont obligatoires.</Aide>
+          <GrilleFormulaire>
+            <Champ>
+              <Libelle obligatoire htmlFor="imp-modele">
+                Modèle d&apos;import
+              </Libelle>
+              <Liste id="imp-modele" aria-required="true" aria-describedby="imp-modele-aide" value={idModele} onChange={(event) => setIdModele(event.target.value)}>
+                <option value="">{"<Choisir un modèle d'import>"}</option>
+                {optionsModeles}
+              </Liste>
+              <Aide id="imp-modele-aide">
+                Paramétrage des modèles : <a href="#/table-modele-d-importation-apports">modèles d&apos;importation des apports</a>.
+              </Aide>
+            </Champ>
+            <Champ>
+              <Libelle obligatoire htmlFor="imp-fichier">
+                Fichier
+              </Libelle>
+              <Ligne>
+                <Saisie id="imp-fichier" aria-required="true" aria-describedby="imp-fichier-aide" value={nomFichier} onChange={(event) => saisirNomFichier(event.target.value)} />
+                <Bouton variante="fantome" taille="petit" aria-describedby="imp-fichier-aide" onClick={selectionnerFichier}>
+                  <Icone nom="folder" />
+                  Sélectionner le fichier
+                </Bouton>
+                <Saisie id={idSelecteur} type="file" hidden aria-label="Fichier de tickets à importer" onChange={surFichierChoisi} />
+              </Ligne>
+              <Aide id="imp-fichier-aide">Fichier de tickets conforme au modèle choisi.</Aide>
+            </Champ>
+          </GrilleFormulaire>
+          <h3 className="card__title">Valeurs par défaut des tickets</h3>
+          <Aide>Reprises sur chaque ticket quand le fichier ne les porte pas ; un champ que le modèle déclare « à saisir » doit être renseigné.</Aide>
+          {/* À reprendre : l'origine grise ces champs tant qu'aucun modèle n'est choisi, puis ne dégrise que les champs
+              « à saisir » du modèle et y place leur valeur traduite (Selection_format, TraduireValeur) ; ils restent
+              saisissables ici (TraduireValeur cherche dans plusieurs tables, sans opération de l'API). */}
+          <GrilleFormulaire>
+            {paireRecherche('site', "Rechercher le site d'apport", "Site d'apport")}
+            {paireRecherche('typeApport', "Rechercher le type d'apport", "Type d'apport")}
+            <Champ>
+              <Libelle htmlFor="imp-zone">Zone</Libelle>
+              <Liste id="imp-zone" value={valeurs.zone} onChange={(event) => changerValeur('zone', event.target.value)}>
+                {optionsRendues.zone}
+              </Liste>
+            </Champ>
+            <Champ>
+              <Libelle htmlFor="imp-typevin">Type de vin</Libelle>
+              <Liste id="imp-typevin" value={valeurs.typeVin} onChange={(event) => changerValeur('typeVin', event.target.value)}>
+                {optionsRendues.typeVin ?? elementsOptions([OPTION_AUCUN])}
+              </Liste>
+            </Champ>
+            {paireRecherche('produit', 'Rechercher le produit', 'Produit')}
+            <Champ>
+              <Libelle htmlFor="imp-num">N° d&apos;apport</Libelle>
+              <Saisie id="imp-num" inputMode="numeric" aria-describedby="imp-num-aide" value={valeurs.numero} onChange={(event) => changerValeur('numero', event.target.value)} />
+              <Aide id="imp-num-aide">Numéro de départ, supérieur à 0.</Aide>
+            </Champ>
+            <Champ>
+              <Libelle htmlFor="imp-date">Date</Libelle>
+              <Saisie id="imp-date" type="date" value={valeurs.date} onChange={(event) => changerValeur('date', event.target.value)} />
+            </Champ>
+            {paireRecherche('transporteur', 'Rechercher le transporteur', 'Transporteur')}
+            <Champ>
+              <Libelle htmlFor="imp-degre">Degré</Libelle>
+              <Saisie id="imp-degre" inputMode="decimal" aria-describedby="imp-degre-aide" value={valeurs.degre} onChange={(event) => changerValeur('degre', event.target.value)} />
+              <Aide id="imp-degre-aide">En % vol.</Aide>
+            </Champ>
+            <div className="field">
+              <label className="check" htmlFor="imp-analyse">
+                <Case id="imp-analyse" className={classeInterrupteur(degreAnalyse)} checked={degreAnalyse} onChange={(event) => setDegreAnalyse(event.target.checked)} /> Degré analysé
+              </label>
+              <label className="check" htmlFor="imp-transp-adh">
+                <Case
+                  id="imp-transp-adh"
+                  className={classeInterrupteur(transportAdherent)}
+                  checked={transportAdherent}
+                  onChange={(event) => setTransportAdherent(event.target.checked)}
+                />{' '}
+                Transport adhérent
+              </label>
+            </div>
+            {paireRecherche('produitPaiement', 'Rechercher le produit de paiement', 'Produit de paiement')}
+          </GrilleFormulaire>
+          <Ligne>
+            <Espace />
+            <Bouton aria-describedby="t-source" onClick={() => suivant('fichier')}>
+              <Icone nom="down" />
+              Suivant : contrôler les tickets
+            </Bouton>
+          </Ligne>
+        </Repli>
+
+        <Repli id="source-quai" titre={<CarteTitre id="t-quai">1 bis. Source : base de l&apos;application de quai</CarteTitre>}>
+          <GrilleFormulaire>
+            <fieldset className="field field--full">
+              <legend className="label">Base à importer</legend>
+              <label className="check">
+                <Choix name="imp-base" checked={base === 1} onChange={() => setBase(1)} /> Application de quai n° 1
+              </label>
+              <label className="check">
+                <Choix name="imp-base" checked={base === 2} onChange={() => setBase(2)} /> Application de quai n° 2
+              </label>
+            </fieldset>
+            <Champ>
+              <Libelle obligatoire htmlFor="imp-du">
+                Apports du
+              </Libelle>
+              <Saisie id="imp-du" type="date" aria-required="true" value={du} onChange={(event) => setDu(event.target.value)} />
+            </Champ>
+            <Champ>
+              <Libelle obligatoire htmlFor="imp-au">
+                Au
+              </Libelle>
+              <Saisie id="imp-au" type="date" aria-required="true" value={au} onChange={(event) => setAu(event.target.value)} />
+            </Champ>
+          </GrilleFormulaire>
+          <Ligne>
+            <Espace />
+            <Bouton aria-describedby="t-quai" onClick={() => suivant('quai')}>
+              <Icone nom="down" />
+              Suivant : contrôler les tickets
+            </Bouton>
+          </Ligne>
+        </Repli>
+
+        <Repli id="tickets" open titre={<CarteTitre id="t-tickets">2. Contrôle des tickets lus</CarteTitre>}>
+          <Ligne>
+            <span className="muted">Légende de l&apos;état :</span>
+            <Badge ton="danger">
+              <Point />
+              Ticket en erreur
+            </Badge>
+            <Badge ton="alerte">
+              <Point />
+              Ticket en alerte
+            </Badge>
+            <Espace />
+            <a className="btn btn--ghost btn--small" href="#controle-tickets" onClick={afficherControle}>
+              <Icone nom="info" />
+              Afficher le contrôle du ticket
+            </a>
+            <a className="btn btn--ghost btn--small" href="#source" onClick={retourSource}>
+              <Icone nom="up" />
+              Retour à la source
+            </a>
+          </Ligne>
+          <ZoneTableau>
+            <Tableau>
+              <caption>{nomFichier ? `Tickets lus dans ${nomFichier}` : 'Tickets lus'}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    Valide
+                    <br />
+                    <small>Code d&apos;état · Ligne</small>
+                  </th>
+                  <th scope="col">
+                    N° importé
+                    <br />
+                    <small>Date</small>
+                  </th>
+                  <th scope="col">
+                    Apporteur
+                    <br />
+                    <small>Code app.</small>
+                  </th>
+                  <th scope="col">Produit</th>
+                  <th scope="col">
+                    Transporteur
+                    <br />
+                    <small>N° accompagnement · Lieu de l&apos;acquit</small>
+                  </th>
+                  <th scope="col" className="table__num">
+                    Volume
+                  </th>
+                  <th scope="col" className="table__num">
+                    Poids net
+                    <br />
+                    <small>Poids brut · Tare</small>
+                  </th>
+                  <th scope="col">Observation</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" data-testid={"BTN_SEL"} onClick={() => void btnSel()}>
-          {"BTN_SEL"}
-        </button>
-        <button type="button" data-testid={"Btn_Retour"} onClick={() => void retour()}>
-          {"Retour"}
-        </button>
-        <button type="button" data-testid={"Btn_Suivant"} onClick={() => void suivant()}>
-          {"Suivant"}
-        </button>
-        <button type="button" data-testid={"BTN_Etat"} onClick={() => void bouton()}>
-          {"Bouton"}
-        </button>
-        <button type="button" data-testid={"Btn_Suivant1"} onClick={() => void suivant2()}>
-          {"Suivant"}
-        </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void valider()}>
-          {"Valider"}
-        </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail()}>
-          {"Btn_Detail"}
-        </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser()}>
-          {"Actualiser"}
-        </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes()}>
-          {"Déverrouiller les erreurs bloquantes"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+              </thead>
+              <tbody>
+                {/* À reprendre : tickets reçus (Table_tabTicketsRecus), lus par monModeleImport:ImporterFichier ; aucune
+                    opération des contrats ne lit le fichier (DEC-37). À leur arrivée : pages de 50 lignes (Pagination),
+                    état par ligne (GererAffichageTable : 1 orange, 2 et -2 rouge) et n° d'accompagnement masqué. */}
+                <tr>
+                  <td colSpan={8}>
+                    <Vide>Aucun ticket lu.</Vide>
+                  </td>
+                </tr>
+              </tbody>
+            </Tableau>
+          </ZoneTableau>
+          <div id="controle-tickets" ref={zoneControle}>
+            <MessagesEcran titre="Messages du contrôle et de l'importation" messages={MESSAGES_CONTROLE} />
+          </div>
+          <MessagesEcran titre="Messages des paramètres à l'ouverture" messages={MESSAGES_PARAMETRES} />
+        </Repli>
+      </Pile>
+
+      <CartePied>
+        <span className="muted">Tickets lus</span>
+        <strong className="amount">{formatNombre(0)}</strong>
+        <span className="muted">Tickets valides</span>
+        <strong className="amount">{formatNombre(0)}</strong>
+        <Espace />
+        <Bouton variante="principal" onClick={valider}>
+          <Icone nom="check" />
+          Valider l&apos;import des tickets valides
+        </Bouton>
+        <Bouton onClick={() => fermer()}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      <Message texte={avis?.texte} ton={avis?.ton} />
+      {question && <QuestionOuiNon question="Valider l'import des tickets valides?" onOui={() => void confirmerValidation()} onNon={() => setQuestion(false)} />}
+    </div>
   );
 }

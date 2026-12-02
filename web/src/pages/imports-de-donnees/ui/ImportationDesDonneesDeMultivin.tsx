@@ -6,7 +6,7 @@ import { useGateway } from '../../../shared/di';
 import { fermer, navigate } from '../../../shared/router';
 
 /**
- * Écran d'origine Fen_Import_MultiVin (« Importation des données de MultiVin »), lot L18 — Imports de données.
+ * Écran d'origine Importation des données de MultiVin (« Importation des données de MultiVin »), lot L18 — Imports de données.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -30,10 +30,10 @@ export default function ImportationDesDonneesDeMultivin() {
   }, []);
 
   async function selRepertoire() {
-    // Règle d'origine : [Fen_Import_MultiVin/controles_champs/R1] si sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux → le message « Veuillez sélectionner un répertoire d'importation » est affiché
-    // Règle d'origine : [Fen_Import_MultiVin/controles_champs/R2] si PAS (sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux) ET PAS MonFichierLu.bFichier_Existe → le message « Le fichier : [MonFichierLu.sFichierTexte] est absent du répertoire : [sRep_Import] » est affiché
-    // Règle d'origine : [Fen_Import_MultiVin/controles_champs/R3] si PAS (sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux) ET MonFichierLu.bFichier_Existe ET HNbEnr(MonFichierLu.sTableHF) <> 0 → le message « La table : [MonFichierLu.sTableHF] comporte déjà des enregistrements, les enregistrements du fichier déjà présents dans la table seront ignorés. » est affiché
-    // Règle d'origine : [Fen_Import_MultiVin/controles_champs/R4] si ListeSelect(Cmb_Campagne) < 1 → le message « La campagne d'affectation des parts sociales ,'est pas sélectionnée. » est affiché
+    // Règle d'origine : [IMP-R11] si sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux → le message « Veuillez sélectionner un répertoire d'importation » est affiché
+    // Règle d'origine : [IMP-R12] si PAS (sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux) ET PAS MonFichierLu.bFichier_Existe → le message « Le fichier : [MonFichierLu.sFichierTexte] est absent du répertoire : [sRep_Import] » est affiché
+    // Règle d'origine : [IMP-R13] si PAS (sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux) ET MonFichierLu.bFichier_Existe ET HNbEnr(MonFichierLu.sTableHF) <> 0 → le message « La table : [MonFichierLu.sTableHF] comporte déjà des enregistrements, les enregistrements du fichier déjà présents dans la table seront ignorés. » est affiché
+    // Règle d'origine : [IMP-R14] si ListeSelect(Campagne d'affectation des parts sociales) < 1 → le message « La campagne d'affectation des parts sociales ,'est pas sélectionnée. » est affiché
     // À reprendre : appel MAJ_Rep_Import
     setMessage("« SelRepertoire » : à réaliser.");
   }
@@ -48,9 +48,9 @@ export default function ImportationDesDonneesDeMultivin() {
   }
 
   async function valider() {
-    // Règle d'origine : [Fen_Import_MultiVin/RAD_VALIDE/R1] si Dialogue("Confirmez-vous l'importation des fichiers de Violes ?") = 2 → le message « Confirmez-vous l'importation des fichiers de Violes ? » est affiché
-    // Règle d'origine : [Composant_Champs_Complementaires/Est_Table_Par_Campagne/R1] si PAS (TableauCherche(Fonctions_Internes.tListeTablePossedantChampComplementaire, tcLinéairePremier, 1, sTable) > 0) → `Est_Table_Par_Campagne` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Surcharge_WL/HEnregistre/R1] si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → le message « [22] » est affiché
+    // Règle d'origine : [IMP-R15] si Dialogue("Confirmez-vous l'importation des fichiers de Violes ?") = 2 → le message « Confirmez-vous l'importation des fichiers de Violes ? » est affiché
+    // Règle d'origine : [COM-R113] si PAS (TableauCherche(Fonctions_Internes.tListeTablePossedantChampComplementaire, tcLinéairePremier, 1, sTable) > 0) → `Est_Table_Par_Campagne` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R11] si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → le message « [22] » est affiché
     // À reprendre : création VITI_RECETTES_DOUANES (ligne ou valeurs à déterminer)
     // À reprendre : création ZCODESPOSTAUX (ligne ou valeurs à déterminer)
     // À reprendre : création VITI_SERVICES (ligne ou valeurs à déterminer)
@@ -96,10 +96,10 @@ export default function ImportationDesDonneesDeMultivin() {
   }
 
   async function actualiser() {
-    // Règle d'origine : [Fen_Import_MultiVin/controles_champs/R1] si sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux → le message « Veuillez sélectionner un répertoire d'importation » est affiché
-    // Règle d'origine : [Fen_Import_MultiVin/controles_champs/R2] si PAS (sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux) ET PAS MonFichierLu.bFichier_Existe → le message « Le fichier : [MonFichierLu.sFichierTexte] est absent du répertoire : [sRep_Import] » est affiché
-    // Règle d'origine : [Fen_Import_MultiVin/controles_champs/R3] si PAS (sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux) ET MonFichierLu.bFichier_Existe ET HNbEnr(MonFichierLu.sTableHF) <> 0 → le message « La table : [MonFichierLu.sTableHF] comporte déjà des enregistrements, les enregistrements du fichier déjà présents dans la table seront ignorés. » est affiché
-    // Règle d'origine : [Fen_Import_MultiVin/controles_champs/R4] si ListeSelect(Cmb_Campagne) < 1 → le message « La campagne d'affectation des parts sociales ,'est pas sélectionnée. » est affiché
+    // Règle d'origine : [IMP-R11] si sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux → le message « Veuillez sélectionner un répertoire d'importation » est affiché
+    // Règle d'origine : [IMP-R12] si PAS (sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux) ET PAS MonFichierLu.bFichier_Existe → le message « Le fichier : [MonFichierLu.sFichierTexte] est absent du répertoire : [sRep_Import] » est affiché
+    // Règle d'origine : [IMP-R13] si PAS (sRep_Import = "" _OU_ fRépertoireExiste(sRep_Import) = Faux) ET MonFichierLu.bFichier_Existe ET HNbEnr(MonFichierLu.sTableHF) <> 0 → le message « La table : [MonFichierLu.sTableHF] comporte déjà des enregistrements, les enregistrements du fichier déjà présents dans la table seront ignorés. » est affiché
+    // Règle d'origine : [IMP-R14] si ListeSelect(Campagne d'affectation des parts sociales) < 1 → le message « La campagne d'affectation des parts sociales ,'est pas sélectionnée. » est affiché
     // À reprendre : appel Actualiser_Feux
     setMessage("« Actualiser » : à réaliser.");
   }
@@ -111,41 +111,41 @@ export default function ImportationDesDonneesDeMultivin() {
   }
 
   return (
-    <section className="screen" data-ecran={"Fen_Import_MultiVin"}>
+    <section className="screen" data-page={"importation-des-donnees-de-multivin"}>
       <h1>{"Importation des données de MultiVin"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"Répertoire des fichiers d'importation MultiVin:"}</span>
-          <input data-testid={"Répertoire"} value={values["Répertoire"] ?? ''} onChange={(event) => change("Répertoire", event.target.value)} />
+          <input value={values["Répertoire"] ?? ''} onChange={(event) => change("Répertoire", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Somme"}</span>
-          <input data-testid={"Colonne1"} value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
+          <input value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
         </label>
         <label className="field">
           <span>{"FichierOK"}</span>
-          <input data-testid={"Fichier"} value={values["Fichier"] ?? ''} onChange={(event) => change("Fichier", event.target.value)} />
+          <input value={values["Fichier"] ?? ''} onChange={(event) => change("Fichier", event.target.value)} />
         </label>
         <label className="check">
-          <input type="checkbox" data-testid={"FichierOK"} checked={values["FichierOK"] === 'true'} onChange={(event) => change("FichierOK", String(event.target.checked))} />
+          <input type="checkbox" checked={values["FichierOK"] === 'true'} onChange={(event) => change("FichierOK", String(event.target.checked))} />
           {"Fichier présent"}
         </label>
         <label className="field">
           <span>{"Nbr Enreg"}</span>
-          <input data-testid={"NbrEnreg"} value={values["NbrEnreg"] ?? ''} onChange={(event) => change("NbrEnreg", event.target.value)} />
+          <input value={values["NbrEnreg"] ?? ''} onChange={(event) => change("NbrEnreg", event.target.value)} />
         </label>
         <label className="field">
           <span>{"ID"}</span>
-          <input data-testid={"ID"} value={values["ID"] ?? ''} onChange={(event) => change("ID", event.target.value)} />
+          <input value={values["ID"] ?? ''} onChange={(event) => change("ID", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Fichier"}</span>
-          <input data-testid={"Table_HF"} value={values["Table_HF"] ?? ''} onChange={(event) => change("Table_HF", event.target.value)} />
+          <input value={values["Table_HF"] ?? ''} onChange={(event) => change("Table_HF", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Campagne d'affectation des parts sociales"}</span>
           {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Cmb_Campagne"} value={values["Cmb_Campagne"] ?? ''} onChange={(event) => change("Cmb_Campagne", event.target.value)}>
+          <select value={values["Cmb_Campagne"] ?? ''} onChange={(event) => change("Cmb_Campagne", event.target.value)}>
             <option value="">—</option>
           </select>
         </label>
@@ -174,28 +174,28 @@ export default function ImportationDesDonneesDeMultivin() {
           </table>
         ))}
       <div className="actions">
-        <button type="button" data-testid={"SelRepertoire"} onClick={() => void selRepertoire()}>
+        <button type="button" onClick={() => void selRepertoire()}>
           {"SelRepertoire"}
         </button>
-        <button type="button" data-testid={"Img_Loupe"} onClick={() => void voir()}>
+        <button type="button" onClick={() => void voir()}>
           {"Voir"}
         </button>
-        <button type="button" data-testid={"Btn_Retour"} onClick={() => void retour()}>
+        <button type="button" onClick={() => void retour()}>
           {"Retour"}
         </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void valider()}>
+        <button type="button" onClick={() => void valider()}>
           {"Valider"}
         </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
+        <button type="button" onClick={() => void fermerAction()}>
           {"Fermer"}
         </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail()}>
-          {"Btn_Detail"}
+        <button type="button" onClick={() => void btnDetail()}>
+          {"Détail des messages"}
         </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser()}>
+        <button type="button" onClick={() => void actualiser()}>
           {"Actualiser"}
         </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes()}>
+        <button type="button" onClick={() => void deverrouillerLesErreursBloquantes()}>
           {"Déverrouiller les erreurs bloquantes"}
         </button>
       </div>

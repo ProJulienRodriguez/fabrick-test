@@ -72,14 +72,49 @@ import { CourtiersService } from './application/courtiers.service';
 import { CourtiersRepository } from './application/ports/courtiers.repository';
 import { InMemoryCourtiersRepository, PgCourtiersRepository } from './infrastructure/persistence/courtiers.repository';
 import { CourtiersController } from './presentation/http/courtiers.controller';
+import { FOURNISSEURS_DU_SOCLE } from '../../core/socle/fournisseurs';
+import { ImportContactsService } from './application/import-contacts.service';
+import { ImportsTraitementsService } from './application/imports-traitements.service';
+import { LectureClasseurPort, LiensApporteursContactsPort, ReferentielsImportPort, VilleClientXPort } from './application/ports/imports.ports';
+import {
+  LectureClasseurNonBranchee,
+  LiensApporteursContactsNonBranches,
+  ReferentielsImportEnMemoire,
+  ReferentielsImportSurBase,
+  VilleClientXNonBranchee,
+} from './infrastructure/imports/imports.adapters';
+import { AmorcageJeuEssaiImports, DepotsJeuEssai, JEU_ESSAI_EN_MEMOIRE } from './infrastructure/recette/amorcage-jeu-essai';
+import { ImportsController } from './presentation/http/imports.controller';
+import { ContactsGateway } from './public/contacts.gateway';
+import { CourtiersGateway, TransporteursGateway } from './public/tiers.gateway';
 
 /**
  * L18 — Imports de données.
- * Écrans d'origine : Fen_Import_Apport, Fen_Import_Apporteurs, Fen_Import_Collecte, Fen_Import_Contacts, Fen_Import_DOUENCE, Fen_Import_MultiVin, Fen_Import_UCVA, Fen_Import_VIOLES, Fiche_MODELE_IMPORTAPPORT_ENTETE, Table_MODELE_IMPORTAPPORT_ENTETE.
+ * Écrans d'origine : Importation des apports, Importation des apporteurs, Importation des collectes, Importation des contacts, Importation des données de Douence, Importation des données de MultiVin, Importation des données de UCVA, Importation des données de Violes, Fiche modèle d'importation apports, Table modèle d'importation apports.
  */
 @Module({
-  controllers: [SitesDistilleriesController, PartsTypesController, PartsCodemvtController, PartsLibelleMvtController, VitiCommunesController, VitiServicesController, VitiRecettesDouanesController, TransporteursController, ModeReglementController, SecteurController, ContactsController, TypeApporteurController, RacineComptableController, DistillerieApporteuseController, ZoneViticoleController, ModeleImportapportDetailController, DepotsController, CourtiersController],
+  controllers: [SitesDistilleriesController, PartsTypesController, PartsCodemvtController, PartsLibelleMvtController, VitiCommunesController, VitiServicesController, VitiRecettesDouanesController, TransporteursController, ModeReglementController, SecteurController, ContactsController, TypeApporteurController, RacineComptableController, DistillerieApporteuseController, ZoneViticoleController, ModeleImportapportDetailController, DepotsController, CourtiersController, ImportsController],
   providers: [
+    ...FOURNISSEURS_DU_SOCLE,
+    ImportContactsService,
+    ImportsTraitementsService,
+    // Lecture des fichiers Excel (DEC-37) : port commun demandé au lead back ; refus explicite (501) en attendant.
+    { provide: LectureClasseurPort, useFactory: (): LectureClasseurPort => new LectureClasseurNonBranchee() },
+    // APPORTEURS et CONTACT_FONCTION lus sur la base (DEC-04) ; sans base, aucun apporteur ni fonction connus.
+    {
+      provide: ReferentielsImportPort,
+      useFactory: (): ReferentielsImportPort => (hasDatabase() ? new ReferentielsImportSurBase() : new ReferentielsImportEnMemoire()),
+    },
+    // ZCODESPOSTAUX (L6) et APPORTEURS_CONTACTS (L5) : écriture par la surface public/ du propriétaire, absente (501).
+    { provide: VilleClientXPort, useFactory: (): VilleClientXPort => new VilleClientXNonBranchee() },
+    { provide: LiensApporteursContactsPort, useFactory: (): LiensApporteursContactsPort => new LiensApporteursContactsNonBranches() },
+    ContactsGateway,
+    CourtiersGateway,
+    TransporteursGateway,
+    // Jeu d'essai amorcé au démarrage sans base seulement ; avec une base, ce sont les fichiers database/jeu-essai/*.sql.
+    { provide: JEU_ESSAI_EN_MEMOIRE, useFactory: (): boolean => !hasDatabase() },
+    DepotsJeuEssai,
+    AmorcageJeuEssaiImports,
     SitesDistilleriesService,
     {
       provide: SitesDistilleriesRepository,
@@ -189,5 +224,7 @@ import { CourtiersController } from './presentation/http/courtiers.controller';
       useFactory: (): CourtiersRepository => (hasDatabase() ? new PgCourtiersRepository() : new InMemoryCourtiersRepository()),
     }
   ],
+  // Surface publique (public/) pour les modules appelants (L5 : contacts ; L7 : courtiers et transporteurs).
+  exports: [ContactsGateway, CourtiersGateway, TransporteursGateway],
 })
 export class ImportsDeDonneesModule {}

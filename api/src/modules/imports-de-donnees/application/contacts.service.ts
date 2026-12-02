@@ -23,9 +23,10 @@ export class ContactsService {
   }
 
   create(input: Partial<Contacts>): Promise<Contacts> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [Fen_Import_Apporteurs/RAD_VALIDE/R1] Fen_Import_Apporteurs › Valider : si Dialogue("Confirmez-vous l'importation du fichier apporteur ?") = 2 → le message « Confirmez-vous l'importation du fichier apporteur ? » est affiché
-    // - [Fen_Import_Contacts/RAD_VALIDE/R1] Fen_Import_Contacts › Valider : si Dialogue("Confirmez-vous l'importation du fichier contact ?") = 2 → le message « Confirmez-vous l'importation du fichier contact ? » est affiché
+    // Règles d'origine relevées sur les écrans : elles portent sur « Valider » des écrans d'import, pas sur la
+    // création d'un contact par la fiche ; traduites dans domain/rules/confirmation-import.ts et appliquées par :
+    // - [IMP-R30] Importation des apporteurs › Valider : ImportsTraitementsService.importerApporteurs ;
+    // - [IMP-R6] Importation des contacts › Valider : ImportContactsService.importer.
     return this.repository.create(input);
   }
 

@@ -23,6 +23,12 @@ export class ModeleImportapportDetailService {
   }
 
   create(input: Partial<ModeleImportapportDetail>): Promise<ModeleImportapportDetail> {
+    // À reprendre : les contrôles de Fiche modèle d'importation apports (« Actualiser », docs/specs/
+    // fiche_modele_importapport_entete.md l. 98-106 : valeur par défaut incorrecte, champ obligatoire, code OU CVI de
+    // l'apporteur, poids brut / tare / net, numéro par défaut > 0) portent sur le modèle entier (en-tête
+    // MODELE_IMPORTAPPORT_ENTETE, module referentiel, et tous ses détails, classe clMODELE_IMPORTAPPORT_ENTETE_BDD) et
+    // non sur une ligne de détail : ils se traduiront avec l'enregistrement de la fiche complète (en-tête et détails),
+    // qui exige la surface public/ du module referentiel (DEC-04).
     return this.repository.create(input);
   }
 
