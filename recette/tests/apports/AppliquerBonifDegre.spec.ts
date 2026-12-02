@@ -45,7 +45,7 @@ test.describe("Apports › Appliquer la bonification de degré", { tag: ["@page-
     await expect(page.getByText("Aucune bonification à appliquer", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R43", { tag: ["@depend-appelant", "@regle-COM-R43"] }, async ({ page }) => {
+  test("Valider — règle COM-R43", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R43"] }, async ({ page }) => {
     await page.goto("/#/appliquer-bonif-degre");
     const ecran = page.locator("[data-page=\"appliquer-bonif-degre\"]");
     await expect(ecran.first()).toBeVisible();
@@ -57,7 +57,7 @@ test.describe("Apports › Appliquer la bonification de degré", { tag: ["@page-
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R44", { tag: ["@depend-appelant", "@regle-COM-R44"] }, async ({ page }) => {
+  test("Valider — règle COM-R44", { tag: ["@attend-L0", "@depend-appelant", "@regle-COM-R44"] }, async ({ page }) => {
     await page.goto("/#/appliquer-bonif-degre");
     const ecran = page.locator("[data-page=\"appliquer-bonif-degre\"]");
     await expect(ecran.first()).toBeVisible();
