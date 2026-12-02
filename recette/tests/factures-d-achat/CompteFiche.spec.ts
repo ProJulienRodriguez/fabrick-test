@@ -1,212 +1,213 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FENBEEFACT_Compte_fic (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Compte (fiche) » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L13 — Factures d'achat] FENBEEFACT_Compte_fic (« Compte (fiche) »)", () => {
+test.describe("Factures d'achat › Compte (fiche)", { tag: ["@page-compte-fiche"] }, () => {
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Modifier... — cas nominal", async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
     // Dialogue attendu : ToastAffiche (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'information attendu.
+    // Message d'erreur attendu.
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle FENBEEFACT_Compte_fic/RAD_AFFICHE/R1 : PAS (sModeAppel = \"Création\") ET PAS (sModeAppel = \"Modif\") ET PAS (sModeAppel = \"Consultation\")", async ({ page }) => {
+  test.fixme("Modifier... — règle FAC-R1", { tag: ["@regle-FAC-R1"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : Mode d'appel de fenêtre incorrect: [sModeAppel].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : Mode d'appel de fenêtre incorrect: ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/GET_IpPublique/R1 : ErreurDétectée", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R141", { tag: ["@depend-appelant", "@regle-COM-R141"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [ErreurInfo(errComplet)].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R1 : Wlib10 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R142", { tag: ["@depend-appelant", "@regle-COM-R142"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R2 : Wlib9 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R143", { tag: ["@depend-appelant", "@regle-COM-R143"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R3 : Wlib8 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R144", { tag: ["@depend-appelant", "@regle-COM-R144"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R4 : Wlib7 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R145", { tag: ["@depend-appelant", "@regle-COM-R145"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R5 : Wlib6 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R146", { tag: ["@depend-appelant", "@regle-COM-R146"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R6 : Wlib5 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R147", { tag: ["@depend-appelant", "@regle-COM-R147"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R7 : Wlib4 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R148", { tag: ["@depend-appelant", "@regle-COM-R148"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R8 : Wlib3 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R149", { tag: ["@depend-appelant", "@regle-COM-R149"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R9 : Wlib2 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R150", { tag: ["@depend-appelant", "@regle-COM-R150"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER2 est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R10 : Wlib1 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R151", { tag: ["@depend-appelant", "@regle-COM-R151"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER2").click();
-    // Message calculé à l'origine : [Wlib1].
+    await ecran.getByRole("button", { name: "Modifier...", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("ANNULE — cas nominal", async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("ANNULE1").click();
+    await ecran.getByRole("button", { name: "Annuler", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
   test("OK (Entrée) — cas nominal", async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").last();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").last();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("SAI_Nom").isVisible()) await ecran.getByTestId("SAI_Nom").fill("Essai");
-    if (await ecran.getByTestId("SAI_Identifiant1").isVisible()) await ecran.getByTestId("SAI_Identifiant1").fill("Essai");
-    if (await ecran.getByTestId("SAI_Secret").isVisible()) await ecran.getByTestId("SAI_Secret").fill("Essai");
-    if (await ecran.getByTestId("SAI_IP_publique").isVisible()) await ecran.getByTestId("SAI_IP_publique").fill("Essai");
+    if (await ecran.getByLabel("Nom", { exact: true }).isVisible()) await ecran.getByLabel("Nom", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Identifiant", { exact: true }).isVisible()) await ecran.getByLabel("Identifiant", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Secret", { exact: true }).isVisible()) await ecran.getByLabel("Secret", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("IP publique", { exact: true }).isVisible()) await ecran.getByLabel("IP publique", { exact: true }).fill("Essai");
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("VALIDE").click();
+    await ecran.getByRole("button", { name: "OK (Entrée)", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : erreur (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    // Message d'erreur attendu.
+    // Message d'erreur attendu.
+    // Message d'information attendu.
     // Écriture attendue : création DF_COMPTE.
     // Écriture attendue : création DF_COMPTE_SOCIETE.
     // Écriture attendue : modification sNomFic.
@@ -217,133 +218,133 @@ test.describe("[L13 — Factures d'achat] FENBEEFACT_Compte_fic (« Compte (fich
 
   test("Contrôle de validité de compte — cas nominal", async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Dialogue attendu : erreur (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message d'erreur attendu.
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Gestion_BeeFact/GBEEFACT_IN_Validite_Compte/R1 : PAS (ErreurDétectée) ET cMaRéponse.CodeEtat = 401 ET balerte", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R152", { tag: ["@depend-appelant", "@regle-COM-R152"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    await expect(page.getByText("401 Connexion à Bee-Fact refusée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    await expect(page.getByText("401 Connexion à Bee-Fact refusée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R1 : Wlib10 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R153", { tag: ["@depend-appelant", "@regle-COM-R153"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : … … … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R2 : Wlib9 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R154", { tag: ["@depend-appelant", "@regle-COM-R154"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : … … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R3 : Wlib8 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R155", { tag: ["@depend-appelant", "@regle-COM-R155"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R4 : Wlib7 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R156", { tag: ["@depend-appelant", "@regle-COM-R156"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R5 : Wlib6 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R157", { tag: ["@depend-appelant", "@regle-COM-R157"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R6 : Wlib5 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R158", { tag: ["@depend-appelant", "@regle-COM-R158"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R7 : Wlib4 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R159", { tag: ["@depend-appelant", "@regle-COM-R159"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R8 : Wlib3 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R160", { tag: ["@depend-appelant", "@regle-COM-R160"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R9 : Wlib2 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R161", { tag: ["@depend-appelant", "@regle-COM-R161"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Contrôle de validité de compte — règle Procedures_Internes/Zerreur/R10 : Wlib1 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Contrôle de validité de compte — règle COM-R162", { tag: ["@depend-appelant", "@regle-COM-R162"] }, async ({ page }) => {
     await page.goto("/#/compte-fiche");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]");
+    const ecran = page.locator("[data-page=\"compte-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("Login").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Login" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Controle_de_validité_de_compte").click();
-    // Message calculé à l'origine : [Wlib1].
+    await ecran.getByRole("button", { name: "Contrôle de validité de compte", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 });

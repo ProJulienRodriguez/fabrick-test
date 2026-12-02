@@ -1,342 +1,343 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FENBEEFACT_Compte_Tab (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Liste de comptes » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L13 — Factures d'achat] FENBEEFACT_Compte_Tab (« Liste de comptes »)", () => {
+test.describe("Factures d'achat › Liste de comptes", { tag: ["@page-liste-de-comptes"] }, () => {
   // CONSULTE est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Consultation — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("CONSULTE").click();
-    await expect(page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Consultation", exact: true }).click();
+    await expect(page.locator("[data-page=\"compte-fiche\"]").first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Modifier... — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    await expect(page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]")).toBeVisible();
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    await expect(page.locator("[data-page=\"compte-fiche\"]").first()).toBeVisible();
+    // Message d'information attendu.
+    // Message d'erreur attendu.
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R1 : Wlib10 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R142", { tag: ["@depend-appelant", "@regle-COM-R142"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R2 : Wlib9 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R143", { tag: ["@depend-appelant", "@regle-COM-R143"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R3 : Wlib8 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R144", { tag: ["@depend-appelant", "@regle-COM-R144"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R4 : Wlib7 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R145", { tag: ["@depend-appelant", "@regle-COM-R145"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R5 : Wlib6 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R146", { tag: ["@depend-appelant", "@regle-COM-R146"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R6 : Wlib5 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R147", { tag: ["@depend-appelant", "@regle-COM-R147"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R7 : Wlib4 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R148", { tag: ["@depend-appelant", "@regle-COM-R148"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R8 : Wlib3 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R149", { tag: ["@depend-appelant", "@regle-COM-R149"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R9 : Wlib2 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R150", { tag: ["@depend-appelant", "@regle-COM-R150"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Procedures_Internes/Zinfo/R10 : Wlib1 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R151", { tag: ["@depend-appelant", "@regle-COM-R151"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : [Wlib1].
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Ecrans/Zdebloquenumenr/R1 : HErreurBlocage() ET z = 5", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R163", { tag: ["@depend-appelant", "@regle-COM-R163"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : Problèmes grave lors d'un débloquage d'enregistrement sur le fichier [_Nomfic], code erreur : [HErreur()]. Deuxième tentative..
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : Problèmes grave lors d'un débloquage d'enregistrement sur le fichier …, code erreur : …. Deuxième tentative.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   // MODIFIER est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
-  test.fixme("Modifier... — règle Ecrans/Zdebloquenumenr/R2 : HErreurBlocage() ET z = 10", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test.fixme("Modifier... — règle COM-R164", { tag: ["@depend-appelant", "@regle-COM-R164"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("MODIFIER").click();
-    // Message calculé à l'origine : Problèmes grave lors d'un débloquage d'enregistrement sur le fichier [_Nomfic], code erreur : [HErreur()]. Abandon de la transaction. Prévenez votre revendeur. Il est IMPERATIF de fermer l'applicatif et de revenir aux icones..
+    await ecran.getByRole("link", { name: "Modifier...", exact: true }).click();
+    // Message attendu : Problèmes grave lors d'un débloquage d'enregistrement sur le fichier …, code erreur : …. Abandon de la transaction. Prévenez votre revendeur. Il est IMPERATIF de fermer l'applicatif et de revenir aux icones.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Supprimer (Suppr) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").last();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").last();
     if (await ligne.isVisible()) await ligne.click();
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("SUPPRIME").click();
-    await page.getByTestId("BTN_Oui").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : ouinon (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'information attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'erreur attendu.
+    // Message d'erreur attendu.
     // Écriture attendue : suppression sNomFic.
     // Écriture attendue : suppression DF_COMPTE_SOCIETE.
   });
 
-  test("Supprimer (Suppr) — règle FENBEEFACT_Compte_Tab/SUPPRIME.Clic/R1 : Zouinon(non, sMessageSuppression) ET HErreurIntegrite()", async ({ page }) => {
+  test("Supprimer (Suppr) — règle FAC-R6", { tag: ["@regle-FAC-R6"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
-    // Message calculé à l'origine : [HErreurInfo()].
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R1 : Wlib10 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1, Wlib2, Wlib3, Wlib4, Wlib5, Wlib6, Wlib7, Wlib8, Wlib9, Wlib10) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R165", { tag: ["@depend-appelant", "@regle-COM-R165"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R2 : Wlib9 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1, Wlib2, Wlib3, Wlib4, Wlib5, Wlib6, Wlib7, Wlib8, Wlib9) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R166", { tag: ["@depend-appelant", "@regle-COM-R166"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R3 : Wlib8 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1, Wlib2, Wlib3, Wlib4, Wlib5, Wlib6, Wlib7, Wlib8) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R167", { tag: ["@depend-appelant", "@regle-COM-R167"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R4 : Wlib7 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1, Wlib2, Wlib3, Wlib4, Wlib5, Wlib6, Wlib7) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R168", { tag: ["@depend-appelant", "@regle-COM-R168"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R5 : Wlib6 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1, Wlib2, Wlib3, Wlib4, Wlib5, Wlib6) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R169", { tag: ["@depend-appelant", "@regle-COM-R169"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R6 : Wlib5 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1, Wlib2, Wlib3, Wlib4, Wlib5) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R170", { tag: ["@depend-appelant", "@regle-COM-R170"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R7 : Wlib4 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1, Wlib2, Wlib3, Wlib4) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R171", { tag: ["@depend-appelant", "@regle-COM-R171"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R8 : Wlib3 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1, Wlib2, Wlib3) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R172", { tag: ["@depend-appelant", "@regle-COM-R172"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R9 : Wlib2 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1, Wlib2) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R173", { tag: ["@depend-appelant", "@regle-COM-R173"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Supprimer (Suppr) — règle Procedures_Internes/Zouinon/R10 : Wlib1 <> \"\" ET PAS (ouinon(Wouinon2, Wlib1) = oui)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Supprimer (Suppr) — règle COM-R174", { tag: ["@depend-appelant", "@regle-COM-R174"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("SUPPRIME").click();
+    await ecran.getByRole("button", { name: "Supprimer (Suppr)", exact: true }).click();
     // La règle se déclenche quand on répond « Non » à la question.
-    await page.getByTestId("BTN_Non").click();
+    await page.getByRole("button", { name: "Non", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
@@ -344,94 +345,94 @@ test.describe("[L13 — Factures d'achat] FENBEEFACT_Compte_Tab (« Liste de com
   // dans le mode qui l'affiche, puis retirer `fixme`.
   test.fixme("Nouveau (Inser) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("NOUVEAU").click();
-    await expect(page.locator("[data-ecran=\"FENBEEFACT_Compte_fic\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    await expect(page.locator("[data-page=\"compte-fiche\"]").first()).toBeVisible();
   });
 
   test("Synchronisation — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("BTN_Synchronisation").click();
-    await page.getByTestId("BTN_Oui").click();
+    await ecran.getByRole("button", { name: "Synchronisation", exact: true }).click();
+    await page.getByRole("button", { name: "Oui", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : ouinon (à vérifier).
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'erreur attendu.
+    // Question à l'utilisateur attendue.
+    // Message d'information attendu.
+    // Message d'erreur attendu.
     // Dialogue attendu : ToastAffiche (à vérifier).
     // Écriture attendue : modification req_bannette.
     // Écriture attendue : création DF_BANNETTE.
     // Écriture attendue : création DF_BANNETTE_SOCIETE.
   });
 
-  test("Synchronisation — règle Procedures_Internes/Get_Info_UserCourant/R1 : bUser_existe = Faux _ET_ bMultiSociete ET HLitRecherchePremier(DF_COMPTE_SOCIETE, CLE, NomLogiciel) ET bChangementSociete ET PAS (Zouinon(Faux, \"Vous n'avez pas de compte dans cette société \" + NomLogiciel, \"Vous voulez utiliser un compte existant de cette société ?\"))", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Synchronisation — règle COM-R175", { tag: ["@depend-appelant", "@regle-COM-R175"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Synchronisation").click();
-    // Message calculé à l'origine : Veuillez associer votre profil à un compte de cette société [NomLogiciel]..
+    await ecran.getByRole("button", { name: "Synchronisation", exact: true }).click();
+    // Message attendu : Veuillez associer votre profil à un compte de cette société ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Synchronisation — règle Procedures_Internes/Get_Info_UserCourant/R2 : bUser_existe = Faux _ET_ bMultiSociete ET PAS (HLitRecherchePremier(DF_COMPTE_SOCIETE, CLE, NomLogiciel)) ET bChangementSociete", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Synchronisation — règle COM-R176", { tag: ["@depend-appelant", "@regle-COM-R176"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Synchronisation").click();
-    await expect(page.getByText("Aucun compte n’a été créé pour cette société.", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Synchronisation", exact: true }).click();
+    await expect(page.getByText("Aucun compte n’a été créé pour cette société.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Synchronisation — règle Gestion_BeeFact/GBEEFACT_IN_Envoie_RequetteHTTP_Avec_Token/R2 : PAS (ErreurDétectée) ET cMaRéponse.CodeEtat = 405", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Synchronisation — règle COM-R178", { tag: ["@depend-appelant", "@regle-COM-R178"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Synchronisation").click();
-    await expect(page.getByText("405 Requête refusée par Bee-Fact", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Synchronisation", exact: true }).click();
+    await expect(page.getByText("405 Requête refusée par Bee-Fact", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Synchronisation — règle Gestion_BeeFact/GBEEFACT_IN_Envoie_RequetteHTTP_Avec_Token/R3 : PAS (ErreurDétectée) ET cMaRéponse.CodeEtat = 429", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Synchronisation — règle COM-R179", { tag: ["@depend-appelant", "@regle-COM-R179"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Synchronisation").click();
-    await expect(page.getByText("429 Dépassement du nombre de requêtes envoyées par minute", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Synchronisation", exact: true }).click();
+    await expect(page.getByText("429 Dépassement du nombre de requêtes envoyées par minute", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Synchronisation — règle Gestion_BeeFact/GBEEFACT_IN_Genere_Token/R1 : PAS (ErreurDétectée) ET cMaRéponse.CodeEtat = 401", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Synchronisation — règle COM-R180", { tag: ["@depend-appelant", "@regle-COM-R180"] }, async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Synchronisation").click();
-    await expect(page.getByText("401 Connexion à Bee-Fact refusée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Synchronisation", exact: true }).click();
+    await expect(page.getByText("401 Connexion à Bee-Fact refusée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Sortir (Echap) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-de-comptes");
-    const ecran = page.locator("[data-ecran=\"FENBEEFACT_Compte_Tab\"]");
+    const ecran = page.locator("[data-page=\"liste-de-comptes\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("col_nom").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Nom" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("FERMER").click();
+    await ecran.getByRole("button", { name: "Sortir (Echap)", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });

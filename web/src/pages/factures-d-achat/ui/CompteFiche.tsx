@@ -4,7 +4,7 @@ import { useGateway } from '../../../shared/di';
 import { fermer } from '../../../shared/router';
 
 /**
- * Écran d'origine FENBEEFACT_Compte_fic (« Compte (fiche) »), lot L13 — Factures d'achat.
+ * Écran d'origine Compte (fiche) (« Compte (fiche) »), lot L13 — Factures d'achat.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -26,18 +26,18 @@ export default function CompteFiche() {
   }, []);
 
   async function modifier() {
-    // Règle d'origine : [FENBEEFACT_Compte_fic/RAD_AFFICHE/R1] si PAS (sModeAppel = "Création") ET PAS (sModeAppel = "Modif") ET PAS (sModeAppel = "Consultation") → le message « Mode d'appel de fenêtre incorrect: [sModeAppel] » est affiché
-    // Règle d'origine : [Procedures_Internes/GET_IpPublique/R1] si ErreurDétectée → le message « [ErreurInfo(errComplet)] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R1] si Wlib10 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R2] si Wlib9 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R3] si Wlib8 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R4] si Wlib7 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R5] si Wlib6 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R6] si Wlib5 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R7] si Wlib4 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R8] si Wlib3 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R9] si Wlib2 <> "" → le message « [Wlib1] [Wlib2] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R10] si Wlib1 <> "" → le message « [Wlib1] » est affiché
+    // Règle d'origine : [FAC-R1] si PAS (sModeAppel = "Création") ET PAS (sModeAppel = "Modif") ET PAS (sModeAppel = "Consultation") → le message « Mode d'appel de fenêtre incorrect: [sModeAppel] » est affiché
+    // Règle d'origine : [COM-R141] si ErreurDétectée → le message « [ErreurInfo(errComplet)] » est affiché
+    // Règle d'origine : [COM-R142] si Wlib10 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10] » est affiché
+    // Règle d'origine : [COM-R143] si Wlib9 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] » est affiché
+    // Règle d'origine : [COM-R144] si Wlib8 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] » est affiché
+    // Règle d'origine : [COM-R145] si Wlib7 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] » est affiché
+    // Règle d'origine : [COM-R146] si Wlib6 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] » est affiché
+    // Règle d'origine : [COM-R147] si Wlib5 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] » est affiché
+    // Règle d'origine : [COM-R148] si Wlib4 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] » est affiché
+    // Règle d'origine : [COM-R149] si Wlib3 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] » est affiché
+    // Règle d'origine : [COM-R150] si Wlib2 <> "" → le message « [Wlib1] [Wlib2] » est affiché
+    // Règle d'origine : [COM-R151] si Wlib1 <> "" → le message « [Wlib1] » est affiché
     // À reprendre : dialogue ToastAffiche
     // À reprendre : dialogue Erreur
     // À reprendre : dialogue Info
@@ -52,17 +52,17 @@ export default function CompteFiche() {
   }
 
   async function okEntree() {
-    // Règle d'origine : [FENBEEFACT_Compte_fic/RAD_VALIDE/R1] si RAD_CONTROLE() = Faux → `RAD_VALIDE` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Procedures_Internes/Zinfo/R1] si Wlib10 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R2] si Wlib9 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R3] si Wlib8 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R4] si Wlib7 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R5] si Wlib6 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R6] si Wlib5 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R7] si Wlib4 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R8] si Wlib3 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R9] si Wlib2 <> "" → le message « [Wlib1] [Wlib2] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zinfo/R10] si Wlib1 <> "" → le message « [Wlib1] » est affiché
+    // Règle d'origine : [FAC-R2] si RAD_CONTROLE() = Faux → `RAD_VALIDE` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R142] si Wlib10 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10] » est affiché
+    // Règle d'origine : [COM-R143] si Wlib9 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] » est affiché
+    // Règle d'origine : [COM-R144] si Wlib8 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] » est affiché
+    // Règle d'origine : [COM-R145] si Wlib7 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] » est affiché
+    // Règle d'origine : [COM-R146] si Wlib6 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] » est affiché
+    // Règle d'origine : [COM-R147] si Wlib5 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] » est affiché
+    // Règle d'origine : [COM-R148] si Wlib4 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] » est affiché
+    // Règle d'origine : [COM-R149] si Wlib3 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] » est affiché
+    // Règle d'origine : [COM-R150] si Wlib2 <> "" → le message « [Wlib1] [Wlib2] » est affiché
+    // Règle d'origine : [COM-R151] si Wlib1 <> "" → le message « [Wlib1] » est affiché
     // À reprendre : création DF_COMPTE (table absente du modèle)
     // À reprendre : création DF_COMPTE_SOCIETE (table absente du modèle)
     // À reprendre : modification sNomFic (table absente du modèle)
@@ -79,17 +79,17 @@ export default function CompteFiche() {
   }
 
   async function controleDeValiditeDeCompte() {
-    // Règle d'origine : [Gestion_BeeFact/GBEEFACT_IN_Validite_Compte/R1] si PAS (ErreurDétectée) ET cMaRéponse.CodeEtat = 401 ET balerte → le message « 401 Connexion à Bee-Fact refusée » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R1] si Wlib10 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R2] si Wlib9 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R3] si Wlib8 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R4] si Wlib7 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R5] si Wlib6 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R6] si Wlib5 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R7] si Wlib4 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R8] si Wlib3 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R9] si Wlib2 <> "" → le message « [Wlib1] [Wlib2] » est affiché
-    // Règle d'origine : [Procedures_Internes/Zerreur/R10] si Wlib1 <> "" → le message « [Wlib1] » est affiché
+    // Règle d'origine : [COM-R152] si PAS (ErreurDétectée) ET cMaRéponse.CodeEtat = 401 ET balerte → le message « 401 Connexion à Bee-Fact refusée » est affiché
+    // Règle d'origine : [COM-R153] si Wlib10 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10] » est affiché
+    // Règle d'origine : [COM-R154] si Wlib9 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] » est affiché
+    // Règle d'origine : [COM-R155] si Wlib8 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] » est affiché
+    // Règle d'origine : [COM-R156] si Wlib7 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] » est affiché
+    // Règle d'origine : [COM-R157] si Wlib6 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] » est affiché
+    // Règle d'origine : [COM-R158] si Wlib5 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] » est affiché
+    // Règle d'origine : [COM-R159] si Wlib4 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] [Wlib4] » est affiché
+    // Règle d'origine : [COM-R160] si Wlib3 <> "" → le message « [Wlib1] [Wlib2] [Wlib3] » est affiché
+    // Règle d'origine : [COM-R161] si Wlib2 <> "" → le message « [Wlib1] [Wlib2] » est affiché
+    // Règle d'origine : [COM-R162] si Wlib1 <> "" → le message « [Wlib1] » est affiché
     // À reprendre : dialogue erreur
     // À reprendre : dialogue Info
     // À reprendre : appel gestion_beefact.GBEEFACT_IN_Validite_Compte
@@ -98,48 +98,48 @@ export default function CompteFiche() {
   }
 
   return (
-    <section className="screen" data-ecran={"FENBEEFACT_Compte_fic"}>
+    <section className="screen" data-page={"compte-fiche"}>
       <h1>{"Compte (fiche)"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"Nom"}</span>
-          <input data-testid={"SAI_Nom"} value={values["SAI_Nom"] ?? ''} onChange={(event) => change("SAI_Nom", event.target.value)} />
+          <input value={values["SAI_Nom"] ?? ''} onChange={(event) => change("SAI_Nom", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Identifiant"}</span>
-          <input data-testid={"SAI_Identifiant1"} value={values["SAI_Identifiant1"] ?? ''} onChange={(event) => change("SAI_Identifiant1", event.target.value)} />
+          <input value={values["SAI_Identifiant1"] ?? ''} onChange={(event) => change("SAI_Identifiant1", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Secret"}</span>
-          <input data-testid={"SAI_Secret"} value={values["SAI_Secret"] ?? ''} onChange={(event) => change("SAI_Secret", event.target.value)} />
+          <input value={values["SAI_Secret"] ?? ''} onChange={(event) => change("SAI_Secret", event.target.value)} />
         </label>
         <label className="field">
           <span>{"IP publique"}</span>
-          <input data-testid={"SAI_IP_publique"} value={values["SAI_IP_publique"] ?? ''} onChange={(event) => change("SAI_IP_publique", event.target.value)} />
+          <input value={values["SAI_IP_publique"] ?? ''} onChange={(event) => change("SAI_IP_publique", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Login"}</span>
-          <input data-testid={"Login"} value={values["Login"] ?? ''} onChange={(event) => change("Login", event.target.value)} />
+          <input value={values["Login"] ?? ''} onChange={(event) => change("Login", event.target.value)} />
         </label>
         <label className="check">
-          <input type="checkbox" data-testid={"Associe"} checked={values["Associe"] === 'true'} onChange={(event) => change("Associe", String(event.target.checked))} />
+          <input type="checkbox" checked={values["Associe"] === 'true'} onChange={(event) => change("Associe", String(event.target.checked))} />
           {"Associe"}
         </label>
         <label className="field">
           <span>{"Identifiant de RELEVE_ASSOCIATION"}</span>
-          <input data-testid={"Id_gpw"} value={values["Id_gpw"] ?? ''} onChange={(event) => change("Id_gpw", event.target.value)} />
+          <input value={values["Id_gpw"] ?? ''} onChange={(event) => change("Id_gpw", event.target.value)} />
         </label>
         <label className="field">
           <span>{"SansNom1"}</span>
-          <input data-testid={"IdCompte"} value={values["IdCompte"] ?? ''} onChange={(event) => change("IdCompte", event.target.value)} />
+          <input value={values["IdCompte"] ?? ''} onChange={(event) => change("IdCompte", event.target.value)} />
         </label>
         <label className="field">
           <span>{"SansNom1"}</span>
-          <input data-testid={"COL_ID_USER"} value={values["COL_ID_USER"] ?? ''} onChange={(event) => change("COL_ID_USER", event.target.value)} />
+          <input value={values["COL_ID_USER"] ?? ''} onChange={(event) => change("COL_ID_USER", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Fréquence Alerte facture (en minutes)"}</span>
-          <input data-testid={"COL_FqcFact"} value={values["COL_FqcFact"] ?? ''} onChange={(event) => change("COL_FqcFact", event.target.value)} />
+          <input value={values["COL_FqcFact"] ?? ''} onChange={(event) => change("COL_FqcFact", event.target.value)} />
         </label>
       </form>
       {Object.entries(lists)
@@ -166,16 +166,16 @@ export default function CompteFiche() {
           </table>
         ))}
       <div className="actions">
-        <button type="button" data-testid={"MODIFIER2"} onClick={() => void modifier()}>
+        <button type="button" onClick={() => void modifier()}>
           {"Modifier..."}
         </button>
-        <button type="button" data-testid={"ANNULE1"} onClick={() => void annule()}>
+        <button type="button" onClick={() => void annule()}>
           {"ANNULE"}
         </button>
-        <button type="button" data-testid={"VALIDE"} onClick={() => void okEntree()}>
+        <button type="button" onClick={() => void okEntree()}>
           {"OK (Entrée)"}
         </button>
-        <button type="button" data-testid={"BTN_Controle_de_validité_de_compte"} onClick={() => void controleDeValiditeDeCompte()}>
+        <button type="button" onClick={() => void controleDeValiditeDeCompte()}>
           {"Contrôle de validité de compte"}
         </button>
       </div>

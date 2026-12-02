@@ -1,209 +1,217 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FENACHAT_Traitement_Facture (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Traitement factures d'achat » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L13 — Factures d'achat] FENACHAT_Traitement_Facture (« Traitement factures d'achat »)", () => {
+test.describe("Factures d'achat › Traitement factures d'achat", { tag: ["@page-traitement-factures-d-achat"] }, () => {
   test("Visualiser (F5) — cas nominal", async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Visu").click();
+    await ecran.getByRole("link", { name: "Visualiser (F5)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Visualiser (F5) — règle Gestion_BeeFact/GBEEFACT_IN_Envoie_RequetteHTTP_Avec_Token/R2 : PAS (ErreurDétectée) ET cMaRéponse.CodeEtat = 405", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser (F5) — règle COM-R178", { tag: ["@depend-appelant", "@regle-COM-R178"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Visu").click();
-    await expect(page.getByText("405 Requête refusée par Bee-Fact", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Visualiser (F5)", exact: true }).click();
+    await expect(page.getByText("405 Requête refusée par Bee-Fact", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Visualiser (F5) — règle Gestion_BeeFact/GBEEFACT_IN_Envoie_RequetteHTTP_Avec_Token/R3 : PAS (ErreurDétectée) ET cMaRéponse.CodeEtat = 429", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Visualiser (F5) — règle COM-R179", { tag: ["@depend-appelant", "@regle-COM-R179"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Visu").click();
-    await expect(page.getByText("429 Dépassement du nombre de requêtes envoyées par minute", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("link", { name: "Visualiser (F5)", exact: true }).click();
+    await expect(page.getByText("429 Dépassement du nombre de requêtes envoyées par minute", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Importer — cas nominal", async ({ page }) => {
+  test("Importer — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
-    // Dialogue attendu : info (à vérifier).
-    // Dialogue attendu : erreur (à vérifier).
+    // Message d'information attendu.
+    // Message d'erreur attendu.
   });
 
-  test("Importer — règle FENACHAT_Traitement_Facture/Btn_Importer.Clic/R1 : Table_Facture_Achat.Select() < 0", async ({ page }) => {
+  test("Importer — règle FAC-R7", { tag: ["@attend-L0", "@regle-FAC-R7"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    await expect(page.getByText("Veuillez sélectionner une facture à importer.", { exact: false }).first()).toBeVisible();
+    // Complété : aucune facture sélectionnée (Importer.Clic l. 2, Table_Facture_Achat.Select() < 0) : la ligne
+    // sélectionnée d'office (fin d'initialisation) puis cliquée est décochée.
+    if (await ligne.isVisible()) await ligne.getByRole("checkbox").uncheck();
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    await expect(page.getByText("Veuillez sélectionner une facture à importer.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Importer — règle FENACHAT_Traitement_Facture/Btn_Importer.Clic/R2 : Table_Facture_Achat.SelectOccurrence() > 1", async ({ page }) => {
+  test("Importer — règle FAC-R8", { tag: ["@attend-L0", "@regle-FAC-R8"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    await expect(page.getByText("Vous ne pouvez importer qu'une facture à la fois. Veuillez modifier votre sélection.", { exact: false }).first()).toBeVisible();
+    // Complété : plus d'une facture sélectionnée (Importer.Clic l. 6, SelectOccurrence() > 1) : le clic d'une
+    // deuxième ligne l'ajoute à la sélection (Table_Facture_Achat, sélection d'une ligne l. 610-612, TableSelectPlus).
+    const deuxieme = ecran.locator("tbody tr").nth(1);
+    if (await deuxieme.isVisible()) await deuxieme.click();
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    await expect(page.getByText("Vous ne pouvez importer qu'une facture à la fois. Veuillez modifier votre sélection.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Importer — règle Gestion_BeeFact/GBEEFACT_IN_Genere_Token/R1 : PAS (ErreurDétectée) ET cMaRéponse.CodeEtat = 401", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R180", { tag: ["@depend-appelant", "@regle-COM-R180"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    await expect(page.getByText("401 Connexion à Bee-Fact refusée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    await expect(page.getByText("401 Connexion à Bee-Fact refusée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R1 : Wlib10 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R153", { tag: ["@depend-appelant", "@regle-COM-R153"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9] [Wlib10].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : … … … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R2 : Wlib9 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R154", { tag: ["@depend-appelant", "@regle-COM-R154"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8] [Wlib9].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : … … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R3 : Wlib8 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R155", { tag: ["@depend-appelant", "@regle-COM-R155"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7] [Wlib8].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : … … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R4 : Wlib7 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R156", { tag: ["@depend-appelant", "@regle-COM-R156"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6] [Wlib7].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : … … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R5 : Wlib6 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R157", { tag: ["@depend-appelant", "@regle-COM-R157"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5] [Wlib6].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : … … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R6 : Wlib5 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R158", { tag: ["@depend-appelant", "@regle-COM-R158"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4] [Wlib5].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : … … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R7 : Wlib4 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R159", { tag: ["@depend-appelant", "@regle-COM-R159"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3] [Wlib4].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : … … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R8 : Wlib3 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R160", { tag: ["@depend-appelant", "@regle-COM-R160"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2] [Wlib3].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : … … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R9 : Wlib2 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R161", { tag: ["@depend-appelant", "@regle-COM-R161"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1] [Wlib2].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : … ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Importer — règle Procedures_Internes/Zerreur/R10 : Wlib1 <> \"\"", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Importer — règle COM-R162", { tag: ["@depend-appelant", "@regle-COM-R162"] }, async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Importer").click();
-    // Message calculé à l'origine : [Wlib1].
+    await ecran.getByRole("button", { name: "Importer", exact: true }).click();
+    // Message attendu : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Bannettes à traiter — cas nominal", async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_SEL_Bannette").click();
+    await ecran.getByRole("link", { name: "Bannettes à traiter", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Sortir (Echap) — cas nominal", async ({ page }) => {
     await page.goto("/#/traitement-factures-d-achat");
-    const ecran = page.locator("[data-ecran=\"FENACHAT_Traitement_Facture\"]");
+    const ecran = page.locator("[data-page=\"traitement-factures-d-achat\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("NOFAC").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("FERMER").click();
+    await ecran.getByRole("button", { name: "Sortir (Echap)", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 });
