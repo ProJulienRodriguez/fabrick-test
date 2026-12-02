@@ -18,7 +18,7 @@ test.describe("Produits › Fiche type d'apport", { tag: ["@page-liste-des-types
     // Message d'information attendu.
   });
 
-  test("Ajouter — règle PRO-R37", { tag: ["@regle-PRO-R37"] }, async ({ page }) => {
+  test("Ajouter — règle PRO-R37", { tag: ["@attend-L20", "@regle-PRO-R37"] }, async ({ page }) => {
     await page.goto("/#/liste-des-types-d-apport");
     await page.locator("[data-page=\"liste-des-types-d-apport\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-types-d-apport-fiche\"]");
@@ -29,7 +29,7 @@ test.describe("Produits › Fiche type d'apport", { tag: ["@page-liste-des-types
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Enlever — cas nominal", async ({ page }) => {
+  test("Enlever — cas nominal", { tag: ["@attend-L20"] }, async ({ page }) => {
     await page.goto("/#/liste-des-types-d-apport");
     await page.locator("[data-page=\"liste-des-types-d-apport\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-types-d-apport-fiche\"]");
@@ -42,7 +42,7 @@ test.describe("Produits › Fiche type d'apport", { tag: ["@page-liste-des-types
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Enlever — règle PRO-R38", { tag: ["@regle-PRO-R38"] }, async ({ page }) => {
+  test("Enlever — règle PRO-R38", { tag: ["@attend-L20", "@regle-PRO-R38"] }, async ({ page }) => {
     await page.goto("/#/liste-des-types-d-apport");
     await page.locator("[data-page=\"liste-des-types-d-apport\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
     const ecran = page.locator("[data-page=\"liste-des-types-d-apport-fiche\"]");

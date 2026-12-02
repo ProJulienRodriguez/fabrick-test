@@ -84,7 +84,7 @@ interface PropsLigne {
  * pour consulter. Mémorisée : un changement de sélection ne redessine que les lignes dont l'état change (liste de plus de
  * 1 000 familles sur 13 colonnes).
  */
-const LigneFamille = memo(function LigneFamille({ ligne, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
+const LigneFamilleApport = memo(function LigneFamilleApport({ ligne, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
   const id = idFamille(ligne);
 
   function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
@@ -369,7 +369,7 @@ export default function ListeDesFamillesDApport() {
               {affichees.map((ligne) => {
                 const id = idFamille(ligne);
                 return (
-                  <LigneFamille
+                  <LigneFamilleApport
                     key={texte(ligne.IDAPPORT_FAMILLE)}
                     ligne={ligne}
                     choisie={id !== undefined && ensembleChoisi.has(id)}

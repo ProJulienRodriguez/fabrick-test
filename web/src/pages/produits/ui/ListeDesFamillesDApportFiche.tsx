@@ -93,7 +93,7 @@ interface PropsFiche {
   apurations: readonly string[];
 }
 
-function FicheFamille({ mode, fiches, apurations }: Readonly<PropsFiche>) {
+function FicheFamilleApport({ mode, fiches, apurations }: Readonly<PropsFiche>) {
   const port = useGateway(apportFamilleGateway);
   const [modeCourant, setModeCourant] = useState<ModeFamille>(mode);
   const [liste, setListe] = useState<readonly ApportFamille[]>(mode === 'Création' ? [] : fiches);
@@ -313,7 +313,7 @@ export default function ListeDesFamillesDApportFiche() {
   return (
     <Dialogue titre="Fiche Famille d'apport" onFermer={() => fermer()} actions={null}>
       <Message texte={erreur} ton="erreur" />
-      {fiches && <FicheFamille mode={mode} fiches={fiches} apurations={apurations} />}
+      {fiches && <FicheFamilleApport mode={mode} fiches={fiches} apurations={apurations} />}
     </Dialogue>
   );
 }
