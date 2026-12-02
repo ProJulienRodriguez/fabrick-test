@@ -340,15 +340,102 @@ export function ficheVierge(campagne: number | undefined, typeEtat: string): Eta
   };
 }
 
-/** Colonnes écrites par la fiche : la ressource sans son identifiant ni sa date de mise à jour (posés par le serveur). */
+/**
+ * Colonnes écrites par la fiche et leur type (schéma ETAT_FRAGRIMER_ENTETE d'openapi.json, « colonnes de la ressource »
+ * des cas d'usage creer et :id/modifier, CONTRAT-LOT.md). L'identifiant (readOnly) et la date de mise à jour, posés par
+ * le serveur, n'en font pas partie ; aucune autre propriété (colonne jointe, champ d'écran) n'est envoyée.
+ */
+const COLONNES_FICHE = {
+  TypeEtat: 'texte',
+  LIBELLE: 'texte',
+  OBSERVATIONS: 'texte',
+  Commentaire: 'texte',
+  TypeMLV: 'texte',
+  TypeDeVin: 'texte',
+  DateEtat: 'date',
+  DebutPeriode: 'date',
+  FinPeriode: 'date',
+  DateExport: 'date',
+  DateLivraison: 'date',
+  ALCPAAffecter: 'decimal',
+  VOLUMEAAffecter: 'decimal',
+  CoefObtentionAlcool: 'decimal',
+  AlcoolAObtenir: 'decimal',
+  AlcoolLivre: 'decimal',
+  PDSAAffecter: 'entier',
+  Campagne: 'entier',
+  ModeCalcul: 'entier',
+  IDAPPORT_TYPE: 'entier',
+  IDSITES_DISTILLERIES_Apport: 'entier',
+  IDSITES_DISTILLERIES_Annexe: 'entier',
+  IDTYPE_ALCOOL: 'entier',
+  AideDistillation: 'booleen',
+  Experimentation: 'booleen',
+  Collecte: 'booleen',
+  SoldeAnnexe: 'booleen',
+  Redistillation: 'booleen',
+  AideCarbuIndustrie: 'booleen',
+} as const satisfies Partial<Record<keyof EtatFragrimerEntete, 'texte' | 'date' | 'decimal' | 'entier' | 'booleen'>>;
+
+/** Valeur d'une colonne au type du schéma ; `undefined` si elle n'est pas renseignée ou pas convertible. */
+function valeurColonne(type: (typeof COLONNES_FICHE)[keyof typeof COLONNES_FICHE], valeur: unknown): unknown {
+  if (valeur === undefined || valeur === null || valeur === '') return undefined;
+  switch (type) {
+    case 'texte':
+      return String(valeur);
+    case 'date': {
+      // format « date » (AAAA-MM-JJ) : une date relue avec son heure est ramenée au jour.
+      const jour = /^\d{4}-\d{2}-\d{2}/.exec(String(valeur));
+      return jour ? jour[0] : undefined;
+    }
+    case 'decimal':
+      // DEC-33 : la valeur passe en chaîne décimale au point, sans arrondi ni passage par Number.
+      return decimalSaisi(String(valeur));
+    case 'entier': {
+      // Identifiants, campagne, mode de calcul, poids (entiers) : un entier relu en texte est rendu en nombre.
+      const nombre = typeof valeur === 'number' ? valeur : Number(String(valeur).trim());
+      return Number.isFinite(nombre) ? nombre : undefined;
+    }
+    default:
+      if (typeof valeur === 'boolean') return valeur;
+      if (valeur === 1 || valeur === '1' || valeur === 'true') return true;
+      if (valeur === 0 || valeur === '0' || valeur === 'false') return false;
+      return undefined;
+  }
+}
+
+/** Corps écrit par la fiche (creer, :id/modifier) : les seules colonnes de la ressource, renseignées, à leur type. */
 export function corpsFiche(fiche: EtatFragrimerEntete): Record<string, unknown> {
   const corps: Record<string, unknown> = {};
-  for (const [cle, valeur] of Object.entries(fiche)) {
-    if (cle === 'IDETAT_FRAGRIMER_ENTETE' || cle === 'DATEHEURE_MODIFICATION') continue;
-    if (valeur === undefined || valeur === '') continue;
-    corps[cle] = valeur;
+  for (const [cle, type] of Object.entries(COLONNES_FICHE)) {
+    const valeur = valeurColonne(type, (fiche as Record<string, unknown>)[cle]);
+    if (valeur !== undefined) corps[cle] = valeur;
   }
   return corps;
+}
+
+/** Texte décimal au point (« -1840.50 ») : chiffres, point décimal facultatif. */
+const TEXTE_DECIMAL = /^-?\d+(?:\.\d+)?$/;
+
+/**
+ * Saisie décimale (« 1 840,50 ») rendue en chaîne décimale au point (« 1840.50 »), sans arrondi ni passage par Number
+ * (DEC-33) ; vide ou invalide : non renseigné.
+ */
+export function decimalSaisi(texte: string): string | undefined {
+  const propre = texte.replace(/\s/g, '').replace(',', '.');
+  return TEXTE_DECIMAL.test(propre) ? propre : undefined;
+}
+
+/**
+ * Valeur décimale de l'API (« 1840.500000 » ou 1840.5) proposée à la saisie, sans arrondi : virgule décimale, zéros
+ * de fin retirés (la valeur ne change pas).
+ */
+export function texteDecimalSaisie(valeur: number | string | null | undefined): string {
+  if (valeur === undefined || valeur === null) return '';
+  const texte = String(valeur).trim();
+  if (!TEXTE_DECIMAL.test(texte)) return texte;
+  const sansZeros = texte.includes('.') ? texte.replace(/0+$/, '').replace(/\.$/, '') : texte;
+  return sansZeros.replace('.', ',');
 }
 
 /** Saisie numérique (« 1 840,00 ») rendue en nombre ; vide ou invalide : non renseigné. */

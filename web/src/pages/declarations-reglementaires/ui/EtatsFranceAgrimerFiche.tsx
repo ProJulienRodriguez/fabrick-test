@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { apportTypeGateway, type ApportType } from '../../../entities/apport-type';
 import { etatFragrimerApporteursGateway, type EtatFragrimerApporteurs } from '../../../entities/etat-fragrimer-apporteurs';
 import { etatFragrimerApportsGateway, type EtatFragrimerApports } from '../../../entities/etat-fragrimer-apports';
@@ -49,6 +49,7 @@ import {
   TYPE_ETAT_ENMARCS,
   campagneEnCours,
   corpsFiche,
+  decimalSaisi,
   ficheVierge,
   libelleTypeEtat,
   lignesSelectionASupprimer,
@@ -60,6 +61,7 @@ import {
   nombreSaisi,
   pageDeLignes,
   rangParcouru,
+  texteDecimalSaisie,
   LIGNES_PAR_PAGE,
   type ModeFiche,
 } from '../model/etats-france-agrimer';
@@ -116,8 +118,9 @@ function texte(valeur: unknown): string {
   return valeur === undefined || valeur === null ? '' : String(valeur);
 }
 
+/** Textes proposés à la saisie : décimaux sans arrondi (DEC-33), poids (entier) formaté. */
 function textesNumeriques(fiche: EtatFragrimerEntete): Record<ChampNumerique, string> {
-  return Object.fromEntries(CHAMPS_NUMERIQUES.map((champ) => [champ, formatNombre(fiche[champ])])) as Record<ChampNumerique, string>;
+  return Object.fromEntries(CHAMPS_NUMERIQUES.map((champ) => [champ, champ === 'PDSAAffecter' ? formatNombre(fiche[champ]) : texteDecimalSaisie(fiche[champ])])) as Record<ChampNumerique, string>;
 }
 
 function idDe(valeur: string): number | undefined {
@@ -257,6 +260,14 @@ export default function EtatsFranceAgrimerFiche() {
   const [typesAlcool, setTypesAlcool] = useState<TypeAlcool[]>([]);
   const [avis, setAvis] = useState<Avis | null>(null);
   const [questionRecalcul, setQuestionRecalcul] = useState<(() => void) | null>(null);
+  // Impression demandée après un enregistrement réussi : lancée une fois « Enregistré. » affiché (bImprimer).
+  const impressionDemandee = useRef(false);
+
+  useEffect(() => {
+    if (!impressionDemandee.current || avis?.texte !== ENREGISTRE) return;
+    impressionDemandee.current = false;
+    window.print();
+  }, [avis]);
 
   const lectureSeule = mode === 'Visu';
   const idEtat = fiche.IDETAT_FRAGRIMER_ENTETE;
@@ -324,10 +335,13 @@ export default function EtatsFranceAgrimerFiche() {
     setNombres((courants) => ({ ...courants, [champ]: valeur }));
   }
 
-  /** Fiche à écrire : saisie complétée des nombres tapés. */
+  /** Fiche à écrire : saisie complétée des nombres tapés (décimaux en chaîne au point, DEC-33 ; poids entier). */
   function ficheSaisie(): EtatFragrimerEntete {
     const complete: EtatFragrimerEntete = { ...fiche };
-    for (const champ of CHAMPS_NUMERIQUES) complete[champ] = nombreSaisi(nombres[champ]);
+    for (const champ of CHAMPS_NUMERIQUES) {
+      if (champ === 'PDSAAffecter') complete.PDSAAffecter = nombreSaisi(nombres.PDSAAffecter);
+      else complete[champ] = decimalSaisi(nombres[champ]);
+    }
     return complete;
   }
 
@@ -440,7 +454,8 @@ export default function EtatsFranceAgrimerFiche() {
 
   /**
    * Imprimer (RADImprime_Local) : en consultation, l'état s'imprime (ImprimerEtat) ; sinon la fiche est d'abord
-   * enregistrée (bImprimer, gclFiche:Validation(vrai)). Équivalent web : impression du navigateur.
+   * enregistrée (bImprimer, gclFiche:Validation(vrai)) : en création par creer, et l'impression n'est lancée qu'après
+   * « Enregistré. » ; un refus de l'API s'affiche et rien n'est imprimé. Équivalent web : impression du navigateur.
    * À reprendre : état d'origine selon le type d'état (Etat_FranceAgrimer_*, références FA_PV_* et FA_AU_*) : port
    * « produire un document » (lot L20, DEC-16).
    */
@@ -449,7 +464,9 @@ export default function EtatsFranceAgrimerFiche() {
       window.print();
       return;
     }
-    valider(() => window.print());
+    valider(() => {
+      impressionDemandee.current = true;
+    });
   }
 
   /** Modifier (Ctrl+M) (Passer_En_Modif) : la fiche consultée passe en modification ; sinon rien à faire. */

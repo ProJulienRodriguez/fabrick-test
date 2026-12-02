@@ -95,7 +95,18 @@ Origine : Fen_DRMDepot, fin d'initialisation → Gestion_DRM.Renvoi_DernierMoisV
     « Dévalider » grisé et calendrier (`Btn_Calendrier`) visible.
   - `prochainMoisDrm` : mois proposé à l'ouverture de l'édition de la DRM (dernier dépôt + 1 ; vide sans dépôt).
 - **Erreurs** : `400` « Le paramètre Dossier[Options] DRMDEPOTAAAAMM n'est pas défini comme un paramètre valide »
-  (l'origine ferme alors l'écran sans message) ; `501` sans base.
+  (l'origine ferme alors l'écran sans message).
+- **Sans base** (API en mémoire de la recette) : DRMDEPOTAAAAMM est tenu en mémoire par le lot, avec la valeur du jeu
+  d'essai du socle (« 202501 », socle.sql l. 119), lu et écrit avec les mêmes contrôles
+  (`infrastructure/recette/parametre-depot-drm-sans-base.ts`) ; les autres paramètres restent ceux du socle. À retirer
+  quand la doublure du socle (`core/socle/parametres-recette.ts`) portera ce paramètre.
+
+## Jeu d'essai sans base
+
+Sans base, les états FranceAgriMer 100 à 105, leurs sélections et le détail de l'annexe 100 sont amorcés en mémoire au
+démarrage (`infrastructure/recette/amorcage-jeu-essai.ts`, mêmes lignes que `database/jeu-essai/declarations-reglementaires.sql`).
+« Nouveau » lit SYS_PARAMS_DEFINITIONS, SYS_PARAMS_VALEURS et APPORT_TYPE, tables de `referentiel` et de
+`stocks-et-cuverie` : leur amorçage en mémoire revient à ces modules (DECISIONS-AUTRES-LOTS.md l. 1117).
 
 ## `POST /api/drm_compteurs_alcool_mensuel/valider-depot-drm` — « Valider (Entrée) »
 

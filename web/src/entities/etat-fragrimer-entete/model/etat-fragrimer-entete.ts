@@ -1,3 +1,6 @@
+/** Colonne décimale NUMERIC(24,6) : texte décimal au point (DEC-33, sans arrondi), ou nombre. */
+export type NombreDecimal = number | string;
+
 /** Table d'origine ETAT_FRAGRIMER_ENTETE : une ligne, telle que l'API la renvoie (/etat_fragrimer_entete). */
 export interface EtatFragrimerEntete {
   IDETAT_FRAGRIMER_ENTETE?: number;
@@ -9,11 +12,11 @@ export interface EtatFragrimerEntete {
   OBSERVATIONS?: string;
   Commentaire?: string;
   TypeMLV?: string;
-  ALCPAAffecter?: number;
-  VOLUMEAAffecter?: number;
+  ALCPAAffecter?: NombreDecimal;
+  VOLUMEAAffecter?: NombreDecimal;
   PDSAAffecter?: number;
-  CoefObtentionAlcool?: number;
-  AlcoolAObtenir?: number;
+  CoefObtentionAlcool?: NombreDecimal;
+  AlcoolAObtenir?: NombreDecimal;
   AideDistillation?: boolean;
   Experimentation?: boolean;
   Collecte?: boolean;
@@ -29,7 +32,7 @@ export interface EtatFragrimerEntete {
   TypeDeVin?: string;
   DATEHEURE_MODIFICATION?: string;
   ModeCalcul?: number;
-  AlcoolLivre?: number;
+  AlcoolLivre?: NombreDecimal;
   DateLivraison?: string;
 }
 

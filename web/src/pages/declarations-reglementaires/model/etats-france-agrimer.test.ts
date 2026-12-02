@@ -21,6 +21,8 @@ import {
   campagneEnCours,
   controlesAvantCreation,
   corpsFiche,
+  decimalSaisi,
+  texteDecimalSaisie,
   ficheVierge,
   libelleModeCalcul,
   libelleTypeEtat,
@@ -132,6 +134,14 @@ export function verifierEtatsFranceAgrimer(): void {
   attendre(ficheVierge(2025, 'XYZ') === undefined, 'création : code inconnu, pas de fiche');
   const corps = corpsFiche({ IDETAT_FRAGRIMER_ENTETE: 4, LIBELLE: 'X', DATEHEURE_MODIFICATION: 'd', Commentaire: '' });
   attendre(Object.keys(corps).join() === 'LIBELLE', 'corps sans identifiant, date de mise à jour ni valeur vide');
+  const relu = corpsFiche({ Campagne: '2025', IDAPPORT_TYPE: '3', DateEtat: '2025-03-01T00:00:00.000Z', AlcoolLivre: '12.500000', SoldeAnnexe: false, ...{ NOM_APPORT: 'joint' } } as never);
+  attendre(
+    relu.Campagne === 2025 && relu.IDAPPORT_TYPE === 3 && relu.DateEtat === '2025-03-01' && relu.AlcoolLivre === '12.500000' && relu.SoldeAnnexe === false && !('NOM_APPORT' in relu),
+    'corps aux types du schéma, décimal en chaîne (DEC-33), sans colonne étrangère',
+  );
+  attendre(decimalSaisi('1 840,50') === '1840.50' && decimalSaisi('0,123456789') === '0.123456789' && decimalSaisi('a') === undefined && decimalSaisi('') === undefined, 'saisie décimale en chaîne au point, sans arrondi (DEC-33)');
+  attendre(corpsFiche({ ALCPAAffecter: 3.25 }).ALCPAAffecter === '3.25', 'décimal numérique envoyé en chaîne');
+  attendre(texteDecimalSaisie('1840.500000') === '1840,5' && texteDecimalSaisie(3) === '3' && texteDecimalSaisie(undefined) === '', 'décimal proposé à la saisie sans arrondi');
   attendre(nombreSaisi('1 840,50') === 1840.5 && nombreSaisi('') === undefined && nombreSaisi('a') === undefined, 'saisie numérique');
   const selections = [{ e: 4 }, { e: 5 }];
   attendre(lignesSelectionASupprimer(selections, 4, (l) => l.e, false).length === 1, 'sélection vidée : lignes de l\'état supprimées');

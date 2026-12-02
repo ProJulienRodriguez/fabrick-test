@@ -50,6 +50,7 @@ import {
   type LigneProduitDti,
   type SaisieDti,
 } from '../model/dti';
+import './declarations-reglementaires.css';
 
 /**
  * Page « DTI + », lot L3 — Déclarations réglementaires : document d'accompagnement d'une expédition (DAE, DSA,

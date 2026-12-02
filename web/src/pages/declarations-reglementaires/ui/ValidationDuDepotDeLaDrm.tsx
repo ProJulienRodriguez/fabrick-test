@@ -27,6 +27,7 @@ import { useGateway } from '../../../shared/di';
 import { fermer, ouvrir } from '../../../shared/router';
 import { DialogueSaisie, Message, QuestionOuiNon } from '../../../shared/ui';
 import { corpsValiderDepot, estAaaamm, libelleAaaamm, titreDepot } from '../model/depot-drm';
+import './declarations-reglementaires.css';
 
 /** Délai entre « Enregistré. » et la fermeture de la page (le `ferme()` d'origine), comme les autres pages. */
 const DELAI_FERMETURE_MS = 1200;

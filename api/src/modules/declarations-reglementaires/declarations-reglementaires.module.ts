@@ -1,4 +1,7 @@
-import { Module } from '@nestjs/common';
+import { Module, type Provider } from '@nestjs/common';
+import { ParametresPort } from '../../core/socle/ports-du-socle';
+import { ParametreDepotDrmSansBase } from './infrastructure/recette/parametre-depot-drm-sans-base';
+import { AmorcageJeuEssaiDeclarationsReglementaires, JEU_ESSAI_EN_MEMOIRE } from './infrastructure/recette/amorcage-jeu-essai';
 import { hasDatabase } from '../../core/persistence/database';
 import { EtatFragrimerEnteteService } from './application/etat-fragrimer-entete.service';
 import { EtatFragrimerEnteteRepository } from './application/ports/etat-fragrimer-entete.repository';
@@ -24,7 +27,7 @@ import { DrmCompteursAlcoolMensuelService } from './application/drm-compteurs-al
 import { DrmCompteursAlcoolMensuelRepository } from './application/ports/drm-compteurs-alcool-mensuel.repository';
 import { InMemoryDrmCompteursAlcoolMensuelRepository, PgDrmCompteursAlcoolMensuelRepository } from './infrastructure/persistence/drm-compteurs-alcool-mensuel.repository';
 import { DrmCompteursAlcoolMensuelController } from './presentation/http/drm-compteurs-alcool-mensuel.controller';
-import { FOURNISSEURS_DU_SOCLE } from '../../core/socle/fournisseurs';
+import { FOURNISSEURS_DU_SOCLE, parametresSansOuAvecBase } from '../../core/socle/fournisseurs';
 import { DepotDrmService } from './application/depot-drm.service';
 import { ReferentielsLusPort } from './application/ports/referentiels-lus.port';
 import { ReferentielsLusEnMemoire, ReferentielsLusSurBase } from './infrastructure/persistence/referentiels-lus.adapter';
@@ -40,6 +43,18 @@ import {
   StockAuDrmEnMemoire,
   StockAuDrmNonBranche,
 } from './infrastructure/persistence/donnees-drm.adapter';
+
+/** Fournisseur Nest du jeton `jeton` ? */
+function estFournisseurDe(fournisseur: Provider, jeton: unknown): boolean {
+  return typeof fournisseur === 'object' && 'provide' in fournisseur && fournisseur.provide === jeton;
+}
+
+/** Port « paramètres » du socle (base, doublure de recette ou non branché), une instance pour le module. */
+let parametresSocle: ParametresPort | undefined;
+function parametresDuSocle(): ParametresPort {
+  parametresSocle ??= parametresSansOuAvecBase();
+  return parametresSocle;
+}
 
 /** Sans base : opérations en mémoire (aucune), partagées par les lectures et le stock au. */
 const lecturesEnMemoire = new LecturesDrmEnMemoire();
@@ -109,7 +124,15 @@ const lecturesEnMemoire = new LecturesDrmEnMemoire();
         hasDatabase() ? new CompteursMensuelsDrmSurBase() : new CompteursMensuelsDrmSurDepot(depot),
     },
     // Ports du socle : paramètres (DRMDEPOTAAAAMM, TypeApport), autorisation de niveau ([COM-R6]), horloge.
-    ...FOURNISSEURS_DU_SOCLE,
+    ...FOURNISSEURS_DU_SOCLE.filter((fournisseur) => !estFournisseurDe(fournisseur, ParametresPort)),
+    {
+      // Paramètres du socle ; sans base (API en mémoire), DRMDEPOTAAAAMM tenu en mémoire avec la valeur du jeu d'essai.
+      provide: ParametresPort,
+      useFactory: (): ParametresPort => (hasDatabase() ? parametresDuSocle() : new ParametreDepotDrmSansBase(parametresDuSocle())),
+    },
+    // Jeu d'essai des états FranceAgriMer amorcé en mémoire sans base (avec une base : jeu-essai/declarations-reglementaires.sql).
+    { provide: JEU_ESSAI_EN_MEMOIRE, useFactory: (): boolean => !hasDatabase() },
+    AmorcageJeuEssaiDeclarationsReglementaires,
   ],
 })
 export class DeclarationsReglementairesModule {}

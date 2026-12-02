@@ -1,0 +1,14 @@
+/* Corrections visuelles propres aux écrans du lot L3 (le kit des maquettes n'est pas modifié). */
+
+/* Messages listés : le texte passe à la ligne au lieu d'être tronqué par « … ». */
+[data-page="validation-du-depot-de-la-drm"] .list__main strong {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* DTI : les colonnes de cartes ont le même écart que la grille des champs (24 px), pour aligner les bords gauches. */
+[data-page="dti"] .grid-2 {
+  column-gap: 24px;
+}
