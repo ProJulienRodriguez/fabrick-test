@@ -4,8 +4,9 @@
  * composants.tsx : classes du kit posées, toute prop HTML transmise. Chaque ajout est noté dans
  * web/DS-AJOUTS.md pour être repris dans le design system de Concevoir.
  */
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from 'react';
 import { classes } from './classes';
+import './ajouts.css';
 
 /** Props de Repli : celles de `<details>`, et le titre du `summary`. */
 export interface RepliProps extends Omit<ComponentPropsWithoutRef<'details'>, 'title'> {
@@ -22,16 +23,25 @@ export function Repli({ titre, className, children, ...reste }: Readonly<RepliPr
   );
 }
 
-/** Props de MenuDeroulant : celles de `<details>`, et le libellé du bouton qui l'ouvre. */
+/** Props de MenuDeroulant : celles de `<details>`, le libellé du bouton qui l'ouvre et la variante toujours ouverte. */
 export interface MenuDeroulantProps extends ComponentPropsWithoutRef<'details'> {
   libelle: ReactNode;
+  /** Menu toujours ouvert : le bouton ne le referme pas et la liste prend place dans le flux (`menu--ouvert`). */
+  toujoursOuvert?: boolean;
+}
+
+/** Empêche le `summary` de refermer un menu toujours ouvert (clic, Entrée ou Espace). */
+function garderOuvert(event: MouseEvent<HTMLElement>) {
+  event.preventDefault();
 }
 
 /** Menu d'actions secondaires (`details.menu`, `summary.btn`, `div.menu__list`) ; ses entrées sont des `Bouton` ou des liens `.btn`. */
-export function MenuDeroulant({ libelle, className, children, ...reste }: Readonly<MenuDeroulantProps>) {
+export function MenuDeroulant({ libelle, toujoursOuvert = false, className, children, open, ...reste }: Readonly<MenuDeroulantProps>) {
   return (
-    <details {...reste} className={classes('menu', className)}>
-      <summary className="btn btn--ghost btn--small">{libelle}</summary>
+    <details {...reste} open={toujoursOuvert || open} className={classes('menu', toujoursOuvert && 'menu--ouvert', className)}>
+      <summary className="btn btn--ghost btn--small" onClick={toujoursOuvert ? garderOuvert : undefined}>
+        {libelle}
+      </summary>
       <div className="menu__list">{children}</div>
     </details>
   );

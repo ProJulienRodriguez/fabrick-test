@@ -6,9 +6,15 @@ interface Props {
   libelle?: string;
   /** Entrées du menu : `Bouton` ou liens `.btn` (une suppression : `variante="danger"`). */
   children: ReactNode;
+  /** Menu toujours ouvert, liste dans le flux (variante `toujoursOuvert` de `MenuDeroulant`). */
+  toujoursOuvert?: boolean;
 }
 
 /** Menu des actions secondaires d'une barre ou d'un socle (`details.menu`), sans script. */
-export default function MenuActions({ libelle = "Plus d'actions", children }: Readonly<Props>) {
-  return <MenuDeroulant libelle={libelle}>{children}</MenuDeroulant>;
+export default function MenuActions({ libelle = "Plus d'actions", children, toujoursOuvert = false }: Readonly<Props>) {
+  return (
+    <MenuDeroulant libelle={libelle} toujoursOuvert={toujoursOuvert}>
+      {children}
+    </MenuDeroulant>
+  );
 }
