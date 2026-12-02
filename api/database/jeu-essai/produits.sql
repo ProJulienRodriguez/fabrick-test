@@ -65,6 +65,18 @@ SELECT n, 'F' || n, 'Famille d''essai n° ' || n, 'V'
 FROM generate_series(14200, 15200) AS n
 ON CONFLICT DO NOTHING;
 
+-- Types d'apport (APPORT_TYPE, liste « Liste des types d'apport ») : 1 005 lignes d'essai (identifiants 16000 à 17004),
+-- référencées par aucune composition, aucun contrat ni aucun apport :
+-- - [PRO-R8] (Table_APPORT_TYPE.Ouvre_Fiche, 1 000 lignes choisies ou plus → question) : Ctrl+A choisit toute la liste ;
+--   il en reste plus de 1 000 même après les suppressions des autres scénarios ;
+-- - Supprimer (Suppr) : la dernière ligne de la première page (50 lignes, par identifiant croissant) est l'une d'elles,
+--   donc supprimable ; les types 14000 et 14001, liés à une composition, montrent le refus de la base.
+-- Mode de calcul 2 (à partir des apports), base 1 (premier apport) : fiche correcte pour Controle_Fiche_Local.
+INSERT INTO "APPORT_TYPE" ("IDAPPORT_TYPE", "CODE", "LIBELLE", "IDAPPORT_FAMILLE", "SANSCONTRAT", "MODEECH", "BPDAPP", "NBRMOIS", "CodeFrAgriMer")
+SELECT n, 'L14-T' || n, 'Type d''apport d''essai n° ' || n, 14100, FALSE, 2, 1, 1, 'E' || (n % 1000)
+FROM generate_series(16000, 17004) AS n
+ON CONFLICT DO NOTHING;
+
 -- Séquences : les identifiants attribués ensuite par l'application ne croisent pas ceux du jeu d'essai.
 SELECT setval(pg_get_serial_sequence('"PRODUITS_DOUANES"', 'IDPRODUITS_DOUANES'), (SELECT MAX("IDPRODUITS_DOUANES") FROM "PRODUITS_DOUANES"));
 SELECT setval(pg_get_serial_sequence('"PRODUITS"', 'IDPRODUITS'), (SELECT MAX("IDPRODUITS") FROM "PRODUITS"));
