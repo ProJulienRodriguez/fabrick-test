@@ -1,0 +1,5 @@
+/* Liste des familles produits : plus de 1 000 lignes. Ctrl+A choisit toute la liste ; le fondu de couleur du kit,
+   appliqué alors à toutes les cellules à la fois, fige la page le temps de l'animation : pas de fondu sur cette liste. */
+[data-page='liste-des-familles-produits'] .table td {
+  transition: none;
+}

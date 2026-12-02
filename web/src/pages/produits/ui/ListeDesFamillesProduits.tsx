@@ -1,196 +1,424 @@
-import { useEffect, useState } from 'react';
-import { sysParamsValeursGateway } from '../../../entities/sys-params-valeurs';
-import { societeGateway } from '../../../entities/societe';
-import { sysParamsDefinitionsGateway } from '../../../entities/sys-params-definitions';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import './liste-des-familles-produits.css';
+import { famillesProduitsGateway, type FamillesProduits } from '../../../entities/familles-produits';
 import { useGateway } from '../../../shared/di';
-import { fermer, ouvrir } from '../../../shared/router';
+import { fermer, ouvrir, useDialogues } from '../../../shared/router';
+import { BarreOutils, Badge, Bouton, Carte, CarteEnTete, CartePied, CarteTitre, Espace, FilAriane, Icone, Montant, Tableau, Vide, ZoneTableau } from '../../../shared/ds';
+import { BoutonSelectionner, Dialogue, Message, MessagesEcran, formatNombre, type MessageDocumente } from '../../../shared/ui';
+import {
+  AUCUNE_LIGNE_FAMILLE_PRODUIT,
+  QUESTION_SUPPRESSION_FAMILLE_PRODUIT,
+  SEUIL_FAMILLES_PRODUIT_NOMBREUSES,
+  SUPPRESSION_REFUSEE_FAMILLE_PRODUIT,
+  VERBE_SUPPRESSION_FAMILLE_PRODUIT,
+  aucuneFamilleProduitChoisie,
+  basculerFamilleProduit,
+  demandeConfirmationFamillesProduit,
+  famillesProduitChoisiesDansLOrdre,
+  idFamilleProduit,
+  libelleNombreFamillesProduit,
+  questionFamillesProduitNombreuses,
+  trierFamillesProduit,
+  type ModeFamilleProduit,
+} from '../model/liste-familles-produits';
 
 /**
- * Écran d'origine Liste des familles produits (« Liste des familles produits »), lot L14 — Produits.
- * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
- * règles et effets à reprendre en commentaire.
+ * Liste des familles produits (page `#/liste-des-familles-produits`, fenêtre d'origine Liste des familles produits sur le
+ * modèle Modele_Table_Mere), lot L14 — Produits. Lignes de FAMILLES_PRODUITS lues par le port de l'entité
+ * familles-produits ; la « Somme » est le nombre de familles affichées.
+ *
+ * Contrôles du modèle sans effet sur cette liste :
+ * - Règle d'origine : [PRO-R32] Ouvre_Fiche « Création » : BDD.Controle_Avant_Modifications(FAMILLES_PRODUITS, "", 1) ne
+ *   contrôle que PARTS_HISTORIQUE_MVT, APPORT_TRANSFERT et PREFACTURES_ENTETES (docs/origine/procedures.md) ; pour
+ *   FAMILLES_PRODUITS elle renvoie Vrai : la fiche s'ouvre toujours.
+ * - [COM-R1], [COM-R2], [COM-R6] : contrôles des transferts d'apports (APPORT_TRANSFERT) et mot de passe, hors
+ *   périmètre de cette table (DECISIONS.md).
+ * - [COM-R3] à [COM-R5], [COM-R7] : lectures des paramètres d'affichage du socle (DEC-13), pas faites par l'écran.
+ * - [COM-R8] MDIFenetre_En_Cours : fenêtres MDI du poste, sans équivalent ; la fiche s'ouvre en dialogue.
+ * - [COM-R9], [COM-R10] Bloque_Enregistrement : remplacé par le contrôle de version du serveur (DEC-26).
+ * Page ouverte par son adresse, jamais en sélection : « Sélectionner » est masqué.
+ * À reprendre : raccourcis clavier Inser, Ctrl+M, Suppr, Ctrl+P, Ctrl+G annoncés (`aria-keyshortcuts`), non branchés.
  */
-export default function ListeDesFamillesProduits() {
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const change = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
-  const sysParamsValeurs = useGateway(sysParamsValeursGateway);
-  const societe = useGateway(societeGateway);
-  const sysParamsDefinitions = useGateway(sysParamsDefinitionsGateway);
-  // Lignes lues à l'ouverture, par chemin d'API.
-  const [lists, setLists] = useState<Record<string, Array<Record<string, unknown>>>>({});
 
-  useEffect(() => {
-    const sources: Array<[string, () => Promise<unknown[]>]> = [["/sys_params_valeurs", () => sysParamsValeurs.list()], ["/societe", () => societe.list()], ["/sys_params_definitions", () => sysParamsDefinitions.list()]];
-    for (const [path, load] of sources) {
-      load()
-        .then((found) => setLists((current) => ({ ...current, [path]: found as Array<Record<string, unknown>> })))
-        .catch((cause: Error) => setMessage(cause.message));
+const PAGE = 'liste-des-familles-produits';
+const FICHE = 'liste-des-familles-produits-fiche';
+
+/** Ouverture en sélection : jamais pour une page ouverte par son adresse. */
+const OUVERTURE_EN_SELECTION = false;
+
+const MESSAGES: MessageDocumente[] = [
+  { nature: 'Erreur', texte: AUCUNE_LIGNE_FAMILLE_PRODUIT, contexte: 'Modifier (Ctrl+M), Consulter, Supprimer (Suppr) · aucune ligne choisie' },
+  { nature: 'Question', texte: questionFamillesProduitNombreuses(SEUIL_FAMILLES_PRODUIT_NOMBREUSES), contexte: 'Modifier (Ctrl+M), Consulter · 1 000 lignes choisies ou plus' },
+  { nature: 'Question', texte: QUESTION_SUPPRESSION_FAMILLE_PRODUIT, contexte: 'Supprimer (Suppr) · « Supprimer » ou « Ne pas Supprimer »' },
+  { nature: 'Information', texte: `${SUPPRESSION_REFUSEE_FAMILLE_PRODUIT} Détail technique du refus : [détail]`, contexte: 'Supprimer (Suppr) · refus de la base' },
+];
+
+type Ton = 'info' | 'succes' | 'erreur';
+
+function texte(valeur: unknown): string {
+  return valeur === undefined || valeur === null ? '' : String(valeur);
+}
+
+function messageErreur(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+function nombreFamillesProduit(nombre: number): string {
+  return libelleNombreFamillesProduit(nombre, formatNombre(nombre));
+}
+
+interface PropsLigne {
+  ligne: FamillesProduits;
+  choisie: boolean;
+  onChoisir: (id: number, ajout: boolean) => void;
+  onToutChoisir: () => void;
+  onConsulter: (id: number) => void;
+}
+
+/**
+ * Une ligne : clic pour la choisir seule, Ctrl+clic pour l'ajouter ou la retirer, Ctrl+A pour tout choisir, double-clic
+ * pour consulter. Mémorisée : un changement de sélection ne redessine que les lignes dont l'état change (plus de
+ * 1 000 familles).
+ */
+const LigneFamilleProduit = memo(function LigneFamilleProduit({ ligne, choisie, onChoisir, onToutChoisir, onConsulter }: Readonly<PropsLigne>) {
+  const id = idFamilleProduit(ligne);
+
+  function auClavier(event: KeyboardEvent<HTMLTableRowElement>) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      onToutChoisir();
+      return;
     }
-  }, []);
-
-  async function nouveauInser() {
-    // Règle d'origine : [PRO-R32] si sModeOuverture = "Création" ET PAS BDD.Controle_Avant_Modifications(sNomFic, "", 1) → le traitement est interrompu
-    // Règle d'origine : [COM-R1] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0 → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements créées automatiquement) » est affiché
-    // Règle d'origine : [COM-R2] si sTable = APPORT_TRANSFERT..Nom ET nAction DANS 3 ET Apports_Procedures.Transfert_Avec_Relogement_Prod() ET PAS (FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE = 0) ET HLitRecherchePremier(OPERATIONS_ENTETES, IDOPERATIONS_ENTETES, FicDonnees_Controle_Avant_Suppression.FicDonnees.IDOPERATIONS_ENTETES_SORTIE) ET PAS Gestion_DRM.Controle_DepotDRM(OPERATIONS_ENTETES.AAAAMM, Vrai) → le message « Transfert N° [FicDonnees_Controle_Avant_Suppression.FicDonnees.IDAPPORT_TRANSFERT] La suppression des transferts d'apports n'est pas possible (opérations de relogements crées automatiquement sur un mois dont la DRM est clôturé) » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R6] si Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> "" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande) → le message « Accès protégé niveau [nNiveauDemande] refusé. » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Info
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-familles-produits-fiche");
-  }
-
-  async function modifierCtrlM() {
-    // Règle d'origine : [PRO-R33] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [PRO-R34] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-familles-produits-fiche");
-  }
-
-  async function supprimerSuppr() {
-    // Règle d'origine : [PRO-R35] si TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [PRO-R36] si PAS (TableSelectOccurrence(sTable) = 0) ET Dialogue("%1", sMessage, sVerbeConfirmation) = 1 ET OngletTable = 1 ET PAS ExécuteTraitement("BDD.Controle_Avant_Modifications", trtProcédureProjet, sNomFic, sFiltre, 3) → le traitement est interrompu
-    // Règle d'origine : [COM-R9] si HNumEnr(sTable) > 0 ET HErreurBlocage() ET PAS (bBlocageObligatoire) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R10] si HNumEnr(sTable) > 0 ET PAS (HEtat() = hEtatActif) → `Bloque_Enregistrement` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : suppression sNomFic (table absente du modèle)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : dialogue Info
-    // À reprendre : appel Supprimer
-    setMessage("« Supprimer (Suppr) » : à réaliser.");
-  }
-
-  async function imprimerCtrlP() {
-    // À reprendre : appel Imprimer
-    setMessage("« Imprimer (Ctrl+P) » : à réaliser.");
-  }
-
-  async function garderCtrlG() {
-    // À reprendre : appel Garder
-    setMessage("« Garder (Ctrl+G) » : à réaliser.");
-  }
-
-  async function fermerAction() {
-    // À reprendre : appel ferme
-    fermer();
-  }
-
-  async function consulter() {
-    // Règle d'origine : [PRO-R33] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET TableSelectOccurrence(sTable) = 0 → le message « Aucune ligne sélectionnée dans la liste en cours » est affiché
-    // Règle d'origine : [PRO-R34] si (sModeOuverture = "Modif" OU sModeOuverture = "Visu") ET PAS (TableSelectOccurrence(sTable) = 0) ET TableSelectOccurrence(sTable) >= 1000 ET Dialogue("Vous avez demandé à passer en modification sur %1 fiche(s). Cette opération peut être relativement longue.", nNombreLigne) = 2 → le message « Vous avez demandé à passer en modification sur [nNombreLigne] fiche(s). Cette opération peut être relativement longue. » est affiché
-    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [COM-R8] si sAlias = "" → `MDIFenetre_En_Cours` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // À reprendre : dialogue Erreur
-    // À reprendre : dialogue Dialogue
-    // À reprendre : dialogue info
-    // À reprendre : appel Ouvre_Fiche
-    ouvrir("liste-des-familles-produits-fiche");
-  }
-
-  async function toutVoir() {
-    // À reprendre : appel ToutVoir
-    setMessage("« Tout Voir » : à réaliser.");
-  }
-
-  async function selectionner() {
-    // À reprendre : appel Genere_Filtre
-    // À reprendre : appel ferme
-    fermer();
+    if (id !== undefined && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      onChoisir(id, event.ctrlKey || event.metaKey);
+    }
   }
 
   return (
-    <section className="screen" data-page={"liste-des-familles-produits"}>
-      <h1>{"Liste des familles produits"}</h1>
-      <form className="form" onSubmit={(event) => event.preventDefault()}>
-        <label className="field">
-          <span>{"Identifiant de FAMILLES_PRODUITS"}</span>
-          <input value={values["IDFAMILLES_PRODUITS"] ?? ''} onChange={(event) => change("IDFAMILLES_PRODUITS", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Code"}</span>
-          <input value={values["CODE_FAMILLE"] ?? ''} onChange={(event) => change("CODE_FAMILLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Libellé"}</span>
-          <input value={values["LIBELLE"] ?? ''} onChange={(event) => change("LIBELLE", event.target.value)} />
-        </label>
-        <label className="field">
-          <span>{"Somme"}</span>
-          <input value={values["Colonne1"] ?? ''} onChange={(event) => change("Colonne1", event.target.value)} />
-        </label>
-      </form>
-      {Object.entries(lists)
-        .filter(([, rows]) => rows.length > 0)
-        .map(([path, rows]) => (
-          <table key={path} className="table">
-            <caption>{path}</caption>
+    <tr
+      className={choisie ? 'is-selected' : undefined}
+      aria-selected={choisie}
+      tabIndex={0}
+      onClick={(event) => id !== undefined && onChoisir(id, event.ctrlKey || event.metaKey)}
+      onDoubleClick={() => id !== undefined && onConsulter(id)}
+      onKeyDown={auClavier}
+    >
+      <td className="table__num">{texte(ligne.IDFAMILLES_PRODUITS)}</td>
+      <td>
+        <strong>{texte(ligne.CODE_FAMILLE)}</strong>
+      </td>
+      <td>{texte(ligne.LIBELLE)}</td>
+    </tr>
+  );
+});
+
+export default function ListeDesFamillesProduits() {
+  const port = useGateway(famillesProduitsGateway);
+  const [lignes, setLignes] = useState<FamillesProduits[]>([]);
+  const [selection, setSelection] = useState<number[]>([]);
+  /** Lignes gardées (« Garder (Ctrl+G) ») : la liste n'affiche qu'elles jusqu'à « Tout Voir ». */
+  const [gardees, setGardees] = useState<number[] | null>(null);
+  const [questionLongue, setQuestionLongue] = useState<{ mode: ModeFamilleProduit; ids: number[] } | null>(null);
+  const [suppression, setSuppression] = useState<number[] | null>(null);
+  const [avis, setAvis] = useState<{ texte: string; ton: Ton } | null>(null);
+  /** La page ne s'annonce (`data-page`) qu'avec ses lignes. */
+  const [prete, setPrete] = useState(false);
+  const dialogues = useDialogues();
+  const ficheOuverte = dialogues.some((ouvert) => ouvert.route === FICHE);
+
+  const affichees = useMemo(() => {
+    if (gardees === null) return lignes;
+    const ensemble = new Set(gardees);
+    return lignes.filter((ligne) => ensemble.has(idFamilleProduit(ligne) ?? -1));
+  }, [lignes, gardees]);
+  const ensembleChoisi = useMemo(() => new Set(selection), [selection]);
+  const choisies = useMemo(() => famillesProduitChoisiesDansLOrdre(affichees, ensembleChoisi), [affichees, ensembleChoisi]);
+
+  async function charger() {
+    try {
+      setLignes(trierFamillesProduit(await port.list()));
+    } catch (cause) {
+      setAvis({ texte: messageErreur(cause), ton: 'erreur' });
+    } finally {
+      setPrete(true);
+    }
+  }
+
+  useEffect(() => {
+    void charger();
+  }, []);
+
+  const choisir = useCallback((id: number, ajout: boolean) => {
+    setSelection((courante) => basculerFamilleProduit(courante, id, ajout));
+  }, []);
+
+  /** Ctrl+A : toutes les lignes affichées sont choisies. */
+  function toutChoisir() {
+    setSelection(affichees.map(idFamilleProduit).filter((id): id is number => id !== undefined));
+  }
+
+  /** Ouverture de la fiche au-dessus de la liste ; à sa fermeture, la liste est relue. */
+  function afficherFiche(mode: ModeFamilleProduit, ids: number[]) {
+    if (ficheOuverte) return;
+    setAvis(null);
+    ouvrir(FICHE, { mode, ids }, () => void charger());
+  }
+
+  /**
+   * Origine (Ouvre_Fiche « Modif » / « Visu »).
+   * Règle d'origine : [PRO-R33] aucune ligne sélectionnée → « Aucune ligne sélectionnée dans la liste en cours ».
+   * Règle d'origine : [PRO-R34] 1 000 lignes sélectionnées ou plus → question ; « Passer » ouvre la fiche,
+   * « Ne pas passer » (2) arrête.
+   */
+  function ouvrirSelection(mode: ModeFamilleProduit) {
+    if (aucuneFamilleProduitChoisie(choisies.length)) {
+      setAvis({ texte: AUCUNE_LIGNE_FAMILLE_PRODUIT, ton: 'erreur' });
+      return;
+    }
+    if (demandeConfirmationFamillesProduit(choisies.length)) {
+      setAvis(null);
+      setQuestionLongue({ mode, ids: choisies });
+      return;
+    }
+    afficherFiche(mode, choisies);
+  }
+
+  /** Origine (Ouvre_Fiche « Création ») ; [PRO-R32] sans effet pour FAMILLES_PRODUITS (voir l'en-tête). */
+  function nouveau(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    afficherFiche('Création', []);
+  }
+
+  function modifier(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Modif');
+  }
+
+  function consulter(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    ouvrirSelection('Visu');
+  }
+
+  /** Double-clic sur une ligne : « Consulter ». */
+  function consulterLaLigne(id: number) {
+    setSelection([id]);
+    afficherFiche('Visu', [id]);
+  }
+
+  /**
+   * Origine (Supprimer, volet « Liste ») : table vide, rien (EstVide) ; [PRO-R35] aucune ligne → message ; sinon
+   * [PRO-R36] la question « Confirmez vous la suppression des lignes sélectionnées ? » (« Supprimer » / « Ne pas Supprimer »).
+   */
+  function supprimer() {
+    if (affichees.length === 0) return;
+    if (aucuneFamilleProduitChoisie(choisies.length)) {
+      setAvis({ texte: AUCUNE_LIGNE_FAMILLE_PRODUIT, ton: 'erreur' });
+      return;
+    }
+    setAvis(null);
+    setSuppression(choisies);
+  }
+
+  /**
+   * Réponse « Supprimer » : [PRO-R36] le contrôle avant suppression renvoie Vrai pour FAMILLES_PRODUITS ; chaque ligne
+   * choisie est supprimée ; au premier refus (famille utilisée par un produit), message d'origine et arrêt ;
+   * la liste est relue.
+   */
+  async function confirmerSuppression() {
+    const ids = suppression ?? [];
+    setSuppression(null);
+    let refus: unknown = null;
+    for (const id of ids) {
+      try {
+        await port.remove(String(id));
+      } catch (cause) {
+        refus = cause;
+        break;
+      }
+    }
+    setSelection([]);
+    await charger();
+    if (refus === null) setAvis({ texte: 'Enregistré.', ton: 'succes' });
+    else setAvis({ texte: `${SUPPRESSION_REFUSEE_FAMILLE_PRODUIT} Détail technique du refus : ${messageErreur(refus)}`, ton: 'erreur' });
+  }
+
+  /** Origine (Imprimer) : impression de la table, par le navigateur. */
+  function imprimer() {
+    window.print();
+  }
+
+  /** Origine (Garder) : la liste est relancée sur les seules lignes choisies, jusqu'à « Tout Voir ». */
+  function garder() {
+    if (choisies.length === 0) return;
+    setGardees(choisies);
+  }
+
+  /** Origine (ToutVoir) : filtre retiré, liste relue. */
+  function toutVoir() {
+    setGardees(null);
+    void charger();
+  }
+
+  /** Origine (BtnOK) : rend les identifiants choisis, séparés par « | ». */
+  function selectionner() {
+    if (choisies.length === 0) return;
+    fermer(choisies.join('|'));
+  }
+
+  /** Origine (Fermer) : la liste se ferme ; une fiche ouverte au-dessus d'elle aussi. */
+  function fermerLaListe() {
+    if (ficheOuverte) fermer();
+    fermer();
+  }
+
+  /** Rappels stables passés aux lignes mémorisées : ils appellent la version courante des actions. */
+  const actionsLigne = useRef({ toutChoisir, consulterLaLigne });
+  actionsLigne.current = { toutChoisir, consulterLaLigne };
+  const toutChoisirDepuisLigne = useCallback(() => actionsLigne.current.toutChoisir(), []);
+  const consulterDepuisLigne = useCallback((id: number) => actionsLigne.current.consulterLaLigne(id), []);
+
+  if (!prete) return <div aria-busy="true" />;
+
+  return (
+    <div data-page={PAGE}>
+      <FilAriane aria-label="Fil d'Ariane">
+        <a href="#/ecran-principal">Accueil</a>
+        <span aria-current="page">Liste des familles produits</span>
+      </FilAriane>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Liste des familles produits</h1>
+          <p className="page-subtitle">Familles de produits : code et libellé.</p>
+        </div>
+      </div>
+      {avis && <Message texte={avis.texte} ton={avis.ton} />}
+      <Carte aria-labelledby="t-liste-familles-produits">
+        <CarteEnTete>
+          <CarteTitre id="t-liste-familles-produits">Familles de produits</CarteTitre>
+          <Badge>{`${nombreFamillesProduit(affichees.length)} ${affichees.length > 1 ? 'affichées' : 'affichée'}`}</Badge>
+        </CarteEnTete>
+        <BarreOutils>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Insert" onClick={nouveau}>
+            <Icone nom="plus" />
+            Nouveau (Inser)
+          </a>
+          <a className="btn btn--small" href={`#/${PAGE}`} aria-keyshortcuts="Control+M" onClick={modifier}>
+            <Icone nom="edit" />
+            Modifier (Ctrl+M)
+          </a>
+          <a className="btn btn--ghost btn--small" href={`#/${PAGE}`} onClick={consulter}>
+            <Icone nom="file" />
+            Consulter
+          </a>
+          <Bouton variante="fantome" taille="petit" onClick={toutVoir}>
+            <Icone nom="refresh" />
+            Tout Voir
+          </Bouton>
+          <Espace />
+          <Bouton variante="fantome" taille="petit" aria-keyshortcuts="Control+P" onClick={imprimer}>
+            <Icone nom="print" />
+            Imprimer (Ctrl+P)
+          </Bouton>
+          <Bouton variante="fantome" taille="petit" aria-keyshortcuts="Control+G" onClick={garder}>
+            <Icone nom="filter" />
+            Garder (Ctrl+G)
+          </Bouton>
+          <Bouton variante="danger" taille="petit" aria-keyshortcuts="Delete" onClick={supprimer}>
+            <Icone nom="trash" />
+            Supprimer (Suppr)
+          </Bouton>
+        </BarreOutils>
+        <ZoneTableau>
+          <Tableau>
+            <caption>Familles de produits (Ctrl+clic pour choisir plusieurs lignes ou retirer une ligne du choix)</caption>
             <thead>
               <tr>
-                {Object.keys(rows[0]).map((key) => (
-                  <th key={key}>{key}</th>
-                ))}
+                <th scope="col" className="table__num" aria-sort="ascending">
+                  Identifiant de FAMILLES_PRODUITS
+                </th>
+                <th scope="col">Code</th>
+                <th scope="col">Libellé</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  {Object.keys(rows[0]).map((key) => (
-                    <td key={key}>{String(row[key] ?? '')}</td>
-                  ))}
-                </tr>
-              ))}
+              {affichees.map((ligne) => {
+                const id = idFamilleProduit(ligne);
+                return (
+                  <LigneFamilleProduit
+                    key={texte(ligne.IDFAMILLES_PRODUITS)}
+                    ligne={ligne}
+                    choisie={id !== undefined && ensembleChoisi.has(id)}
+                    onChoisir={choisir}
+                    onToutChoisir={toutChoisirDepuisLigne}
+                    onConsulter={consulterDepuisLigne}
+                  />
+                );
+              })}
             </tbody>
-          </table>
-        ))}
-      <div className="actions">
-        <button type="button" onClick={() => void nouveauInser()}>
-          {"Nouveau (Inser)"}
-        </button>
-        <button type="button" onClick={() => void modifierCtrlM()}>
-          {"Modifier (Ctrl+M)"}
-        </button>
-        <button type="button" onClick={() => void supprimerSuppr()}>
-          {"Supprimer (Suppr)"}
-        </button>
-        <button type="button" onClick={() => void imprimerCtrlP()}>
-          {"Imprimer (Ctrl+P)"}
-        </button>
-        <button type="button" onClick={() => void garderCtrlG()}>
-          {"Garder (Ctrl+G)"}
-        </button>
-        <button type="button" onClick={() => void fermerAction()}>
-          {"Fermer"}
-        </button>
-        <button type="button" onClick={() => void consulter()}>
-          {"Consulter"}
-        </button>
-        <button type="button" onClick={() => void toutVoir()}>
-          {"Tout Voir"}
-        </button>
-        <button type="button" onClick={() => void selectionner()}>
-          {"Sélectionner"}
-        </button>
-      </div>
-      {message && <p className="message">{message}</p>}
-    </section>
+          </Tableau>
+        </ZoneTableau>
+        {affichees.length === 0 && <Vide>Aucune famille de produits à afficher.</Vide>}
+      </Carte>
+      <MessagesEcran titre="Messages de la liste des familles produits" messages={MESSAGES} />
+      <CartePied>
+        <span className="muted">Somme</span>
+        <Montant>
+          <strong>{nombreFamillesProduit(affichees.length)}</strong>
+        </Montant>
+        <Espace />
+        <BoutonSelectionner visible={OUVERTURE_EN_SELECTION} onClick={selectionner} />
+        <Bouton onClick={fermerLaListe}>
+          <Icone nom="x" />
+          Fermer
+        </Bouton>
+      </CartePied>
+      {questionLongue && (
+        <Dialogue
+          titre={questionLongue.mode === 'Visu' ? 'Consulter' : 'Modifier (Ctrl+M)'}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setQuestionLongue(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setQuestionLongue(null)}>
+                Ne pas passer
+              </Bouton>
+              <Bouton
+                variante="principal"
+                onClick={() => {
+                  const { mode, ids } = questionLongue;
+                  setQuestionLongue(null);
+                  afficherFiche(mode, ids);
+                }}
+              >
+                Passer
+              </Bouton>
+            </>
+          }
+        >
+          {/* Question d'origine (Ouvre_Fiche), affichée dans `.message` comme tout message de l'écran. */}
+          <Message texte={questionFamillesProduitNombreuses(questionLongue.ids.length)} ton="avertissement" />
+        </Dialogue>
+      )}
+      {suppression && (
+        <Dialogue
+          titre={QUESTION_SUPPRESSION_FAMILLE_PRODUIT}
+          icone="i-alert"
+          ton="warning"
+          onFermer={() => setSuppression(null)}
+          actions={
+            <>
+              <Bouton variante="fantome" autoFocus onClick={() => setSuppression(null)}>
+                {`Ne pas ${VERBE_SUPPRESSION_FAMILLE_PRODUIT}`}
+              </Bouton>
+              <Bouton variante="danger" onClick={() => void confirmerSuppression()}>
+                {VERBE_SUPPRESSION_FAMILLE_PRODUIT}
+              </Bouton>
+            </>
+          }
+        />
+      )}
+    </div>
   );
 }
