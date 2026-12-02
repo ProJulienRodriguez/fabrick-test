@@ -97,6 +97,18 @@ INSERT INTO "PRODUITS" ("IDPRODUITS", "CODE_PRODUIT", "LIBELLE", "IDPRODUITS_DOU
 VALUES (14004, 'L14-EDVP', 'Eau-de-vie d''essai (essai L14)', 14000, 18000, 'M', FALSE, 0, 0)
 ON CONFLICT DO NOTHING;
 
+-- Produits (PRODUITS, liste « Liste des produits ») : 1 005 lignes d'essai (identifiants 22000 à 23004), référencées
+-- par aucune composition, aucune opération ni aucun stock :
+-- - [PRO-R13] (Table_PRODUITS.Ouvre_Fiche, 1 000 lignes choisies ou plus → question) : Ctrl+A choisit toute la liste ;
+--   il en reste plus de 1 000 même après les suppressions des autres scénarios ;
+-- - Supprimer (Suppr) : la dernière ligne de la première page (50 lignes, par identifiant croissant) est l'une d'elles,
+--   donc supprimable ;
+-- - [PRO-R12], [PRO-R15] : la liste n'est pas vide, la question « Aucune ligne sélectionnée… » se pose sans ligne choisie.
+INSERT INTO "PRODUITS" ("IDPRODUITS", "CODE_PRODUIT", "LIBELLE", "IDPRODUITS_DOUANES", "IDFAMILLES_PRODUITS", "TypeMLV", "ESTINACTIF", "DEGRE_MIN", "DEGRE_MAX")
+SELECT n, 'L14-P' || n, 'Produit d''essai n° ' || n, 14000, 18001, 'V', FALSE, 7, 14
+FROM generate_series(22000, 23004) AS n
+ON CONFLICT DO NOTHING;
+
 -- Familles de produits de paiement (FAMILLES_PRODUITS_PAIEMENT, liste « Liste des familles de produits de paiement ») :
 -- trois familles nommées (identifiants 100 à 102), puis 1 002 lignes d'essai (identifiants 20000 à 21001) pour la règle
 -- [PRO-R29] (1 000 lignes choisies ou plus : question). La dernière (21001) n'est référencée nulle part : c'est celle que
