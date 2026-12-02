@@ -53,7 +53,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Ouvrir un fichier — règle COM-R254", { tag: ["@depend-appelant", "@regle-COM-R254"] }, async ({ page }) => {
+  test("Ouvrir un fichier — règle COM-R254", { tag: ["@attend-L2", "@depend-appelant", "@regle-COM-R254"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
@@ -63,7 +63,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(page.getByText("Le fichier à ouvrir n'est pas un fichier DTI+", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Ouvrir un fichier — règle COM-R256", { tag: ["@depend-appelant", "@regle-COM-R256"] }, async ({ page }) => {
+  test("Ouvrir un fichier — règle COM-R256", { tag: ["@attend-L2", "@depend-appelant", "@regle-COM-R256"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
@@ -171,7 +171,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R257", { tag: ["@depend-appelant", "@regle-COM-R257"] }, async ({ page }) => {
+  test("Valider — règle COM-R257", { tag: ["@attend-L2", "@depend-appelant", "@regle-COM-R257"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
@@ -273,7 +273,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R260", { tag: ["@depend-appelant", "@regle-COM-R260"] }, async ({ page }) => {
+  test("Valider — règle COM-R260", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R260"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
@@ -284,7 +284,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(page.getByText("La saisie des champs en rouge est obligatoire.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R261", { tag: ["@depend-appelant", "@regle-COM-R261"] }, async ({ page }) => {
+  test("Valider — règle COM-R261", { tag: ["@hors-perimetre", "@depend-appelant", "@regle-COM-R261"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
@@ -295,7 +295,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(page.getByText("La saisie des champs en rouge est obligatoire.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R262", { tag: ["@depend-appelant", "@regle-COM-R262"] }, async ({ page }) => {
+  test("Valider — règle COM-R262", { tag: ["@attend-L2", "@depend-appelant", "@regle-COM-R262"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
@@ -306,7 +306,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(page.getByText("La durée de Transport n'est pas au bon format .(Hnn ou Dnn)", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R263", { tag: ["@depend-appelant", "@regle-COM-R263"] }, async ({ page }) => {
+  test("Valider — règle COM-R263", { tag: ["@attend-L2", "@depend-appelant", "@regle-COM-R263"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
@@ -329,7 +329,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R265", { tag: ["@depend-appelant", "@regle-COM-R265"] }, async ({ page }) => {
+  test("Valider — règle COM-R265", { tag: ["@attend-L2", "@depend-appelant", "@regle-COM-R265"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
@@ -409,7 +409,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(page.getByText("Le pays d'origine est obligatoire pour les vins importés", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R266", { tag: ["@depend-appelant", "@regle-COM-R266"] }, async ({ page }) => {
+  test("Valider — règle COM-R266", { tag: ["@attend-L2", "@depend-appelant", "@regle-COM-R266"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
@@ -489,7 +489,7 @@ test.describe("Déclarations réglementaires › DTI +", { tag: ["@page-dti"] },
     await expect(page.getByText("La quantité doit être positive pour chaque produit", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Valider — règle COM-R269", { tag: ["@depend-appelant", "@regle-COM-R269"] }, async ({ page }) => {
+  test("Valider — règle COM-R269", { tag: ["@attend-L2", "@depend-appelant", "@regle-COM-R269"] }, async ({ page }) => {
     await page.goto("/#/dti");
     const ecran = page.locator("[data-page=\"dti\"]");
     await expect(ecran.first()).toBeVisible();
