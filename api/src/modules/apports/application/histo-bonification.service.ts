@@ -23,26 +23,13 @@ export class HistoBonificationService {
   }
 
   create(input: Partial<HistoBonification>): Promise<HistoBonification> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [clBonificationsApports/ValiderBonif/R1] FEN_APPLIQUER_BONIF_DEGRE › Valider : si tabApporteursBonif..Occurrence <= 0 → le message « Aucune bonification à appliquer » est affiché
-    // - [clBonificationsApports/ValiderBonif/R2] FEN_APPLIQUER_BONIF_DEGRE › Valider : si ouinon("Appliquer les bonifications à " + tabApporteursBonif..Occurrence + " apporteurs, sur " + nNbApports + " apports?") <> oui → le message « Appliquer les bonifications à [tabApporteursBonif..Occurrence] apporteurs, sur [nNbApports] apports? » est affiché
-    // - [clBonificationsApports/ValiderBonif/R3] FEN_APPLIQUER_BONIF_DEGRE › Valider : si HErreurBlocage() = Vrai ET OuiNon("Le verrouillage des apports a échoué", "Un autre poste doit être en train de travailler sur les apports", "Voulez vous réessayer?") <> Oui → le message « Le verrouillage des apports a échoué Un autre poste doit être en train de travailler sur les apports Voulez vous réessayer? » est affiché
-    // - [clBonificationsApports/ValiderBonif/R4] FEN_APPLIQUER_BONIF_DEGRE › Valider : si PAS monApport:m_FLAGANALYSE ET PAS (ZRechercheAvecBlocage(APPORTS..Nom, APPORTS.IDAPPORTS..Nom, monApport:m_IDAPPORTS)) → `monObjetBonif:ValiderBonif` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Procedures_Globales_ClientX/ZRechercheAvecBlocage/R1] FEN_APPLIQUER_BONIF_DEGRE › Valider : si PAS HLitRecherchePremier(sFichierHFSQL, sRubriqueID, nIdRecherche) → `ZRechercheAvecBlocage` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [clApporteurBonif/ADesRepartitions/R1] FEN_APPLIQUER_BONIF_DEGRE › Valider : si :tabApports..Occurrence = 0 → `monApporteur:ADesRepartitions` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [clREJETSIMPORTS/RejetFin/R1] FEN_APPLIQUER_BONIF_DEGRE › Valider : si TableauOccurrence(:ttabelements) > 0 → `monRejet:RejetFin` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règles d'origine : HISTO_BONIFICATION n'est écrite que par Appliquer la bonification de degré › Valider ([COM-R42] à
+    // [COM-R46], [COM-R12], [COM-R41]), traduite dans BonificationDegreService (POST /api/apports/bonification-degre).
     return this.repository.create(input);
   }
 
   async update(id: string, input: Partial<HistoBonification>): Promise<HistoBonification> {
-    // Règles d'origine relevées sur les écrans (à réécrire ici) :
-    // - [clBonificationsApports/ValiderBonif/R1] FEN_APPLIQUER_BONIF_DEGRE › Valider : si tabApporteursBonif..Occurrence <= 0 → le message « Aucune bonification à appliquer » est affiché
-    // - [clBonificationsApports/ValiderBonif/R2] FEN_APPLIQUER_BONIF_DEGRE › Valider : si ouinon("Appliquer les bonifications à " + tabApporteursBonif..Occurrence + " apporteurs, sur " + nNbApports + " apports?") <> oui → le message « Appliquer les bonifications à [tabApporteursBonif..Occurrence] apporteurs, sur [nNbApports] apports? » est affiché
-    // - [clBonificationsApports/ValiderBonif/R3] FEN_APPLIQUER_BONIF_DEGRE › Valider : si HErreurBlocage() = Vrai ET OuiNon("Le verrouillage des apports a échoué", "Un autre poste doit être en train de travailler sur les apports", "Voulez vous réessayer?") <> Oui → le message « Le verrouillage des apports a échoué Un autre poste doit être en train de travailler sur les apports Voulez vous réessayer? » est affiché
-    // - [clBonificationsApports/ValiderBonif/R4] FEN_APPLIQUER_BONIF_DEGRE › Valider : si PAS monApport:m_FLAGANALYSE ET PAS (ZRechercheAvecBlocage(APPORTS..Nom, APPORTS.IDAPPORTS..Nom, monApport:m_IDAPPORTS)) → `monObjetBonif:ValiderBonif` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [Procedures_Globales_ClientX/ZRechercheAvecBlocage/R1] FEN_APPLIQUER_BONIF_DEGRE › Valider : si PAS HLitRecherchePremier(sFichierHFSQL, sRubriqueID, nIdRecherche) → `ZRechercheAvecBlocage` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [clApporteurBonif/ADesRepartitions/R1] FEN_APPLIQUER_BONIF_DEGRE › Valider : si :tabApports..Occurrence = 0 → `monApporteur:ADesRepartitions` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // - [clREJETSIMPORTS/RejetFin/R1] FEN_APPLIQUER_BONIF_DEGRE › Valider : si TableauOccurrence(:ttabelements) > 0 → `monRejet:RejetFin` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règles d'origine : voir `create` (BonificationDegreService).
     const row = await this.repository.update(id, input);
     if (!row) throw new BusinessError('not_found', `HISTO_BONIFICATION ${id} introuvable`);
     return row;

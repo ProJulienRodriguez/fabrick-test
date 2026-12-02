@@ -1,1485 +1,1486 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fiche_APPORTS (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Fiche apport » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L15 — Apports] Fiche_APPORTS (« Fiche apport »)", () => {
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+test.describe("Apports › Fiche apport", { tag: ["@page-liste-des-apports-fiche"] }, () => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R1 : gclFiche:sRenvoyerModeFenetre() ~~ \"creation\" ET Gauche(SAI_Date, 6) <> Gauche(gDate, 6)", async ({ page }) => {
+  test("Actualiser — règle APP-R10", { tag: ["@regle-APP-R10"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    // SAI_DATE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    // « Date » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Le mois et l'année de l'apport ne correspond au mois et année en cours", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Le mois et l'année de l'apport ne correspond au mois et année en cours", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R2 : renvoi_periode_apport_valide(SCMB_Type.Combo_MC, sai_date) = Faux", async ({ page }) => {
+  test("Actualiser — règle APP-R11", { tag: ["@regle-APP-R11"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    // Combo_MC laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_MC laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_MC laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_MC laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    // SAI_DATE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    // « Site d'apport : choisir dans la liste » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Site d'apport : choisir dans la liste » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Site d'apport : choisir dans la liste » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Site d'apport : choisir dans la liste » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    // « Date » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_MC laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
-    // Combo_MC laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    // « Site d'apport : choisir dans la liste » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
+    // « Site d'apport : choisir dans la liste » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Date d'apport en dehors des périodes paramétrées dans le type d'apport", { exact: false }).first()).toBeVisible();
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Date d'apport en dehors des périodes paramétrées dans le type d'apport", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R3 : bapportsolide ET PAS (SAI_POIDSBRUT - SAI_TARE = SAI_POIDSNET)", async ({ page }) => {
+  test("Actualiser — règle APP-R12", { tag: ["@regle-APP-R12"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    // SAI_POIDSBRUT laissé vide : la règle doit se déclencher.
-    // SAI_TARE laissé vide : la règle doit se déclencher.
-    // SAI_POIDSNET laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    // « Poids brut » laissé vide : la règle doit se déclencher.
+    // « Tare » laissé vide : la règle doit se déclencher.
+    // « Poids net » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Incohérence dans les poids saisis", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Incohérence dans les poids saisis", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R4 : SCMB_Produit > 0 ET (SEL_TypeMLV <> \"V\" OU CMB_TypeVin > 0) ET CMB_ZoneViti > 0 ET fic_APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN_feuxTri:TRIER(sTri) ET fic_APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN_feuxTri:Get_Valeur_Rubrique(APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN.degobl..nom) ET SAI_DEGRE = 0", async ({ page }) => {
+  test("Actualiser — règle APP-R13", { tag: ["@regle-APP-R13"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    // SAI_DEGRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
-    // CMB_TypeVin laissé vide : la règle doit se déclencher.
-    // CMB_ZoneViti laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    // « Degré » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
+    // « Type de vin » laissé vide : la règle doit se déclencher.
+    // « Zone » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Degré obligatoire !", { exact: false }).first()).toBeVisible();
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Degré obligatoire !", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R5 : SCMB_Produit > 0 ET (SEL_TypeMLV <> \"V\" OU CMB_TypeVin > 0) ET CMB_ZoneViti > 0 ET fic_APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN_feuxTri:TRIER(sTri) ET PAS (fic_APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN_feuxTri:Get_Valeur_Rubrique(APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN.degobl..nom) ET SAI_DEGRE = 0) ET SAI_DEGRE > 0 ET (SAI_DEGRE < fic_APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN_feuxTri:Get_Valeur_Rubrique(APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN.degmini..nom) OU 0 < fic_APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN_feuxTri:Get_Valeur_Rubrique(APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN.DEGmaxI..nom) < SAI_DEGRE)", async ({ page }) => {
+  test("Actualiser — règle APP-R14", { tag: ["@regle-APP-R14"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    // SAI_DEGRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
-    // CMB_TypeVin laissé vide : la règle doit se déclencher.
-    // CMB_ZoneViti laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    // « Degré » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
+    // « Type de vin » laissé vide : la règle doit se déclencher.
+    // « Zone » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : Le degré doit être [sMessage].
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : Le degré doit être ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R6 : SCMB_Produit > 0 ET (SEL_TypeMLV <> \"V\" OU CMB_TypeVin > 0) ET CMB_ZoneViti > 0 ET PAS (fic_APPORTTYPE_PRODUIT_ZONEVITI_TYPEVIN_feuxTri:TRIER(sTri))", async ({ page }) => {
+  test("Actualiser — règle APP-R15", { tag: ["@regle-APP-R15"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
-    // CMB_TypeVin laissé vide : la règle doit se déclencher.
-    // CMB_ZoneViti laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
+    // « Type de vin » laissé vide : la règle doit se déclencher.
+    // « Zone » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Produit non autorisé", { exact: false }).first()).toBeVisible();
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Produit non autorisé", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R7 : Combo_ApporteursCode <= 0", async ({ page }) => {
+  test("Actualiser — règle APP-R16", { tag: ["@regle-APP-R16"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
-    // Combo_ApporteursCode laissé vide : la règle doit se déclencher.
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Apporteur obligatoire", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
+    {
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    // « Apporteur » laissé vide : la règle doit se déclencher.
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Apporteur obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R8 : monEnrApportType.SANSCONTRAT = 0 ET SCMB_Contrat = 0", async ({ page }) => {
+  test("Actualiser — règle APP-R17", { tag: ["@regle-APP-R17"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Contrat obligatoire", { exact: false }).first()).toBeVisible();
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Contrat obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R9 : monEnrApportType.SANSCONTRAT = 0 ET PAS (SCMB_Contrat = 0) ET PAS Bloque_Enregistrement(CONTRAT.Nom, monEnrContrat.IDCONTRAT, Faux, Faux)", async ({ page }) => {
+  test("Actualiser — règle APP-R18", { tag: ["@regle-APP-R18"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Contrat bloqué par un autre poste. le libérer pour valider l'enregistrement.", { exact: false }).first()).toBeVisible();
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Contrat bloqué par un autre poste. le libérer pour valider l'enregistrement.", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R10 : monEnrApportType.SANSCONTRAT = 0 ET PAS (SCMB_Contrat = 0) ET Bloque_Enregistrement(CONTRAT.Nom, monEnrContrat.IDCONTRAT, Faux, Faux) ET nOkVol = 2", async ({ page }) => {
+  test("Actualiser — règle APP-R19", { tag: ["@regle-APP-R19"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : Volume maximum du contrat dépassé. Volume apporté : [rVolApporte] Volume contrat [rVolMaxcontrat].
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : Volume maximum du contrat dépassé. Volume apporté : … Volume contrat ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R11 : monEnrApportType.SANSCONTRAT = 0 ET PAS (SCMB_Contrat = 0) ET Bloque_Enregistrement(CONTRAT.Nom, monEnrContrat.IDCONTRAT, Faux, Faux) ET nOkAlc = 2", async ({ page }) => {
+  test("Actualiser — règle APP-R20", { tag: ["@regle-APP-R20"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Alcool maximum du contrat dépassé!", { exact: false }).first()).toBeVisible();
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Alcool maximum du contrat dépassé!", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R12 : monEnrApportType.SANSCONTRAT = 0 ET PAS (SCMB_Contrat = 0) ET Bloque_Enregistrement(CONTRAT.Nom, monEnrContrat.IDCONTRAT, Faux, Faux) ET (bDegOlb OU SAI_DEGRE > 0) ET (SAI_DEGRE < rDegMinContrat OU 0 < rDegMaxContrat < SAI_DEGRE)", async ({ page }) => {
+  test("Actualiser — règle APP-R21", { tag: ["@regle-APP-R21"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    // SAI_DEGRE laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    // « Degré » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : D'après le contrat, le degré doit être [sMessage].
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : D'après le contrat, le degré doit être ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R13 : CMB_ZoneViti = 0", async ({ page }) => {
+  test("Actualiser — règle APP-R22", { tag: ["@regle-APP-R22"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // CMB_ZoneViti laissé vide : la règle doit se déclencher.
+    // « Zone » laissé vide : la règle doit se déclencher.
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Zone obligatoire", { exact: false }).first()).toBeVisible();
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Zone obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R14 : SCMB_Transporteur = 0", async ({ page }) => {
+  test("Actualiser — règle APP-R23", { tag: ["@regle-APP-R23"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Transporteur obligatoire", { exact: false }).first()).toBeVisible();
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Transporteur obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R15 : SCMB_Produit = 0", async ({ page }) => {
+  test("Actualiser — règle APP-R24", { tag: ["@regle-APP-R24"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Produit obligatoire", { exact: false }).first()).toBeVisible();
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Produit obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R16 : SAI_NUM_DOC_ACCOMPAGNEMENT = 0", async ({ page }) => {
+  test("Actualiser — règle APP-R25", { tag: ["@regle-APP-R25"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    // SAI_NUM_DOC_ACCOMPAGNEMENT laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    // « N° d'accompagnement » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("N° document d'accompagnement obligatoire", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("N° document d'accompagnement obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R17 : bApportSolide ET SAI_POIDSNET <= 0", async ({ page }) => {
+  test("Actualiser — règle APP-R26", { tag: ["@regle-APP-R26"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    // SAI_POIDSNET laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    // « Poids net » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Poids net obligatoire", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Poids net obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R18 : PAS (bApportSolide) ET SAI_VOLUME <= 0", async ({ page }) => {
+  test("Actualiser — règle APP-R27", { tag: ["@regle-APP-R27"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique").fill("1");
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    // SAI_VOLUME laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'apport", { exact: true }).isVisible()) await ecran.getByLabel("N° d'apport", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    // « Volume » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    await expect(page.getByText("Volume obligatoire", { exact: false }).first()).toBeVisible();
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    await expect(page.getByText("Volume obligatoire", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Actualiser — règle Fiche_APPORTS/Actualiser_Feux/R19 : gclFiche:sRenvoyerModeFenetre() ~~ \"creation\" ET SAI_NUM_ApportNumerique > 0 ET Renvoie_NumTicket_Existe(SAI_NUM_ApportNumerique, SCMB_Site, Variables.nCampagneEnCours)", async ({ page }) => {
+  test("Actualiser — règle APP-R28", { tag: ["@regle-APP-R28"] }, async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // SAI_NUM_ApportNumerique laissé vide : la règle doit se déclencher.
-    if (await ecran.getByTestId("SAI_DATE").isVisible()) await ecran.getByTestId("SAI_DATE").fill("2026-01-01");
-    if (await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").isVisible()) await ecran.getByTestId("SAI_NUM_DOC_ACCOMPAGNEMENT").fill("Essai");
-    if (await ecran.getByTestId("NUEMPA").isVisible()) await ecran.getByTestId("NUEMPA").fill("Essai");
-    if (await ecran.getByTestId("SAI_POIDSBRUT").isVisible()) await ecran.getByTestId("SAI_POIDSBRUT").fill("1");
-    if (await ecran.getByTestId("SAI_TARE").isVisible()) await ecran.getByTestId("SAI_TARE").fill("1");
-    if (await ecran.getByTestId("SAI_POIDSNET").isVisible()) await ecran.getByTestId("SAI_POIDSNET").fill("1");
-    if (await ecran.getByTestId("SAI_VOLUME").isVisible()) await ecran.getByTestId("SAI_VOLUME").fill("1");
-    if (await ecran.getByTestId("SAI_DEGRE").isVisible()) await ecran.getByTestId("SAI_DEGRE").fill("1");
-    if (await ecran.getByTestId("SAI_ALCP").isVisible()) await ecran.getByTestId("SAI_ALCP").fill("1");
-    if (await ecran.getByTestId("INT_FLAGANALYSE").isVisible()) await ecran.getByTestId("INT_FLAGANALYSE").check();
-    if (await ecran.getByTestId("INT_ADHERENT").isVisible()) await ecran.getByTestId("INT_ADHERENT").check();
-    // SEL_TypeMLV : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    // CMB_SiteApporteur : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("NUEMPD").isVisible()) await ecran.getByTestId("NUEMPD").fill("Essai");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « N° d'apport » laissé vide : la règle doit se déclencher.
+    if (await ecran.getByLabel("Date", { exact: true }).isVisible()) await ecran.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    if (await ecran.getByLabel("N° d'accompagnement", { exact: true }).isVisible()) await ecran.getByLabel("N° d'accompagnement", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte arrivée", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Poids brut", { exact: true }).isVisible()) await ecran.getByLabel("Poids brut", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Tare", { exact: true }).isVisible()) await ecran.getByLabel("Tare", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Poids net", { exact: true }).isVisible()) await ecran.getByLabel("Poids net", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Volume", { exact: true }).isVisible()) await ecran.getByLabel("Volume", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Degré", { exact: true }).isVisible()) await ecran.getByLabel("Degré", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Alcool pur", { exact: true }).isVisible()) await ecran.getByLabel("Alcool pur", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Analyse faite", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Adhérent", exact: true }).check();
+    // « Autres fluides » : choisir une valeur dans la liste.
+    // « Distillerie apporteur » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° d'empreinte départ", { exact: true }).isVisible()) await ecran.getByLabel("N° d'empreinte départ", { exact: true }).fill("Essai");
     {
-      const choix = ecran.getByTestId("CMB_TypeVin").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_TypeVin").selectOption((await choix.first().getAttribute('value')) ?? '');
-    }
-    {
-      const choix = ecran.getByTestId("CMB_ZoneViti").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("CMB_ZoneViti").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Type de vin", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Type de vin", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Zone", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Zone", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    if (await ecran.getByTestId("INT_TRANSPORT_ADHERENT").isVisible()) await ecran.getByTestId("INT_TRANSPORT_ADHERENT").check();
     {
-      const choix = ecran.getByTestId("Combo_MC").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_MC").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    if (await ecran.getByTestId("Saisie_MC").isVisible()) await ecran.getByTestId("Saisie_MC").fill("Essai");
-    // Combo_BureauAccompagnement : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("FLAGFACTURETRANSPORTEUR").check();
-    if (await ecran.getByTestId("NUMFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("NUMFACTURETRANSPORTEUR").fill("Essai");
-    if (await ecran.getByTestId("DATEFACTURETRANSPORTEUR").isVisible()) await ecran.getByTestId("DATEFACTURETRANSPORTEUR").fill("2026-01-01");
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    if (await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Transport adhérent", exact: true }).check();
     {
-      const choix = ecran.getByTestId("Combo_ApporteursCode").locator('option:not([value=""])');
-      if (await choix.count()) await ecran.getByTestId("Combo_ApporteursCode").selectOption((await choix.first().getAttribute('value')) ?? '');
+      const choix = ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Site d'apport : choisir dans la liste", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
     }
-    // Combo_ApporteursRaisonSociale : liste à choisir (valeurs à reprendre de l'écran d'origine).
-    if (await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").isVisible()) await ecran.getByTestId("SAI_NUM_ApportNumerique_THEO").fill("1");
-    if (await ecran.getByTestId("OBSERVATION").isVisible()) await ecran.getByTestId("OBSERVATION").fill("Essai");
-    if (await ecran.getByTestId("SAI_DEGREA").isVisible()) await ecran.getByTestId("SAI_DEGREA").fill("1");
-    if (await ecran.getByTestId("INT_FLAGCONTRATTERMINE").isVisible()) await ecran.getByTestId("INT_FLAGCONTRATTERMINE").check();
-    if (await ecran.getByTestId("FLAG_FICTIF").isVisible()) await ecran.getByTestId("FLAG_FICTIF").check();
-    if (await ecran.getByTestId("ID_REPARTION").isVisible()) await ecran.getByTestId("ID_REPARTION").fill("1");
-    if (await ecran.getByTestId("FicheMere_DateMaj").isVisible()) await ecran.getByTestId("FicheMere_DateMaj").fill("2026-01-01T12:00:00");
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
-    // Message calculé à l'origine : N° de ticket : [SAI_NUM_ApportNumerique] déjà existant pour le site : [SCMB_Site.Combo_MC..ValeurAffichée] sur la campagne : [Variables.nCampagneEnCours].
+    if (await ecran.getByLabel("Site d'apport", { exact: true }).isVisible()) await ecran.getByLabel("Site d'apport", { exact: true }).fill("Essai");
+    // « Lieu de l'acquit » : choisir une valeur dans la liste.
+    if (await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Facture transporteur reçue", exact: true }).check();
+    if (await ecran.getByLabel("N° facture", { exact: true }).isVisible()) await ecran.getByLabel("N° facture", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Date facture", { exact: true }).isVisible()) await ecran.getByLabel("Date facture", { exact: true }).fill("2026-01-01");
+    {
+      const choix = ecran.getByLabel("Apporteur", { exact: true }).locator('option:not([value=""])');
+      if (await choix.count()) await ecran.getByLabel("Apporteur", { exact: true }).selectOption((await choix.first().getAttribute('value')) ?? '');
+    }
+    // « Apporteur : raison sociale » : choisir une valeur dans la liste.
+    if (await ecran.getByLabel("N° théorique", { exact: true }).isVisible()) await ecran.getByLabel("N° théorique", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Observation", { exact: true }).isVisible()) await ecran.getByLabel("Observation", { exact: true }).fill("Essai");
+    if (await ecran.getByLabel("Degré analysé", { exact: true }).isVisible()) await ecran.getByLabel("Degré analysé", { exact: true }).fill("1");
+    if (await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Contrat terminé", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Apport fictif", exact: true }).check();
+    if (await ecran.getByLabel("Numéro de répartition", { exact: true }).isVisible()) await ecran.getByLabel("Numéro de répartition", { exact: true }).fill("1");
+    if (await ecran.getByLabel("Date de mise à jour", { exact: true }).isVisible()) await ecran.getByLabel("Date de mise à jour", { exact: true }).fill("2026-01-01T12:00:00");
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
+    // Message attendu : N° de ticket : … déjà existant pour le site : … sur la campagne : ….
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Premier — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Premier").click();
+    await ecran.getByRole("button", { name: "Premier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Precedent — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Precedent").click();
+    await ecran.getByRole("button", { name: "Précédent", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Imprimer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Imprimer_Fiche").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Imprimer", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Suivant — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Suivant").click();
+    await ecran.getByRole("button", { name: "Suivant", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Dernier — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Dernier").click();
+    await ecran.getByRole("button", { name: "Dernier", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Nouveau (Ins.) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    await ecran.getByTestId("Creation_Suivante").click();
+    await ecran.getByRole("button", { name: "Nouveau (Ins.)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan2").click();
-    await expect(ecran.first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).nth(0).click();
+    await expect(ecran.first()).toBeHidden();
   });
 
   test("OK (F5) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("OK").click();
+    await ecran.getByRole("button", { name: "OK (F5)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Modifier (Ctrl+M) — cas nominal", async ({ page }) => {
     await page.goto("/#/liste-des-apports");
-    await page.locator("[data-ecran=\"Table_APPORTS\"]").getByTestId("Nouveau").click();
-    const ecran = page.locator("[data-ecran=\"Fiche_APPORTS\"]");
+    await page.locator("[data-page=\"liste-des-apports\"]").getByRole("link", { name: "Nouveau (Inser)", exact: true }).click();
+    const ecran = page.locator("[data-page=\"liste-des-apports-fiche\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_LIBELLE_ZONEVITI").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Modifier").click();
-    // Dialogue attendu : info (à vérifier).
+    await ecran.getByRole("button", { name: "Modifier (Ctrl+M)", exact: true }).click();
+    // Message d'information attendu.
     await expect(ecran.first()).toBeVisible();
   });
 });

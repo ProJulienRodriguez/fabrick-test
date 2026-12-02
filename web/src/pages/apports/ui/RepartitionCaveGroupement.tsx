@@ -6,7 +6,7 @@ import { useGateway } from '../../../shared/di';
 import { fermer, navigate } from '../../../shared/router';
 
 /**
- * Écran d'origine Fen_RepartitionCaveGroupement (« Répartition Cave-groupement »), lot L15 — Apports.
+ * Écran d'origine Répartition Cave-groupement (« Répartition Cave-groupement »), lot L15 — Apports.
  * Squelette généré par wdparse : champs, actions et navigation de l'écran d'origine ;
  * règles et effets à reprendre en commentaire.
  */
@@ -30,42 +30,42 @@ export default function RepartitionCaveGroupement() {
   }, []);
 
   async function aucun() {
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R1] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R2] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R3] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R4] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R5] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R6] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R7] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
+    // Règle d'origine : [APP-R39] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
+    // Règle d'origine : [APP-R40] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
+    // Règle d'origine : [APP-R41] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
+    // Règle d'origine : [APP-R42] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R43] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R44] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
+    // Règle d'origine : [APP-R45] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
     // À reprendre : appel Tous_Aucun
     setMessage("« Aucun » : à réaliser.");
   }
 
   async function tous() {
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R1] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R2] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R3] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R4] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R5] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R6] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R7] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
+    // Règle d'origine : [APP-R39] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
+    // Règle d'origine : [APP-R40] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
+    // Règle d'origine : [APP-R41] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
+    // Règle d'origine : [APP-R42] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R43] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R44] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
+    // Règle d'origine : [APP-R45] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
     // À reprendre : appel Tous_Aucun
     setMessage("« Tous » : à réaliser.");
   }
 
   async function valider() {
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/RAD_VALIDE/R1] si PAS FeuxTricolores.Controle_Feux(Vrai, Faux) → le traitement est interrompu
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/RAD_VALIDE/R2] si Dialogue("Confirmez-Vous la génération des répartitions des Groupement(s)/Cave(s) sélectionnées ?") = 2 → le message « Confirmez-Vous la génération des répartitions des Groupement(s)/Cave(s) sélectionnées ? » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/RAD_VALIDE/R3] si HErreurBlocage() = Vrai ET OuiNon("Le verrouillage des apports a échoué", "Un autre poste doit être en train de travailler sur les apports", "Voulez vous réessayer?") <> Oui → le message « Le verrouillage des apports a échoué Un autre poste doit être en train de travailler sur les apports Voulez vous réessayer? » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/RAD_VALIDE/R4] si MonGroupe:bSel ET Verifier_Groupe_Sans_FrAgri(MonGroupe, monRejetRepartition, nNiveauRejet) ET PAS Procedures_Globales_ClientX.ZRechercheAvecBlocage(APPORTS..Nom, APPORTS.IDAPPORTS..Nom, nIdApport) → le message « Répartition Cave/Groupement Opération annulée » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R1] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R2] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
-    // Règle d'origine : [Composant_Parametres/Parametre_Lit/R3] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
-    // Règle d'origine : [Composant_Parametres/Est_Parametre_Valide/R1] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Procedures_Globales_ClientX/ZRechercheAvecBlocage/R1] si PAS HLitRecherchePremier(sFichierHFSQL, sRubriqueID, nIdRecherche) → `ZRechercheAvecBlocage` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Procedures_Globales_ClientX/ZRechercheAvecBlocage/R1] si PAS HLitRecherchePremier(sFichierHFSQL, sRubriqueID, nIdRecherche) → `Procedures_Globales_ClientX.ZRechercheAvecBlocage` renvoie Faux (effet sur l'action à observer : l'appelant décide)
-    // Règle d'origine : [Surcharge_WL/HEnregistre/R1] si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → le message « [22] » est affiché
-    // Règle d'origine : [clREJETSIMPORTS/RejetFin/R1] si TableauOccurrence(:ttabelements) > 0 → `monRejetRepartition:RejetFin` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [APP-R46] si PAS FeuxTricolores.Controle_Feux(Vrai, Faux) → le traitement est interrompu
+    // Règle d'origine : [APP-R47] si Dialogue("Confirmez-Vous la génération des répartitions des Groupement(s)/Cave(s) sélectionnées ?") = 2 → le message « Confirmez-Vous la génération des répartitions des Groupement(s)/Cave(s) sélectionnées ? » est affiché
+    // Règle d'origine : [APP-R48] si HErreurBlocage() = Vrai ET OuiNon("Le verrouillage des apports a échoué", "Un autre poste doit être en train de travailler sur les apports", "Voulez vous réessayer?") <> Oui → le message « Le verrouillage des apports a échoué Un autre poste doit être en train de travailler sur les apports Voulez vous réessayer? » est affiché
+    // Règle d'origine : [APP-R49] si MonGroupe:bSel ET Verifier_Groupe_Sans_FrAgri(MonGroupe, monRejetRepartition, nNiveauRejet) ET PAS Procedures_Globales_ClientX.ZRechercheAvecBlocage(APPORTS..Nom, APPORTS.IDAPPORTS..Nom, nIdApport) → le message « Répartition Cave/Groupement Opération annulée » est affiché
+    // Règle d'origine : [COM-R3] si Taille(sFamille) = 0 OU Taille(sFamille) > 50 → le message « La famille doit être compris entre 0 et 50 caractéres » est affiché
+    // Règle d'origine : [COM-R4] si Taille(sClef) = 0 OU Taille(sClef) > 50 → le message « La clé doit être compris entre 0 et 50 caractéres » est affiché
+    // Règle d'origine : [COM-R5] si PAS Est_Parametre_Valide(sFamille, sClef) ET PAS (bSilencieuxSiParamNonDefini) → le message « Le paramètre [sFamille] [sClef] n'est pas défini comme un paramètre valide » est affiché
+    // Règle d'origine : [COM-R7] si PAS (HLitRecherchePremier(SYS_PARAMS_DEFINITIONS, FamilleClef, [sFamille, sClef])) → `Est_Parametre_Valide` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R12] si PAS HLitRecherchePremier(sFichierHFSQL, sRubriqueID, nIdRecherche) → `ZRechercheAvecBlocage` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R12] si PAS HLitRecherchePremier(sFichierHFSQL, sRubriqueID, nIdRecherche) → `Procedures_Globales_ClientX.ZRechercheAvecBlocage` renvoie Faux (effet sur l'action à observer : l'appelant décide)
+    // Règle d'origine : [COM-R11] si HFichierExiste(Fichier) ET PAS WL.Henregistre(Fichier) → le message « [22] » est affiché
+    // Règle d'origine : [COM-R41] si TableauOccurrence(:ttabelements) > 0 → `monRejetRepartition:RejetFin` renvoie Faux (effet sur l'action à observer : l'appelant décide)
     // À reprendre : suppression APPORTS (ligne ou valeurs à déterminer)
     // À reprendre : modification APPORTS (ligne ou valeurs à déterminer)
     // À reprendre : création APPORTS (ligne ou valeurs à déterminer)
@@ -88,13 +88,13 @@ export default function RepartitionCaveGroupement() {
   }
 
   async function btnDetail() {
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R1] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R2] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R3] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R4] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R5] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R6] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R7] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
+    // Règle d'origine : [APP-R39] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
+    // Règle d'origine : [APP-R40] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
+    // Règle d'origine : [APP-R41] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
+    // Règle d'origine : [APP-R42] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R43] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R44] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
+    // Règle d'origine : [APP-R45] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
     // À reprendre : appel controles_champs
     // À reprendre : appel maGestionFeux:AfficheDetail
     // À reprendre : appel Gerer_Allumage_Feux
@@ -102,25 +102,25 @@ export default function RepartitionCaveGroupement() {
   }
 
   async function actualiser() {
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R1] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R2] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R3] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R4] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R5] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R6] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R7] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
+    // Règle d'origine : [APP-R39] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
+    // Règle d'origine : [APP-R40] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
+    // Règle d'origine : [APP-R41] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
+    // Règle d'origine : [APP-R42] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R43] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R44] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
+    // Règle d'origine : [APP-R45] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
     // À reprendre : appel Actualiser_Feux
     setMessage("« Actualiser » : à réaliser.");
   }
 
   async function deverrouillerLesErreursBloquantes() {
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R1] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R2] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R3] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R4] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R5] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R6] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
-    // Règle d'origine : [Fen_RepartitionCaveGroupement/controles_champs/R7] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
+    // Règle d'origine : [APP-R39] si CMB_IDAPPORT_TYPE..ValeurMémorisée < 1 → le message « Type d'apport non sélectionné » est affiché
+    // Règle d'origine : [APP-R40] si TableOccurrence(Table_tTabGroupement) = 0 → le message « Aucuns ticket valide sur un Groupement/Cave pour réaliser une répartition » est affiché
+    // Règle d'origine : [APP-R41] si monGroupement.bSel ET monGroupement.nIDTRANSPORTEURS < 1 ET nTypeRepartition = 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE] transporteur non affecté » est affiché
+    // Règle d'origine : [APP-R42] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0 → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des tickets répartis et facturés. [sLibelle] Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R43] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabID_REPARTION) > 0 ET PAS (HNbEnr(sdAPPORTS_REPARTIS_DEJA_FACTURES) > 0) → le message « Site : '[monGroupement.sLIBELLE_SITES_DISTILLERIES]' Groupement/Cave : '[monGroupement.sRAISON_SOCIALE]' inclue des apports ayant déjà généré des répartitions. Ces répartitions seront annulées » est affiché
+    // Règle d'origine : [APP-R44] si monGroupement.bSel ET TableauOccurrence(monGroupement.tTabApport_Alcool_Pur_A_Zero) > 0 → le message « Présence de tickets sans alcool puissance dans la répartition. » est affiché
+    // Règle d'origine : [APP-R45] si bOk = Faux → le message « Aucun Groupement/Cave n'a été sélectionné » est affiché
     // À reprendre : appel controles_champs
     // À reprendre : appel maGestionFeux:Debloquer_TousFeuxRouge
     // À reprendre : appel Gerer_Allumage_Feux
@@ -128,51 +128,51 @@ export default function RepartitionCaveGroupement() {
   }
 
   return (
-    <section className="screen" data-ecran={"Fen_RepartitionCaveGroupement"}>
+    <section className="screen" data-page={"repartition-cave-groupement"}>
       <h1>{"Répartition Cave-groupement"}</h1>
       <form className="form" onSubmit={(event) => event.preventDefault()}>
         <label className="field">
           <span>{"Type d'apport:"}</span>
           {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"CMB_IDAPPORT_TYPE"} value={values["CMB_IDAPPORT_TYPE"] ?? ''} onChange={(event) => change("CMB_IDAPPORT_TYPE", event.target.value)}>
+          <select value={values["CMB_IDAPPORT_TYPE"] ?? ''} onChange={(event) => change("CMB_IDAPPORT_TYPE", event.target.value)}>
             <option value="">—</option>
           </select>
         </label>
         <label className="field">
           <span>{"Site"}</span>
-          <input data-testid={"sLIBELLE_SITES_DISTILLERIES"} value={values["sLIBELLE_SITES_DISTILLERIES"] ?? ''} onChange={(event) => change("sLIBELLE_SITES_DISTILLERIES", event.target.value)} />
+          <input value={values["sLIBELLE_SITES_DISTILLERIES"] ?? ''} onChange={(event) => change("sLIBELLE_SITES_DISTILLERIES", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Groupement/Cave"}</span>
-          <input data-testid={"sRAISON_SOCIALE"} value={values["sRAISON_SOCIALE"] ?? ''} onChange={(event) => change("sRAISON_SOCIALE", event.target.value)} />
+          <input value={values["sRAISON_SOCIALE"] ?? ''} onChange={(event) => change("sRAISON_SOCIALE", event.target.value)} />
         </label>
         <label className="check">
-          <input type="checkbox" data-testid={"Sel"} checked={values["Sel"] === 'true'} onChange={(event) => change("Sel", String(event.target.checked))} />
+          <input type="checkbox" checked={values["Sel"] === 'true'} onChange={(event) => change("Sel", String(event.target.checked))} />
           {"Sel"}
         </label>
         <label className="field">
           <span>{"Transporteur"}</span>
           {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"IDTRANSPORTEURS"} value={values["IDTRANSPORTEURS"] ?? ''} onChange={(event) => change("IDTRANSPORTEURS", event.target.value)}>
+          <select value={values["IDTRANSPORTEURS"] ?? ''} onChange={(event) => change("IDTRANSPORTEURS", event.target.value)}>
             <option value="">—</option>
           </select>
         </label>
         <label className="field">
           <span>{"Nbr Membres"}</span>
-          <input data-testid={"nNbre_Membre"} value={values["nNbre_Membre"] ?? ''} onChange={(event) => change("nNbre_Membre", event.target.value)} />
+          <input value={values["nNbre_Membre"] ?? ''} onChange={(event) => change("nNbre_Membre", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Nbr Apports"}</span>
-          <input data-testid={"nNbre_Apport"} value={values["nNbre_Apport"] ?? ''} onChange={(event) => change("nNbre_Apport", event.target.value)} />
+          <input value={values["nNbre_Apport"] ?? ''} onChange={(event) => change("nNbre_Apport", event.target.value)} />
         </label>
         <label className="field">
           <span>{"CleUnique"}</span>
-          <input data-testid={"CleUnique"} value={values["CleUnique"] ?? ''} onChange={(event) => change("CleUnique", event.target.value)} />
+          <input value={values["CleUnique"] ?? ''} onChange={(event) => change("CleUnique", event.target.value)} />
         </label>
         <label className="field">
           <span>{"Transporteur :"}</span>
           {/* Valeurs de la liste à reprendre de l'écran d'origine. */}
-          <select data-testid={"Cmb_Transporteur"} value={values["Cmb_Transporteur"] ?? ''} onChange={(event) => change("Cmb_Transporteur", event.target.value)}>
+          <select value={values["Cmb_Transporteur"] ?? ''} onChange={(event) => change("Cmb_Transporteur", event.target.value)}>
             <option value="">—</option>
           </select>
         </label>
@@ -201,25 +201,25 @@ export default function RepartitionCaveGroupement() {
           </table>
         ))}
       <div className="actions">
-        <button type="button" data-testid={"Btn_Aucun"} onClick={() => void aucun()}>
+        <button type="button" onClick={() => void aucun()}>
           {"Aucun"}
         </button>
-        <button type="button" data-testid={"Btn_Tous"} onClick={() => void tous()}>
+        <button type="button" onClick={() => void tous()}>
           {"Tous"}
         </button>
-        <button type="button" data-testid={"BtnOK"} onClick={() => void valider()}>
+        <button type="button" onClick={() => void valider()}>
           {"Valider"}
         </button>
-        <button type="button" data-testid={"Btn_Fermer_Plan1"} onClick={() => void fermerAction()}>
+        <button type="button" onClick={() => void fermerAction()}>
           {"Fermer"}
         </button>
-        <button type="button" data-testid={"Btn_Detail"} onClick={() => void btnDetail()}>
-          {"Btn_Detail"}
+        <button type="button" onClick={() => void btnDetail()}>
+          {"Détail des messages"}
         </button>
-        <button type="button" data-testid={"Btn_MAJ_Regles_Metiers"} onClick={() => void actualiser()}>
+        <button type="button" onClick={() => void actualiser()}>
           {"Actualiser"}
         </button>
-        <button type="button" data-testid={"Btn_deverouiller"} onClick={() => void deverrouillerLesErreursBloquantes()}>
+        <button type="button" onClick={() => void deverrouillerLesErreursBloquantes()}>
           {"Déverrouiller les erreurs bloquantes"}
         </button>
       </div>

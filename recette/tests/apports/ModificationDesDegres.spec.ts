@@ -1,103 +1,104 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine Fen_AFFECTATION_DEGRE (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « Modification des degrés » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L15 — Apports] Fen_AFFECTATION_DEGRE (« Modification des degrés »)", () => {
+test.describe("Apports › Modification des degrés", { tag: ["@page-modification-des-degres"] }, () => {
   test("Appliquer — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/modification-des-degres");
-    const ecran = page.locator("[data-ecran=\"Fen_AFFECTATION_DEGRE\"]");
+    const ecran = page.locator("[data-page=\"modification-des-degres\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_IDAPPORTS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    if (await ecran.getByTestId("INT_MasquerDegre").isVisible()) await ecran.getByTestId("INT_MasquerDegre").check();
-    if (await ecran.getByTestId("INT_MasquerAnalyse").isVisible()) await ecran.getByTestId("INT_MasquerAnalyse").check();
-    if (await ecran.getByTestId("SAI_Degre").isVisible()) await ecran.getByTestId("SAI_Degre").fill("Essai");
-    // Sel_Fictif : liste à choisir (valeurs à reprendre de l'écran d'origine).
+    if (await ecran.getByRole("checkbox", { name: "Masquer les apports ayant un degré", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer les apports ayant un degré", exact: true }).check();
+    if (await ecran.getByRole("checkbox", { name: "Masquer les apports analysés", exact: true }).isVisible()) await ecran.getByRole("checkbox", { name: "Masquer les apports analysés", exact: true }).check();
+    if (await ecran.getByLabel("Appliquer le degré ci-contre à tous les éléments sélectionnés de la table", { exact: true }).isVisible()) await ecran.getByLabel("Appliquer le degré ci-contre à tous les éléments sélectionnés de la table", { exact: true }).fill("Essai");
+    // « Tous » : choisir une valeur dans la liste.
     const ecriture = page.waitForResponse(
       (r) => new URL(r.url()).pathname.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.request().method()),
       { timeout: 10000 },
     );
-    await ecran.getByTestId("BTN_Appliquer").click();
+    await ecran.getByRole("button", { name: "Appliquer le degré à la sélection", exact: true }).click();
     { const reponse = await ecriture; expect(reponse.ok(), `écriture dans l'API (statut ${reponse.status()})`).toBe(true); }
-    // Ouvre Composant_Jauge.FEN_jauge à l'origine : remplacé par les dialogues communs, rien à attendre.
-    // Ouvre FEN_jauge_Libre à l'origine : remplacé par les dialogues communs, rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
+    // Ouvre un dialogue commun de l'application : rien à attendre.
     await expect(page.locator('.message', { hasText: "Enregistré." }).first()).toBeVisible();
-    // Dialogue attendu : Info (à vérifier).
-    // Dialogue attendu : Erreur (à vérifier).
-    // Dialogue attendu : info (à vérifier).
+    // Message d'information attendu.
+    // Message d'erreur attendu.
+    // Message d'information attendu.
     // Écriture attendue : modification APPORTS.
   });
 
-  test("Appliquer — règle Fen_AFFECTATION_DEGRE/Affecter_Degre_Selection/R1 : TableSelect(Table_REQ_ApportSaisieDegres) <= 0", async ({ page }) => {
+  test("Appliquer — règle APP-R50", { tag: ["@regle-APP-R50"] }, async ({ page }) => {
     await page.goto("/#/modification-des-degres");
-    const ecran = page.locator("[data-ecran=\"Fen_AFFECTATION_DEGRE\"]");
+    const ecran = page.locator("[data-page=\"modification-des-degres\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_IDAPPORTS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Appliquer").click();
-    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).first()).toBeVisible();
+    await ecran.getByRole("button", { name: "Appliquer le degré à la sélection", exact: true }).click();
+    await expect(page.getByText("Aucune ligne sélectionnée", { exact: false }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  test("Appliquer — règle Gestion_Niveau_Securite/Demande_Autorisation/R1 : Saisie(<§?150EB3FC0190A5FD§>, sMotDePasse, sQuestion) = 1 ET SansEspace(sMotDePasse) <> \"\" ET PAS (nNiveauAccorde > 0 ET nNiveauAccorde <= nNiveauDemande)", { tag: ["@procedure-partagee"] }, async ({ page }) => {
+  test("Appliquer — règle COM-R6", { tag: ["@depend-appelant", "@regle-COM-R6"] }, async ({ page }) => {
     await page.goto("/#/modification-des-degres");
-    const ecran = page.locator("[data-ecran=\"Fen_AFFECTATION_DEGRE\"]");
+    const ecran = page.locator("[data-page=\"modification-des-degres\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_IDAPPORTS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Appliquer").click();
-    // Message calculé à l'origine : Accès protégé niveau [nNiveauDemande] refusé..
+    await ecran.getByRole("button", { name: "Appliquer le degré à la sélection", exact: true }).click();
+    // Message attendu : Accès protégé niveau … refusé.
     await expect(page.locator('.message').first()).toBeVisible();
   });
 
   test("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/modification-des-degres");
-    const ecran = page.locator("[data-ecran=\"Fen_AFFECTATION_DEGRE\"]");
+    const ecran = page.locator("[data-page=\"modification-des-degres\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_IDAPPORTS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Valider", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/modification-des-degres");
-    const ecran = page.locator("[data-ecran=\"Fen_AFFECTATION_DEGRE\"]");
+    const ecran = page.locator("[data-page=\"modification-des-degres\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_IDAPPORTS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
-  test("Btn_Detail — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
+  test("Détail des messages — cas nominal", { tag: ["@attend-L0"] }, async ({ page }) => {
     await page.goto("/#/modification-des-degres");
-    const ecran = page.locator("[data-ecran=\"Fen_AFFECTATION_DEGRE\"]");
+    const ecran = page.locator("[data-page=\"modification-des-degres\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_IDAPPORTS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Detail").click();
-    await expect(page.locator("[data-ecran=\"Fen_DetailFeux\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Détail des messages", exact: true }).click();
+    await expect(page.locator("[data-page=\"detail-des-messages\"]").first()).toBeVisible();
   });
 
   test("Actualiser — cas nominal", async ({ page }) => {
     await page.goto("/#/modification-des-degres");
-    const ecran = page.locator("[data-ecran=\"Fen_AFFECTATION_DEGRE\"]");
+    const ecran = page.locator("[data-page=\"modification-des-degres\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_IDAPPORTS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_MAJ_Regles_Metiers").click();
+    await ecran.getByRole("button", { name: "Actualiser", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   test("Déverrouiller les erreurs bloquantes — cas nominal", async ({ page }) => {
     await page.goto("/#/modification-des-degres");
-    const ecran = page.locator("[data-ecran=\"Fen_AFFECTATION_DEGRE\"]");
+    const ecran = page.locator("[data-page=\"modification-des-degres\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("COL_IDAPPORTS").first();
+    const ligne = ecran.locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_deverouiller").click();
+    await ecran.getByRole("link", { name: "Déverrouiller les erreurs bloquantes", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 });

@@ -1,95 +1,87 @@
 import { expect, test } from '@playwright/test';
 
 /*
- * Scénarios de caractérisation de l'écran d'origine FENPopup_FiltreApports (scenarios.json), rejoués sur
- * l'application réécrite. Généré par wdparse : à compléter (valeurs métier, dialogues).
+ * Scénarios de recette de la page « FENPopup_FiltreApports » de l'application : la page par son adresse,
+ * ses boutons et ses champs par leur libellé, ses règles par leur identifiant (dossier de
+ * traçabilité de la fabrique).
  */
-test.describe("[L15 — Apports] FENPopup_FiltreApports (« FENPopup_FiltreApports »)", () => {
+test.describe("Apports › FENPopup_FiltreApports", { tag: ["@page-filtre-apports"] }, () => {
   // FENPopup_FiltreApports reçoit monFiltreRecu (clFiltreRecapApports dynamique) de l'écran qui l'ouvre : une ouverture directe ne le reconstitue
-  // pas. L'atteindre par Fen_Principale › Apports, puis Table_APPORTS › Autres filtres, puis retirer `fixme`.
   test.fixme("Valider — cas nominal", async ({ page }) => {
     await page.goto("/#/filtre-apports");
-    const ecran = page.locator("[data-ecran=\"FENPopup_FiltreApports\"]");
+    const ecran = page.locator("[data-page=\"filtre-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant produit" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnOK").click();
+    await ecran.getByRole("button", { name: "Valider le filtre", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
   // FENPopup_FiltreApports reçoit monFiltreRecu (clFiltreRecapApports dynamique) de l'écran qui l'ouvre : une ouverture directe ne le reconstitue
-  // pas. L'atteindre par Fen_Principale › Apports, puis Table_APPORTS › Autres filtres, puis retirer `fixme`.
   test.fixme("Fermer — cas nominal", async ({ page }) => {
     await page.goto("/#/filtre-apports");
-    const ecran = page.locator("[data-ecran=\"FENPopup_FiltreApports\"]");
+    const ecran = page.locator("[data-page=\"filtre-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant produit" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("Btn_Fermer_Plan1").click();
+    await ecran.getByRole("button", { name: "Fermer", exact: true }).click();
     await expect(ecran.first()).toBeHidden();
   });
 
   // FENPopup_FiltreApports reçoit monFiltreRecu (clFiltreRecapApports dynamique) de l'écran qui l'ouvre : une ouverture directe ne le reconstitue
-  // pas. L'atteindre par Fen_Principale › Apports, puis Table_APPORTS › Autres filtres, puis retirer `fixme`.
   test.fixme("R.A.Z. — cas nominal", async ({ page }) => {
     await page.goto("/#/filtre-apports");
-    const ecran = page.locator("[data-ecran=\"FENPopup_FiltreApports\"]");
+    const ecran = page.locator("[data-page=\"filtre-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant produit" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BtnRAZFiltre").click();
+    await ecran.getByRole("button", { name: "Réinitialiser le filtre (R.A.Z.)", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   // FENPopup_FiltreApports reçoit monFiltreRecu (clFiltreRecapApports dynamique) de l'écran qui l'ouvre : une ouverture directe ne le reconstitue
-  // pas. L'atteindre par Fen_Principale › Apports, puis Table_APPORTS › Autres filtres, puis retirer `fixme`.
-  test.fixme("BTN_Selection — cas nominal", { tag: ["@attend-L14"] }, async ({ page }) => {
+  test.fixme("Sélection sur les types d'apport — cas nominal", { tag: ["@attend-L14"] }, async ({ page }) => {
     await page.goto("/#/filtre-apports");
-    const ecran = page.locator("[data-ecran=\"FENPopup_FiltreApports\"]");
+    const ecran = page.locator("[data-page=\"filtre-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant produit" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Selection").click();
-    await expect(page.locator("[data-ecran=\"Table_APPORT_TYPE\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Sélection sur les types d'apport", exact: true }).click();
+    await expect(page.locator("[data-page=\"liste-des-types-d-apport\"]").first()).toBeVisible();
   });
 
-  // BTN_ImportListe est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
   // FENPopup_FiltreApports reçoit monFiltreRecu (clFiltreRecapApports dynamique) de l'écran qui l'ouvre : une ouverture directe ne le reconstitue
-  // pas. L'atteindre par Fen_Principale › Apports, puis Table_APPORTS › Autres filtres, puis retirer `fixme`.
   test.fixme("Importer depuis la liste — cas nominal", async ({ page }) => {
     await page.goto("/#/filtre-apports");
-    const ecran = page.locator("[data-ecran=\"FENPopup_FiltreApports\"]");
+    const ecran = page.locator("[data-page=\"filtre-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant produit" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_ImportListe").click();
+    await ecran.getByRole("button", { name: "Importer depuis la liste", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 
   // FENPopup_FiltreApports reçoit monFiltreRecu (clFiltreRecapApports dynamique) de l'écran qui l'ouvre : une ouverture directe ne le reconstitue
-  // pas. L'atteindre par Fen_Principale › Apports, puis Table_APPORTS › Autres filtres, puis retirer `fixme`.
-  test.fixme("BTN_Selection — cas nominal (2)", { tag: ["@attend-L14"] }, async ({ page }) => {
+  test.fixme("Sélection sur les types d'apport — cas nominal (2)", { tag: ["@attend-L14"] }, async ({ page }) => {
     await page.goto("/#/filtre-apports");
-    const ecran = page.locator("[data-ecran=\"FENPopup_FiltreApports\"]");
+    const ecran = page.locator("[data-page=\"filtre-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant produit" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_Selection").click();
-    await expect(page.locator("[data-ecran=\"Table_APPORT_TYPE\"]")).toBeVisible();
+    await ecran.getByRole("link", { name: "Sélection sur les types d'apport", exact: true }).click();
+    await expect(page.locator("[data-page=\"liste-des-types-d-apport\"]").first()).toBeVisible();
   });
 
-  // BTN_ImportListe est affiché ou masqué selon le mode d'ouverture de l'écran : ouvrir l'écran
   // dans le mode qui l'affiche, puis retirer `fixme`.
   // FENPopup_FiltreApports reçoit monFiltreRecu (clFiltreRecapApports dynamique) de l'écran qui l'ouvre : une ouverture directe ne le reconstitue
-  // pas. L'atteindre par Fen_Principale › Apports, puis Table_APPORTS › Autres filtres, puis retirer `fixme`.
   test.fixme("Importer depuis la liste — cas nominal (2)", async ({ page }) => {
     await page.goto("/#/filtre-apports");
-    const ecran = page.locator("[data-ecran=\"FENPopup_FiltreApports\"]");
+    const ecran = page.locator("[data-page=\"filtre-apports\"]");
     await expect(ecran.first()).toBeVisible();
-    const ligne = ecran.getByTestId("IDPRODUITS").first();
+    const ligne = ecran.locator("table").filter({ has: page.getByRole("columnheader", { name: "Identifiant produit" }) }).locator("tbody tr").first();
     if (await ligne.isVisible()) await ligne.click();
-    await ecran.getByTestId("BTN_ImportListe").click();
+    await ecran.getByRole("button", { name: "Importer depuis la liste", exact: true }).click();
     await expect(ecran.first()).toBeVisible();
   });
 });
