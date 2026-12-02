@@ -52,6 +52,19 @@ VALUES
   (1601, 'KG-ESSAI', 'Kilogramme (essai)', TIMESTAMP '2025-03-01 10:05:00')
 ON CONFLICT DO NOTHING;
 
+-- UNITES_STOCKAGES (suite) : 1 050 unités fictives (1602 à 2651, codes « US-n » uniques, non référencées par PRODUITS ni
+-- OPERATIONS_LIGNES). Les scénarios de la liste tournent en parallèle sur la même base :
+--  - « Supprimer (Suppr) — cas nominal » supprime la dernière ligne (tri par identifiant : 2651) ;
+--  - « Modifier (Ctrl+M) — règle STO-R25 » choisit toutes les lignes (Ctrl+A) et a besoin d'au moins 1 000 lignes
+--    pour que la question des 1 000 fiches soit posée, même après une suppression ;
+--  - Modifier, Consulter, Garder, Tout Voir et la fiche ont besoin d'au moins une ligne.
+INSERT INTO "UNITES_STOCKAGES" ("IDUNITES_STOCKAGES", "CODE_UNITE", "LIBELLE", "DATEHEURE_MODIFICATION")
+SELECT n, 'US-' || n, 'Unité d''essai ' || n, TIMESTAMP '2025-03-01 10:10:00'
+FROM generate_series(1602, 2651) AS n
+ON CONFLICT DO NOTHING;
+
+SELECT setval(pg_get_serial_sequence('"UNITES_STOCKAGES"', 'IDUNITES_STOCKAGES'), (SELECT MAX("IDUNITES_STOCKAGES") FROM "UNITES_STOCKAGES"));
+
 -- COMPTEURS_ALCOOL : un compteur du site 1 (numéro fictif, unique par site).
 INSERT INTO "COMPTEURS_ALCOOL" ("IDCOMPTEURS_ALCOOL", "IDSITES_DISTILLERIES", "NUM_COMPTEUR", "INDEX_VOLUME", "INDEX_ALCOOL", "PRCT_FREINTE",
   "DATEHEURE_MODIFICATION")

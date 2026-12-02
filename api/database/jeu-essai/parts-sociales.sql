@@ -153,15 +153,20 @@ WHERE s."CampagneEnCours" IS NOT NULL
   AND (v.contrepartie IS NULL OR EXISTS (SELECT 1 FROM "APPORTEURS" a WHERE a."IDAPPORTEURS" = v.contrepartie))
 ON CONFLICT DO NOTHING;
 
--- Paramètre « Dossier[Préférences] » DateCloturePart (Fen_Parts_Export_AG, ouverture) : défini SANS valeur, pour que
--- l'export n'affiche pas [COM-R5] ; la date de clôture proposée est alors la seule campagne (comme à l'origine). Aucune
--- valeur n'est posée : la fin de campagne ([COM-R183], date de clôture des parts non renseignée) garde son refus.
--- HYPOTHÈSES (non lues dans l'origine) : type, portée « G », niveau 1 et titre fictifs.
+-- Paramètre « Dossier[Préférences] » DateCloturePart (Fen_Parts_Export_AG, ouverture, fen_parts_export_ag.md l. 76-77) :
+-- valeur fictive 20250831 (consigne de l'équipe, DECISIONS.md « export Invitation AG ») → date de clôture proposée =
+-- campagne en cours suivie de « 0831 » (20250831 pour une campagne 2025). Cas [COM-R5] (paramètre non défini) : testé
+-- dans export-ag.service.spec.ts. La fin de campagne ([COM-R183]) n'est pas changée : sa clé de paramètre n'est pas
+-- réglée dans le socle (REGLAGES_FIN_DE_CAMPAGNE_EXPLOITATION.dateCloturePartsCle = undefined), elle garde son refus.
+-- HYPOTHÈSES (non lues dans l'origine) : type, portée « G », niveau 1, titre et valeur fictifs.
 INSERT INTO "SYS_PARAMS_DEFINITIONS" ("IDSYS_PARAMS_DEFINITIONS", "Famille", "Clef", "Type_De_Valeur", "Type_De_Parametre",
   "Niveau_De_Deploiement", "Nombre_Decimale", "Titre", "Valeur_Par_Defaut", "Borne_Min", "Borne_Max", "Liste_Valeurs_Possibles",
   "Parametre_Systeme", "Commentaire", "PremierEnregistrementListe", "NumOrdre", "FiltreSupplementaireSiMultiSociete")
 VALUES (1101, 'Dossier[Préférences]', 'DateCloturePart', '', 'G', 1, 0, 'Date de clôture des parts', '', '', '', '',
   FALSE, 'Jeu d''essai', '', 0, '')
+ON CONFLICT DO NOTHING;
+INSERT INTO "SYS_PARAMS_VALEURS" ("IDSYS_PARAMS_VALEURS", "IDSYS_PARAMS_DEFINITIONS", "Utilisateurs", "Campagne", "Valeur", "IDSociete")
+VALUES (1101, 1101, '', 0, '20250831', NULL)
 ON CONFLICT DO NOTHING;
 
 -- Apports (table de L11, DEC-38) de l'apporteur 1 pour l'export « Invitation AG » (rReqapport) : type d'apport 3300 du

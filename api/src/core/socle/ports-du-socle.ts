@@ -194,6 +194,8 @@ async function definitionLue(famille: string, clef: string): Promise<DefinitionL
  * Campagne en cours : Variables.nCampagneEnCours, posée à l'ouverture par HLitPremier(SOCIETE) puis
  * SOCIETE.CampagneEnCours (procedures-5.md l. 1185-1188, cité par web/src/pages/socle/model/campagne-en-cours.ts).
  * Déduction : la « première » société est celle de plus petit IdSocieteSoc. Aucune société : undefined.
+ * Valeur rendue telle quelle, sans contrôle de format (hypothèse du référent, option (b) : une campagne qui n'a pas
+ * 4 chiffres n'est pas corrigée ; l'interface laisse vide une date qui n'est pas AAAAMMJJ).
  */
 async function campagneEnCoursSurBase(): Promise<number | undefined> {
   const resultat = await executant().query<{ CampagneEnCours: number | string | null }>(
