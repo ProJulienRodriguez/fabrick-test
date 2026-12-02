@@ -1,9 +1,11 @@
 -- Jeu d'essai du lot L13 « Factures d'achat » (PostgreSQL). Données fictives.
 --
--- Tables DF_COMPTE et DF_BANNETTE : demandées au lead back (consigne de l'équipe), colonnes lues et écrites par
--- FENBEEFACT_Compte_Tab et FENBEEFACT_Compte_fic. Tant qu'elles ne sont pas dans schema.sql, ce fichier échoue sans
--- bloquer la recette.
--- Les factures d'achat elles-mêmes ne sont pas en base : elles sont lues sur Bee-Fact (port BeeFactPort).
+-- Tables DF_COMPTE et DF_BANNETTE (schema.sql), colonnes lues et écrites par FENBEEFACT_Compte_Tab et
+-- FENBEEFACT_Compte_fic.
+-- Les factures d'achat elles-mêmes ne sont pas en base : elles sont lues sur Bee-Fact (port BeeFactPort). En recette
+-- (BEEFACT_DOUBLURE=1), la doublure sert les bannettes « bannette-essai-100 » et « bannette-essai-101 » et trois
+-- factures fictives (infrastructure/recette/jeu-essai.ts) : la bannette 100, de type 2, est cochée d'office et sa
+-- liste montre deux factures (une à importer seule, deux pour le refus [FAC-R8]).
 --
 -- Cas couverts :
 --   DF_BANNETTE 100 type 2 → cochée d'office dans « Bannettes à traiter » (Charge_Liste_Bannette l. 164) ;
