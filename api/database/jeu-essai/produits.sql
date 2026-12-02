@@ -77,8 +77,29 @@ SELECT n, 'L14-T' || n, 'Type d''apport d''essai n° ' || n, 14100, FALSE, 2, 1,
 FROM generate_series(16000, 17004) AS n
 ON CONFLICT DO NOTHING;
 
+-- Familles de produits (FAMILLES_PRODUITS, liste « Liste des familles produits ») : trois familles nommées, puis
+-- 1 002 lignes d'essai (identifiants 18100 à 19101) pour la règle [PRO-R34] (1 000 lignes choisies ou plus : question).
+-- La dernière (19101) n'est référencée par aucun produit : c'est celle que la suppression consomme. La famille 18000
+-- est utilisée par le produit 14004 : sa suppression montre le refus de la base ([PRO-R36]).
+INSERT INTO "FAMILLES_PRODUITS" ("IDFAMILLES_PRODUITS", "CODE_FAMILLE", "LIBELLE")
+VALUES
+  (18000, 'L14-EDV', 'Eaux-de-vie (essai L14)'),
+  (18001, 'L14-VIN', 'Vins (essai L14)'),
+  (18002, 'L14-ALC', 'Alcools (essai L14)')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "FAMILLES_PRODUITS" ("IDFAMILLES_PRODUITS", "CODE_FAMILLE", "LIBELLE")
+SELECT n, 'L14-FP' || n, 'Famille de produits d''essai n° ' || n
+FROM generate_series(18100, 19101) AS n
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "PRODUITS" ("IDPRODUITS", "CODE_PRODUIT", "LIBELLE", "IDPRODUITS_DOUANES", "IDFAMILLES_PRODUITS", "TypeMLV", "ESTINACTIF", "DEGRE_MIN", "DEGRE_MAX")
+VALUES (14004, 'L14-EDVP', 'Eau-de-vie d''essai (essai L14)', 14000, 18000, 'M', FALSE, 0, 0)
+ON CONFLICT DO NOTHING;
+
 -- Séquences : les identifiants attribués ensuite par l'application ne croisent pas ceux du jeu d'essai.
 SELECT setval(pg_get_serial_sequence('"PRODUITS_DOUANES"', 'IDPRODUITS_DOUANES'), (SELECT MAX("IDPRODUITS_DOUANES") FROM "PRODUITS_DOUANES"));
+SELECT setval(pg_get_serial_sequence('"FAMILLES_PRODUITS"', 'IDFAMILLES_PRODUITS'), (SELECT MAX("IDFAMILLES_PRODUITS") FROM "FAMILLES_PRODUITS"));
 SELECT setval(pg_get_serial_sequence('"PRODUITS"', 'IDPRODUITS'), (SELECT MAX("IDPRODUITS") FROM "PRODUITS"));
 SELECT setval(pg_get_serial_sequence('"TYPEVIN"', 'IDTYPEVIN'), (SELECT MAX("IDTYPEVIN") FROM "TYPEVIN"));
 SELECT setval(pg_get_serial_sequence('"ZONE_VITICOLE"', 'IDZONE_VITICOLE'), (SELECT MAX("IDZONE_VITICOLE") FROM "ZONE_VITICOLE"));

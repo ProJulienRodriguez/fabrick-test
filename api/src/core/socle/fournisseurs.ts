@@ -13,6 +13,7 @@ import { SessionsEnMemoire, SessionsPort } from '../securite/sessions';
 import { ClockPort, horlogeDuSocle } from '../time/clock';
 import { CourrielEnMemoire, CourrielPort } from '../courriel/courriel';
 import { CourrielSmtp } from '../courriel/courriel-smtp';
+import { LectureClasseurPort, LectureClasseurXlsx } from '../fichiers/lecture-classeur';
 import { ChampsComplementairesListe, ChampsComplementairesPort } from './champs-complementaires';
 import { ModulesActifsPort, ModulesActifsRegles } from './modules-actifs';
 import { ParametresDeRecette } from './parametres-recette';
@@ -60,8 +61,10 @@ export function parametresSansOuAvecBase(base = hasDatabase(), doublure = env.pa
   return doublure ? new ParametresDeRecette() : new ParametresNonBranches();
 }
 
-/** Fournisseurs Nest des ports du socle : horloge, identifiants, empreintes, sessions, coffre, courriel, autorisation, journal, paramètres, numérotation, transaction, verrou nommé, test de filtre, modules actifs, champs complémentaires. */
+/** Fournisseurs Nest des ports du socle : horloge, identifiants, empreintes, sessions, coffre, courriel, autorisation, journal, paramètres, numérotation, transaction, verrou nommé, test de filtre, modules actifs, champs complémentaires, lecture de classeurs. */
 export const FOURNISSEURS_DU_SOCLE: Provider[] = [
+  // Lecture des classeurs téléversés (DEC-37) : .xlsx lu côté serveur sans dépendance ; .xls refusé (501).
+  { provide: LectureClasseurPort, useFactory: () => unique(LectureClasseurPort, () => new LectureClasseurXlsx()) },
   // HBloqueFichier / HDébloqueFichier : verrou consultatif PostgreSQL si DATABASE_URL est défini, en mémoire (une instance) sinon.
   { provide: VerrouPort, useFactory: () => unique(VerrouPort, () => (hasDatabase() ? new VerrouSurBase() : new VerrouEnMemoire())) },
   // tListeTablePossedantChampComplementaire (DEC-29, [COM-R113]) : contenu d'origine non fourni, liste vide.

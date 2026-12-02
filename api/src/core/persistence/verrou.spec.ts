@@ -1,5 +1,5 @@
 import { database } from './database';
-import { ESPACE_DES_VERROUS, VerrouEnMemoire, VerrouSurBase } from './verrou';
+import { ESPACE_DES_VERROUS, nomVerrouEnregistrement, VerrouEnMemoire, VerrouSurBase } from './verrou';
 
 jest.mock('./database', () => ({ database: jest.fn() }));
 
@@ -12,6 +12,13 @@ beforeEach(() => {
   requete.mockReset();
   relacher.mockReset();
   connecter.mockReset().mockImplementation(async () => ({ query: requete, release: relacher }));
+});
+
+describe('nomVerrouEnregistrement', () => {
+  it('nomme le verrou d’un enregistrement <TABLE>:<id>', () => {
+    expect(nomVerrouEnregistrement('APPORTS', 100)).toBe('APPORTS:100');
+    expect(nomVerrouEnregistrement('CONTRAT', '7')).toBe('CONTRAT:7');
+  });
 });
 
 describe('VerrouEnMemoire', () => {

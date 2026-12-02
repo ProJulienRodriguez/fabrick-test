@@ -14,6 +14,15 @@ export abstract class VerrouPort {
   abstract liberer(nom: string): Promise<void>;
 }
 
+/**
+ * Nom commun du verrou d'un enregistrement, `<TABLE>:<id>` (format déjà pris par le module apports). À ne prendre que
+ * pour la durée d'un traitement dans une requête : le blocage tenu pendant la saisie est remplacé par le contrôle de
+ * version (DEC-26, core/concurrence.ts).
+ */
+export function nomVerrouEnregistrement(table: string, id: string | number): string {
+  return `${table}:${String(id)}`;
+}
+
 /** Espace des verrous de l'API dans les verrous consultatifs PostgreSQL (première clé de pg_try_advisory_lock). */
 export const ESPACE_DES_VERROUS = 2142;
 
